@@ -70,7 +70,7 @@ export type Save = {
   sound: boolean;
   music: boolean;
   volume: number;
-  avatar: { cls: HeroClass; name: string; chosen: boolean };
+  avatar: { cls: HeroClass; name: string; chosen: boolean; persona?: string };
   rebirths: number;
   savedAt: number;
 };

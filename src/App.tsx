@@ -16,7 +16,7 @@ import { Codex } from './screens/Codex.tsx';
 import { Forge } from './screens/Forge.tsx';
 import { Hero } from './screens/Hero.tsx';
 import { Crest } from './components/Armory.tsx';
-import { personaFor } from './game/personas.ts';
+import { personaOf } from './game/personas.ts';
 
 type View = { screen: Screen; n: number; params?: QuestParams; quest?: PreparedQuest | null };
 const NAV: [Screen, string, typeof BookOpen][] = [['home', 'World', MapIcon], ['interview', 'Interview', Mic], ['codex', 'Codex', BookOpen], ['forge', 'Forge', Hammer], ['hero', 'Hero', Trophy]];
@@ -68,7 +68,7 @@ export default function App({ user, initial, onSignOut }: { user: User; initial:
     navigate(screen, params);
   };
 
-  const persona = personaFor(user.username);
+  const persona = personaOf(state.avatar, user.username);
   const level = levelOf(state.xp);
   const into = state.xp - xpForLevel(level);
   const need = xpForLevel(level + 1) - xpForLevel(level);
@@ -137,7 +137,7 @@ export default function App({ user, initial, onSignOut }: { user: User; initial:
           <div className="player">
             {persona ? <Crest persona={persona} size="sm" /> : <Avatar cls={state.avatar.cls} />}
             <div>
-              <strong>Lv {level} · {state.avatar.name || titleOf(level)}</strong>
+              <strong key={persona?.username} className="swap">Lv {level} · {state.avatar.name || titleOf(level)}</strong>
               <div className="bar xp"><i style={{ width: `${(into / need) * 100}%` }} /></div>
               <span className="muted">{into}/{need} XP · <Flame role="img" aria-label="Day streak" /> {activeStreak(state)}</span>
             </div>

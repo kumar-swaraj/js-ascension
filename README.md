@@ -34,7 +34,7 @@ when UI files change): `scripts/review-stamp.sh garrus PASS`. The hook also scan
 | Interview | Timed, no retries, no hints, balanced across topics, with a full review and a verdict. |
 | Codex | String, Array, Map, Set, Weak* and Object members with runnable examples, traps, and a drill per type. |
 | Forge | Coding-round challenges (polyfills, debounce, promises, ...) tested in your browser. |
-| Hero | Four heroes with perks (transmigrate between them any time), respawn a topic or region, reincarnate from level 5, trophies, save export / import / reset. |
+| Hero | Pick one of six personas (look and colour world), four classes with perks (transmigrate between them any time), respawn a topic or region, reincarnate from level 5, trophies, save export / import / reset. |
 
 ## Accounts and the database
 
@@ -44,7 +44,7 @@ npm run dev        # starts the game, then sign in
 ```
 
 There is no sign-up. Accounts are lines in `.env.local` (git ignores it): `JSA_ACCOUNT_<n>=username,password`.
-Sign in with the username. Six accounts are themed on game characters, with a profile and armory each (`src/data/personas.json`). Removing a line blocks
+Sign in with the username. The six personas are themed on game characters, with a profile and armory each (`src/data/personas.json`); an account named after one starts as it, and any account can pick another. Removing a line blocks
 that sign-in but keeps its progress (a file with no account lines changes nothing). Passwords are stored hashed (scrypt), a session lasts 30 days,
 and repeated wrong guesses are refused for a while.
 
