@@ -56,7 +56,7 @@ export function Quest({ title, kind, initial, region, onExit, onAgain, onActive 
     );
   }
 
-  if (intro) return <BossIntro region={region} onDone={() => setIntro(false)} />;
+  if (intro) return <BossIntro region={region} onDone={() => { setIntro(false); window.scrollTo({ top: 0 }); }} />;
 
   const withBonus = (xp) => Math.round(xp * (1 + xpBonus(state.rebirths)));
   const won = boss && hp <= 0;

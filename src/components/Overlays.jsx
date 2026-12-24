@@ -34,7 +34,7 @@ export function BossIntro({ region, onDone }) {
     music.play('boss');
     // Deferred so StrictMode's double mount does not play it twice.
     const stinger = setTimeout(() => music.stinger('boss'), 0);
-    button.current?.focus();
+    button.current?.focus({ preventScroll: true });
     return () => clearTimeout(stinger);
   }, []);
 

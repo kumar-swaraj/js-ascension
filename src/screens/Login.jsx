@@ -6,6 +6,9 @@ import { Crest, ICONS } from '../components/Armory.jsx';
 import { Backdrop } from '../components/Overlays.jsx';
 import { EASE, SPRING } from '../game/motion.js';
 
+// On touch, focusing the password would throw the keyboard up over the character select.
+const hasMouse = () => window.matchMedia('(pointer: fine)').matches;
+
 // The character whose card is on the table.
 function HeroCard({ persona }) {
   const flip = useReducedMotion() ? 0 : 80;
@@ -65,7 +68,7 @@ export function Login({ error, busy, lastUser, onSubmit }) {
                 type="button"
                 className="roster-card"
                 aria-pressed={persona === p}
-                onClick={() => { setName(p.username); document.getElementById('password').focus(); }}
+                onClick={() => { setName(p.username); if (hasMouse()) document.getElementById('password').focus(); }}
                 initial={{ opacity: 0, y: 26, rotate: -5 }}
                 animate={{ opacity: 1, y: persona === p ? -6 : 0, rotate: 0 }}
                 whileHover={{ y: persona === p ? -6 : -4 }}
@@ -86,7 +89,7 @@ export function Login({ error, busy, lastUser, onSubmit }) {
             <div className="field">
               <label htmlFor="password">Password</label>
               <span className="password">
-                <input id="password" type={shown ? 'text' : 'password'} name="password" autoComplete="current-password" autoFocus required value={password} onChange={(e) => setPassword(e.target.value)} />
+                <input id="password" type={shown ? 'text' : 'password'} name="password" autoComplete="current-password" autoFocus={hasMouse()} required value={password} onChange={(e) => setPassword(e.target.value)} />
                 <button type="button" className="reveal" aria-pressed={shown} aria-label="Show password" onClick={() => setShown(!shown)}>
                   {shown ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
                 </button>

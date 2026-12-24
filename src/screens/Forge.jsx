@@ -61,9 +61,9 @@ function Challenge({ c, onBack }) {
       <h2>{c.title} {state.forge[c.id] && <Check className="done" aria-label="Passed" />}</h2>
       <p className="pre"><Rich text={c.prompt} /></p>
       <textarea className="editor" aria-label="Your solution" spellCheck="false" rows="18" value={code} onChange={(e) => setCode(e.target.value)} onKeyDown={onKeyDown} />
-      <p className="muted">Tab indents. Esc leaves the editor.</p>
+      <p className="muted key-hint">Tab indents. Esc leaves the editor.</p>
       <div className="row">
-        <button className="btn primary" onClick={test} disabled={result?.running}><Hammer aria-hidden /> Run tests (⌘↵)</button>
+        <button className="btn primary" onClick={test} disabled={result?.running}><Hammer aria-hidden /> Run tests <span className="key-hint">(⌘↵)</span></button>
         <button className="btn" onClick={() => setHints((h) => h + 1)} disabled={hints >= (c.hints?.length ?? 0)}>Hint</button>
         <button className="btn ghost" onClick={() => {
           if (!reveal && !state.forge[c.id]) update((s) => ({ ...s, peeked: { ...s.peeked, [c.id]: true } }));
