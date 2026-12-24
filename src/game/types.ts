@@ -75,7 +75,8 @@ export type Save = {
   savedAt: number;
 };
 export type Trophy = { id: string; name: string; desc: string; tier: string; test: (s: Save) => boolean };
-export type User = { id: string; username: string };
+export type User = { id: string; username: string; owner: boolean };
+export type Invite = { id: string; createdAt: number; expiresAt: number };
 
 export type QuestKind = 'topic' | 'nemesis' | 'boss' | 'drill';
 export type QuestParams = { kind: QuestKind; topic?: string; region?: string; questions?: Question[]; title?: string };

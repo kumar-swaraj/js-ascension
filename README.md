@@ -2,7 +2,7 @@
 
 A gamified JavaScript interview trainer with an original soundtrack, boss fights and a world of colour and scenery for each character. Next.js and TypeScript, with accounts and progress in Postgres and a copy in your browser. Playing on your own computer needs no outside service and no API key.
 
-Live: https://js-ascension.vercel.app (private accounts, no sign-up). Development preview: https://js-summit.vercel.app.
+Live: https://js-ascension.vercel.app (private accounts, by invitation only). Development preview: https://js-summit.vercel.app.
 
 ## Run it
 
@@ -34,7 +34,7 @@ when UI files change): `scripts/review-stamp.sh garrus PASS`. The hook also scan
 | Interview | Timed, no retries, no hints, balanced across topics, with a full review and a verdict. |
 | Codex | String, Array, Map, Set, Weak* and Object members with runnable examples, traps, and a drill per type. |
 | Forge | Coding-round challenges (polyfills, debounce, promises, ...) tested in your browser. |
-| Hero | Pick one of six personas (look and colour world), four classes with perks (transmigrate between them any time), respawn a topic or region, reincarnate from level 5, trophies, save export / import / reset. |
+| Hero | Pick one of six personas (look and colour world), four classes with perks (transmigrate between them any time), respawn a topic or region, reincarnate from level 5, trophies, save export / import / reset, change password. The owner also makes invite links here. |
 
 ## Accounts and the database
 
@@ -43,10 +43,33 @@ npm run accounts   # writes .env.local with one account per character and random
 npm run dev        # starts the game, then sign in
 ```
 
-There is no sign-up. Accounts are lines in `.env.local` (git ignores it): `JSA_ACCOUNT_<n>=username,password`.
-Sign in with the username. The six personas are themed on game characters, with a profile and armory each (`src/data/personas.json`); an account named after one starts as it, and any account can pick another. Removing a line blocks
-that sign-in but keeps its progress (a file with no account lines changes nothing). Passwords are stored hashed (scrypt), a session lasts 30 days,
+There is no open sign-up. An account comes from one of two places:
+
+- **A line in `.env.local`** (git ignores it): `JSA_ACCOUNT_<n>=username,password`.
+- **An invite link** made by the owner.
+
+Sign in with the username. The six personas are themed on game characters, with a profile and armory each (`src/data/personas.json`); an account named after one starts as it, and any account can pick another. Passwords are stored hashed (scrypt), a session lasts 30 days,
 and repeated wrong guesses are refused for a while.
+
+**The owner** is the account named `kratos`, and only the owner can invite: Hero, Invites, Create invite link. A link
+makes one account, works once and expires after three days; unused ones can be revoked. It is shown once, and only a
+hash of its token is stored. The token sits after the `#`, so it is not sent to the server as part of the address.
+Whoever opens the link chooses a username (3 to 20 letters, digits, `_` or `-`) and a password.
+
+**Passwords.** How long one must be depends on where it is set: 12 characters or more when chosen in the game (from an
+invite or on the Hero screen); in `.env.local`, 8 or more on your computer and 14 or more for a hosted database.
+Anyone signed in can change their own on the Hero screen, which signs them out everywhere else. The
+sync takes a password from `.env.local` only when that line has changed since it was last synced, so a password
+changed in the game stays. To reset a forgotten one, put a new password on the line and sync (restart, on your computer).
+An invited account has no reset: the only way is a line with its username, which moves it to the file.
+
+**What the sync manages** is only the accounts from `.env.local`. Removing a line blocks that sign-in but keeps its
+progress (a file with no account lines changes nothing). Invited accounts are never touched, unless you add a line
+with the same username: that takes the account over.
+
+**To block an invited account** (there is no screen for it): add a line with its username and any new password, sync,
+delete the line, and sync again. The first sync takes the account over and signs it out; the second blocks it. Its
+progress is kept. For a hosted database, sync with `npm run accounts:sync -- --hosted`.
 
 **On your computer** (no `DATABASE_URL`), the database is Postgres running inside the game (PGlite), in `data/pglite`.
 Accounts are read from `.env.local` when the game starts, so restart after a change. Only this computer can reach the game.
@@ -58,8 +81,13 @@ While they are there, `npm run dev` uses the hosted database too.
 
 ```bash
 npm run db:migrate -- --hosted     # creates or updates the tables; run it before a deploy that changes them
-npm run accounts:sync -- --hosted  # makes the accounts match .env.local; hosted passwords need 14+ characters
+npm run accounts:sync -- --hosted  # applies .env.local to the accounts; passwords in it need 14+ characters
 ```
+
+A **preview** build on Vercel migrates its own database (`scripts/vercel-migrate.ts`, using the preview environment's
+`DATABASE_URL_UNPOOLED`) and fails if that fails. It refuses if `DATABASE_URL` and `DATABASE_URL_UNPOOLED` name
+different databases, or if they name the production one. Production is never migrated by a build: a production build
+only checks, and fails if the database is behind. Run the command above by hand, then deploy.
 
 The browser copy of a save is stored per address, so the dev server always uses port 5180 and fails if it is busy.
 

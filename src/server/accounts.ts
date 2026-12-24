@@ -10,6 +10,9 @@ export type Account = { username: string; password: string };
 // look-alike name slip past the attempt limits.
 export const USERNAME = /^[a-z0-9_-]+$/i;
 
+// The account that may invite people. Migration 0001 marks an existing one; the sync marks a new one.
+export const OWNER = 'kratos';
+
 export function parseAccounts(env: Record<string, string | undefined>, minLength = 8): Account[] {
   const seen = new Set<string>();
   return Object.keys(env)

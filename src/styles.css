@@ -73,7 +73,8 @@ nav button.on { color: var(--text); }
 .center > .btn, .row.center > .btn { justify-self: center; }
 .btn:hover:not(:disabled) { border-color: var(--edge); }
 .btn:active:not(:disabled) { transform: translateY(2px); border-bottom-width: 2px; }
-.btn:disabled { opacity: .45; }
+.btn:disabled, .btn[aria-disabled='true'] { opacity: .45; }
+.btn[aria-disabled='true'] { cursor: default; }
 .btn.primary { background: var(--accent); border-color: var(--lip); color: var(--on-accent); font-weight: 700; }
 .btn.primary:hover:not(:disabled) { border-color: var(--lip); box-shadow: 0 8px 18px var(--shadow); translate: 0 -2px; }
 .btn.ghost { background: transparent; }
@@ -361,6 +362,37 @@ details[open] > :not(summary), .method.open > :not(.method-head), .why, .explain
   h1 { font-size: 1.55rem; }
 }
 
+/* ---------- invites and passwords ---------- */
+.join .hero-card .ticket { font-size: 88px; width: 88px; height: 88px; align-self: center; }
+.join .hand { grid-template-columns: minmax(0, 1fr); align-content: center; }
+.join .hero-card { grid-template-rows: none; align-content: center; }
+.join .link { justify-self: center; }
+.join .reload { display: none; text-align: center; }
+/* A spent link has no invite to show: one centred column. */
+.join .spent { width: min(420px, 100%); text-align: center; }
+.invite-note { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; padding: 10px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left)); background: var(--raise); border-bottom: 1px solid var(--edge); text-align: center; }
+.change-password .login { max-width: 420px; margin-top: 10px; }
+/* With the width for it, the three boxes share a row instead of running down one side of the card. */
+@media (min-width: 700px) {
+  .change-password .login { max-width: none; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+  .change-password .login > :not(.field) { grid-column: 1 / -1; }
+  .change-password .login .btn { justify-self: start; }
+}
+.login .nudge.ok { color: var(--good); }
+.login input[aria-invalid='true'] { border-color: var(--bad); }
+.login .field .muted { line-height: 1.3; }
+.invites .fresh { display: grid; gap: 6px; }
+.invites label { font-weight: 700; }
+.invites input { flex: 1 1 240px; min-width: 0; height: 44px; background: var(--code-bg); border: 1px solid var(--edge); border-radius: 10px; padding: 0 14px; font-family: var(--mono); font-size: .85rem; text-overflow: ellipsis; }
+.invites ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); column-gap: 10px; }
+/* The space between rows is inside each one, so a closing row takes it along. */
+.invites .invite { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--raise); }
+.invites ul:has(li) { margin-bottom: -10px; }
+.invite > span { display: grid; }
+/* Wide enough for both labels, so arming it does not move it from under the finger. */
+.invite .btn { min-width: 7em; }
+.invites .said { color: var(--good); font-weight: 700; animation: rise var(--smooth) var(--ease); }
+
 /* ---------- every screen size (rules in CLAUDE.md) ---------- */
 a { color: var(--ring); }
 
@@ -389,13 +421,30 @@ a { color: var(--ring); }
   .login .field { gap: 2px; }
 }
 
+@media (max-width: 640px) {
+  .join .stage { display: none; }
+  .join .reload { display: block; }
+  .invites .fresh .row .btn { flex: 1 1 100%; }
+}
+/* The account form in two columns where height is short. */
+@media (max-height: 500px) and (min-width: 560px) {
+  .join .login { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; align-items: start; }
+  .join .login:not(.spent) > :is(.note, .link, .reload) { grid-column: 1 / -1; }
+  .join .login > .note { order: 1; }
+  .join .login > .link { order: 2; }
+  .join .login > .reload { display: block; order: 3; }
+  /* The button sits level with the box beside it. */
+  .join .login:not(.spent) > .btn { align-self: end; min-height: 48px; height: 48px; }
+  .join .login.spent { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* Fingers: 44px targets, no keyboard hints, and no zoom when a field takes focus on iOS. */
 @media (pointer: coarse) {
   .logo, .btn, .link, nav button, .method-head, summary, input[type='text'], input[type='password'], input[type='search'], select { min-height: 44px; }
   summary { align-content: center; }
   .icon-btn { width: 44px; height: 44px; }
   .settings input { height: 44px; }
-  input, select, textarea, textarea.editor { font-size: 16px; }
+  input, select, textarea, textarea.editor, .invites input { font-size: 16px; }
   .key-hint { display: none; }
 }
 

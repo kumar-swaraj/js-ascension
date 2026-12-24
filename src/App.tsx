@@ -166,7 +166,7 @@ export default function App({ user, initial, onSignOut }: { user: User; initial:
           {view.screen === 'interview' && <Interview onExit={() => go('home')} onActive={onActive} />}
           {view.screen === 'codex' && <Codex go={go} />}
           {view.screen === 'forge' && <Forge />}
-          {view.screen === 'hero' && <Hero username={user.username} onSignOut={() => store.flush().then(onSignOut)} />}
+          {view.screen === 'hero' && <Hero user={user} onSignOut={() => store.flush().then(onSignOut)} />}
         </Boundary>
       </motion.main>
       </AnimatePresence>

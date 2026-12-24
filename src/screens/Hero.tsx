@@ -1,4 +1,5 @@
 import type { ChangeEvent } from 'react';
+import type { User } from '../game/types.ts';
 import { useState } from 'react';
 import { HEROES, REBIRTH_LEVEL, activeStreak, initialState, levelOf, reincarnate, respawn, xpBonus } from '../game/engine.ts';
 import { BY_TOPIC, REGIONS } from '../game/data.ts';
@@ -9,8 +10,11 @@ import { parseSave } from '../game/save.ts';
 import { Confirm } from '../components/Confirm.tsx';
 import { Crest, PersonaCard } from '../components/Armory.tsx';
 import { PERSONAS, personaOf, withPersona } from '../game/personas.ts';
+import { ChangePassword } from '../components/ChangePassword.tsx';
+import { Invites } from '../components/Invites.tsx';
 
-export function Hero({ username, onSignOut }: { username: string; onSignOut: () => Promise<boolean> }) {
+export function Hero({ user, onSignOut }: { user: User; onSignOut: () => Promise<boolean> }) {
+  const { username } = user;
   const [signOutError, setSignOutError] = useState('');
   const { state, update } = useGame();
   const persona = personaOf(state.avatar, username);
@@ -106,6 +110,7 @@ export function Hero({ username, onSignOut }: { username: string; onSignOut: () 
         <p className="muted">Signed in as {username}.</p>
         <button className="btn" onClick={async () => { setSignOutError(''); if (!(await onSignOut())) setSignOutError('Could not sign out: the server is not reachable.'); }}>Sign out</button>
         <p className="nudge" role="alert">{signOutError}</p>
+        <ChangePassword user={user} />
         <p className="muted">Saved to your account, with a copy in this browser. Export it to back it up or move it.</p>
         <div className="row">
           <button className="btn" onClick={exportSave}>Export</button>
@@ -113,6 +118,7 @@ export function Hero({ username, onSignOut }: { username: string; onSignOut: () 
           <Confirm className="btn ghost" armed="Click again to erase everything" onConfirm={() => { update(initialState); setMessage('Progress erased.'); }}>Reset progress</Confirm>
         </div>
       </div>
+      {user.owner && <Invites />}
     </>
   );
 }

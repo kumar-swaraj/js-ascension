@@ -1,10 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { openLocal } from '../src/server/db.ts';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { PGlite } from '@electric-sql/pglite';
+import { drizzle } from 'drizzle-orm/pglite';
+import { migrate } from 'drizzle-orm/pglite/migrator';
+import { INVITE_MS, missingMigrations, openLocal } from '../src/server/db.ts';
 import { createApi } from '../src/server/api.ts';
-import { parseAccounts } from '../src/server/accounts.ts';
+import { hashPassword, parseAccounts } from '../src/server/accounts.ts';
 import { addressGroup, takeAttempt } from '../src/server/limit.ts';
-import { pickTarget } from '../src/server/target.ts';
+import { endpointId, pickTarget, previewRefusal } from '../src/server/target.ts';
 import { HEROES, initialState } from '../src/game/engine.ts';
 import { newest, readSave } from '../src/game/cache.ts';
 import PERSONAS from '../src/data/personas.json' with { type: 'json' };
@@ -12,7 +18,13 @@ import PERSONAS from '../src/data/personas.json' with { type: 'json' };
 const save = (xp, savedAt) => ({ ...initialState(), xp, savedAt });
 const ADA = { username: 'ada', password: 'test-only-ada' };
 const BOB = { username: 'bob', password: 'test-only-bob' };
-const ROUTES = { 'GET /me': 'me', 'POST /login': 'login', 'POST /logout': 'logout', 'PUT /save': 'putSave' };
+const KRATOS = { username: 'kratos', password: 'test-only-kratos' };
+const NEW_PASSWORD = 'test-only-newcomer';
+const ROUTES = {
+  'GET /me': 'me', 'POST /login': 'login', 'POST /logout': 'logout', 'PUT /save': 'putSave', 'POST /password': 'changePassword',
+  'GET /invites': 'listInvites', 'POST /invites': 'createInvite', 'DELETE /invites': 'revokeInvite',
+  'POST /invites/check': 'checkInvite', 'POST /invites/accept': 'acceptInvite',
+};
 
 async function start(t, accounts = [ADA, BOB], options) {
   const db = await openLocal();
@@ -224,4 +236,315 @@ test('hosted limits follow x-real-ip and ignore x-forwarded-for', async (t) => {
   for (let i = 0; i < 5; i++) assert.equal((await from('203.0.113.1', `198.51.100.${i}`)).status, 401);
   assert.equal((await from('203.0.113.1', '198.51.100.99')).status, 429);
   assert.equal((await from('203.0.113.2', '198.51.100.99')).status, 401);
+});
+
+// A signed-in client, and its user.
+async function signedIn(api, account) {
+  const call = api.client();
+  const res = await call('POST', '/login', { username: account.username, password: account.password });
+  assert.equal(res.status, 200);
+  return { call, user: res.body.user, token: res.cookie.split(';')[0].split('=')[1] };
+}
+
+const join = (api, token, username, password = NEW_PASSWORD) => api.client()('POST', '/invites/accept', { token, username, password });
+
+async function withOwner(t) {
+  const api = await start(t, [KRATOS, ADA]);
+  const owner = await signedIn(api, KRATOS);
+  const invite = async () => (await owner.call('POST', '/invites', {})).body;
+  return { api, owner, invite };
+}
+
+test('only an owner can create, list or revoke invites, whatever the browser says', async (t) => {
+  const { api, owner, invite } = await withOwner(t);
+  assert.equal(owner.user.owner, true);
+  const ada = await signedIn(api, ADA);
+  assert.equal(ada.user.owner, false);
+  assert.equal((await ada.call('GET', '/me')).body.user.owner, false);
+  const { id } = await invite();
+  for (const [method, data] of [['GET'], ['POST', { owner: true, role: 'owner', userId: owner.user.id }], ['DELETE', { id }]]) {
+    assert.equal((await ada.call(method, '/invites', data)).status, 403, method);
+    assert.equal((await api.client()(method, '/invites', data)).status, 401, method);
+  }
+  assert.equal((await owner.call('GET', '/invites')).body.invites.length, 1);
+});
+
+test('an invite makes one signed-in member account, once; only the hash of its token is kept', async (t) => {
+  const { api, owner, invite } = await withOwner(t);
+  const made = await invite();
+  assert.match(made.token, /^[\w-]{43}$/);
+  assert.equal(made.id, createHash('sha256').update(made.token).digest('hex'));
+  assert.equal(made.expiresAt - made.createdAt, 3 * 24 * 60 * 60 * 1000);
+  const listed = (await owner.call('GET', '/invites')).body.invites;
+  assert.deepEqual(listed, [{ id: made.id, createdAt: made.createdAt, expiresAt: made.expiresAt }]);
+  assert.ok(!JSON.stringify(listed).includes(made.token));
+
+  const call = api.client();
+  assert.equal((await call('POST', '/invites/check', { token: made.token })).status, 200);
+  const res = await call('POST', '/invites/accept', { token: made.token, username: ' Newcomer ', password: NEW_PASSWORD });
+  assert.equal(res.status, 200);
+  assert.deepEqual({ ...res.body.user, id: 'x' }, { id: 'x', username: 'Newcomer', owner: false });
+  assert.match(res.cookie, /HttpOnly; SameSite=Strict/);
+  assert.equal((await call('GET', '/me')).body.user.username, 'Newcomer');
+  assert.equal((await call('GET', '/invites')).status, 403);
+  assert.ok(await api.db.verifyLogin('newcomer', NEW_PASSWORD));
+
+  assert.equal((await join(api, made.token, 'second')).status, 410);
+  assert.equal((await api.client()('POST', '/invites/check', { token: made.token })).status, 410);
+  assert.deepEqual((await owner.call('GET', '/invites')).body.invites, []);
+  assert.equal(await api.db.verifyLogin('second', NEW_PASSWORD), null);
+});
+
+test('a revoked, expired or made-up invite is refused, and so is one whose maker is no longer an owner', async (t) => {
+  const { api, owner, invite } = await withOwner(t);
+  const revoked = await invite();
+  assert.equal((await owner.call('DELETE', '/invites', { id: 'nope' })).status, 400);
+  assert.equal((await owner.call('DELETE', '/invites', { id: revoked.id })).status, 200);
+  const again = await owner.call('DELETE', '/invites', { id: revoked.id });
+  assert.equal(again.status, 409);
+  assert.match(again.body.error, /already used or expired/);
+  assert.equal((await join(api, revoked.token, 'aaa')).status, 410);
+  const used = await invite();
+  assert.equal((await join(api, used.token, 'quick')).status, 200);
+  assert.equal((await owner.call('DELETE', '/invites', { id: used.id })).status, 409);
+
+  const old = await api.db.createInvite(owner.user.id, Date.now() - INVITE_MS - 1);
+  assert.equal((await join(api, old.token, 'aaa')).status, 410);
+  assert.equal((await owner.call('DELETE', '/invites', { id: old.id })).status, 409);
+  assert.deepEqual(await api.db.listInvites(owner.user.id), []);
+  const fresh = await api.db.createInvite(owner.user.id, Date.now() - INVITE_MS + 60_000);
+  assert.equal(await api.db.inviteIsOpen(fresh.token), true);
+
+  assert.equal((await join(api, 'x'.repeat(43), 'aaa')).status, 410);
+  assert.equal((await join(api, undefined, 'aaa')).status, 410);
+
+  // The owner's line leaves the list: the account is blocked, and its open invites with it.
+  await api.db.syncAccounts([ADA]);
+  assert.equal((await join(api, fresh.token, 'aaa')).status, 410);
+});
+
+test('a taken or bad name, or a bad password, does not spend the invite', async (t) => {
+  const { api, invite } = await withOwner(t);
+  const { token } = await invite();
+  assert.equal((await join(api, token, 'ADA')).status, 409);
+  assert.equal((await join(api, token, 'Kratos')).status, 409);
+  // Ten tries a minute are allowed, so this list stays short.
+  for (const name of ['ab', 'a'.repeat(21), 'a b c', '\u212Aelvin']) assert.equal((await join(api, token, name)).status, 400, name);
+  for (const password of ['x'.repeat(11), 'x'.repeat(201)]) assert.equal((await join(api, token, 'fine', password)).status, 400);
+  assert.equal((await api.client()('POST', '/invites/accept', { token, username: 'fine', password: NEW_PASSWORD }, { Origin: 'http://evil.example' })).status, 403);
+  assert.equal(await api.db.inviteIsOpen(token), true);
+  assert.equal((await api.db.verifyLogin('ada', ADA.password)).username, 'ada');
+});
+
+test('two requests cannot spend one invite, and two invites cannot share one name', async (t) => {
+  const { api, invite } = await withOwner(t);
+  const one = await invite();
+  const race = await Promise.all(['first', 'second', 'third'].map((name) => join(api, one.token, name)));
+  assert.deepEqual(race.map((r) => r.status).sort(), [200, 410, 410]);
+  const made = await Promise.all(['first', 'second', 'third'].map((name) => api.db.verifyLogin(name, NEW_PASSWORD)));
+  assert.equal(made.filter(Boolean).length, 1);
+
+  const [a, b] = [await invite(), await invite()];
+  const same = await Promise.all([join(api, a.token, 'twin'), join(api, b.token, 'TWIN')]);
+  assert.deepEqual(same.map((r) => r.status).sort(), [200, 409]);
+  assert.equal([await api.db.inviteIsOpen(a.token), await api.db.inviteIsOpen(b.token)].filter(Boolean).length, 1);
+});
+
+test('opening and using invites is limited by address', async (t) => {
+  const api = await start(t, [ADA]);
+  const call = api.client();
+  for (let n = 0; n < 10; n++) assert.equal((await call('POST', '/invites/check', { token: 'x'.repeat(43) })).status, 410);
+  assert.equal((await call('POST', '/invites/check', { token: 'x'.repeat(43) })).status, 429);
+  assert.equal((await join(api, 'x'.repeat(43), 'aaa')).status, 429);
+  assert.equal((await call('POST', '/login', { username: 'ada', password: ADA.password })).status, 200);
+});
+
+test('changing a password needs the current one and ends every other session', async (t) => {
+  const api = await start(t);
+  const { call, user, token } = await signedIn(api, ADA);
+  const other = await signedIn(api, ADA);
+  const bob = await signedIn(api, BOB);
+  const change = (over, client = call) => client('POST', '/password', { userId: user.id, current: ADA.password, password: NEW_PASSWORD, ...over });
+
+  assert.equal((await change({}, api.client())).status, 401);
+  assert.equal((await change({}, bob.call)).status, 409);
+  assert.equal((await change({ password: 'x'.repeat(11) })).status, 400);
+  assert.equal((await change({ current: '' })).status, 400);
+  assert.equal((await change({ current: 'not-the-password' })).status, 403);
+  assert.ok(await api.db.verifyLogin('ada', ADA.password));
+  assert.equal((await other.call('GET', '/me')).status, 200);
+
+  const changed = await change({});
+  assert.equal(changed.status, 200);
+  assert.match(changed.cookie, /HttpOnly; SameSite=Strict/);
+  // The caller carries on with a new token; the one from before is dead.
+  assert.equal(await api.db.userFor(token), null);
+  assert.equal((await call('GET', '/me')).status, 200);
+  assert.equal((await other.call('GET', '/me')).status, 401);
+  assert.equal((await bob.call('GET', '/me')).status, 200);
+  assert.equal(await api.db.verifyLogin('ada', ADA.password), null);
+  assert.ok(await api.db.verifyLogin('ada', NEW_PASSWORD));
+});
+
+test('guessing the current password is limited', async (t) => {
+  const api = await start(t);
+  const { call, user } = await signedIn(api, ADA);
+  const guess = (current) => call('POST', '/password', { userId: user.id, current, password: NEW_PASSWORD });
+  for (let n = 0; n < 5; n++) assert.equal((await guess('not-the-password')).status, 403);
+  assert.equal((await guess(ADA.password)).status, 429);
+  assert.ok(await api.db.verifyLogin('ada', ADA.password));
+});
+
+test('sync leaves invited accounts and passwords changed in the game alone, until the file line changes', async (t) => {
+  const { api, invite } = await withOwner(t);
+  const invited = api.client();
+  await invited('POST', '/invites/accept', { token: (await invite()).token, username: 'guest', password: NEW_PASSWORD });
+  const { call, user } = await signedIn(api, ADA);
+  await call('POST', '/password', { userId: user.id, current: ADA.password, password: 'chosen-in-the-game' });
+
+  await api.db.syncAccounts([KRATOS, ADA]);
+  assert.ok(await api.db.verifyLogin('ada', 'chosen-in-the-game'));
+  assert.equal(await api.db.verifyLogin('ada', ADA.password), null);
+  assert.equal((await call('GET', '/me')).status, 200);
+  assert.equal((await invited('GET', '/me')).status, 200);
+  assert.ok(await api.db.verifyLogin('guest', NEW_PASSWORD));
+  assert.deepEqual((await api.db.listedUsernames()).sort(), ['ada', 'kratos']);
+
+  // A new password in the file wins, and both earlier ones stop working.
+  await api.db.syncAccounts([KRATOS, { ...ADA, password: 'test-only-new' }]);
+  assert.ok(await api.db.verifyLogin('ada', 'test-only-new'));
+  assert.equal(await api.db.verifyLogin('ada', 'chosen-in-the-game'), null);
+  assert.equal(await api.db.verifyLogin('ada', ADA.password), null);
+  assert.equal((await call('GET', '/me')).status, 401);
+
+  // Removed, then listed again with the same line: blocked, then back.
+  await api.db.syncAccounts([KRATOS]);
+  assert.equal(await api.db.verifyLogin('ada', 'test-only-new'), null);
+  assert.equal((await invited('GET', '/me')).status, 200);
+  await api.db.syncAccounts([KRATOS, { ...ADA, password: 'test-only-new' }]);
+  assert.ok(await api.db.verifyLogin('ada', 'test-only-new'));
+});
+
+test('the first sync of an account from before keeps its sessions, and can still remove it', async (t) => {
+  const db = await openLocal();
+  t.after(() => db.close());
+  // `importUser` leaves a row as the migration leaves an existing one.
+  await db.importUser({ id: 'old-ada', username: 'ada', passwordHash: hashPassword(ADA.password) });
+  await db.importUser({ id: 'old-bob', username: 'bob', passwordHash: hashPassword(BOB.password) });
+  const kept = await db.createSession('old-ada');
+  const dropped = await db.createSession('old-bob');
+  await db.syncAccounts([ADA]);
+  assert.equal((await db.userFor(kept.token)).id, 'old-ada');
+  assert.equal(await db.userFor(dropped.token), null);
+  assert.equal(await db.verifyLogin('bob', BOB.password), null);
+  await db.syncAccounts([{ ...ADA, password: 'test-only-new' }]);
+  assert.equal(await db.userFor(kept.token), null);
+  assert.equal(await db.verifyLogin('ada', ADA.password), null);
+});
+
+test('the migration marks existing accounts as listed and makes kratos the owner', async (t) => {
+  const client = await PGlite.create();
+  t.after(() => client.close());
+  const run = (name) => client.exec(readFileSync(new URL(`../drizzle/${name}.sql`, import.meta.url), 'utf8'));
+  await run('0000_flawless_korg');
+  await client.exec("insert into users (id, username, password_hash) values ('1', 'Kratos', 'h'), ('2', 'ada', null)");
+  await run('0001_invites');
+  const { rows } = await client.query('select id, role, env_hash, password_hash from users order by id');
+  assert.deepEqual(rows, [
+    { id: '1', role: 'owner', env_hash: '', password_hash: 'h' },
+    { id: '2', role: 'member', env_hash: '', password_hash: null },
+  ]);
+});
+
+test('the sync makes a new kratos the owner; an invited account never is one', async (t) => {
+  const api = await start(t, [ADA]);
+  await api.db.syncAccounts([ADA, KRATOS]);
+  assert.equal((await api.db.verifyLogin('kratos', KRATOS.password)).owner, true);
+  assert.equal((await api.db.verifyLogin('ada', ADA.password)).owner, false);
+  await api.db.importUser({ id: 'x', username: 'zed', passwordHash: null });
+  const { token } = await api.db.createInvite((await api.db.verifyLogin('kratos', KRATOS.password)).id);
+  assert.equal((await join(api, token, 'guest')).body.user.owner, false);
+});
+
+test('a password changed before the first sync is still left alone by it', async (t) => {
+  const db = await openLocal();
+  t.after(() => db.close());
+  // Hosted, the game runs between the migration and the first `accounts:sync`.
+  await db.importUser({ id: 'old-ada', username: 'ada', passwordHash: hashPassword(ADA.password) });
+  const { token } = await db.createSession('old-ada');
+  const renewed = await db.changePassword('old-ada', ADA.password, 'chosen-in-the-game');
+  assert.ok(renewed);
+  assert.equal(await db.userFor(token), null);
+  await db.syncAccounts([ADA]);
+  assert.ok(await db.verifyLogin('ada', 'chosen-in-the-game'));
+  assert.equal(await db.verifyLogin('ada', ADA.password), null);
+  assert.ok(await db.userFor(renewed.token));
+  await db.syncAccounts([{ ...ADA, password: 'test-only-new' }]);
+  assert.ok(await db.verifyLogin('ada', 'test-only-new'));
+  assert.equal(await db.verifyLogin('ada', 'chosen-in-the-game'), null);
+});
+
+test('open invites are listed newest first', async (t) => {
+  const { api, owner } = await withOwner(t);
+  const now = Date.now();
+  const older = await api.db.createInvite(owner.user.id, now - 1000);
+  const newer = await api.db.createInvite(owner.user.id, now);
+  assert.deepEqual((await owner.call('GET', '/invites')).body.invites.map((i) => i.id), [newer.id, older.id]);
+});
+
+// PGlite runs one statement or transaction at a time, in the order asked for, which makes these two
+// overlaps repeatable: the change is written after the other request has read the old password.
+test('a sign-in that overlaps a password change gets no session', async (t) => {
+  const db = await openLocal();
+  t.after(() => db.close());
+  await db.syncAccounts([ADA]);
+  const { id } = await db.verifyLogin('ada', ADA.password);
+  const [changed, signed] = await Promise.all([db.changePassword(id, ADA.password, NEW_PASSWORD), db.signIn('ada', ADA.password)]);
+  assert.ok(changed);
+  assert.equal(signed, null);
+});
+
+test('of two password changes made from the same old password, only one takes', async (t) => {
+  const db = await openLocal();
+  t.after(() => db.close());
+  await db.syncAccounts([ADA]);
+  const { id } = await db.verifyLogin('ada', ADA.password);
+  const [one, two] = await Promise.all([db.changePassword(id, ADA.password, 'first-new-password'), db.changePassword(id, ADA.password, 'second-new-password')]);
+  assert.equal([one, two].filter(Boolean).length, 1);
+  assert.ok(await db.verifyLogin('ada', one ? 'first-new-password' : 'second-new-password'));
+  assert.ok(await db.userFor((one ?? two).token));
+});
+
+test('a preview may only migrate its own database, never the production one', () => {
+  const env = (pooled, direct) => ({ DATABASE_URL: pooled, DATABASE_URL_UNPOOLED: direct });
+  const url = (host) => `postgres://u:secret-word@${host}.region.example.invalid/db`;
+  const production = createHash('sha256').update('ep-live-one').digest('hex');
+  assert.equal(endpointId(url('EP-Copy-Two-pooler')), 'ep-copy-two');
+  assert.equal(previewRefusal(env(url('ep-copy-two-pooler'), url('ep-copy-two')), production), '');
+  const refused = [
+    env(url('ep-live-one-pooler'), url('ep-live-one')),
+    env(url('ep-live-one'), url('ep-live-one')),
+    env(url('ep-copy-two-pooler'), url('ep-live-one')),
+    env(url('ep-copy-two-pooler'), url('ep-other')),
+    env(url('ep-copy-two'), `${url('ep-copy-two')}?host=ep-live-one.region.example.invalid`),
+    env(undefined, url('ep-copy-two')),
+    env(url('ep-copy-two'), undefined),
+    env('not a url', url('ep-copy-two')),
+  ];
+  for (const each of refused) {
+    const reason = previewRefusal(each, production);
+    assert.ok(reason, JSON.stringify(each));
+    assert.ok(!reason.includes('secret-word'));
+  }
+});
+
+test('the production check names the migrations a database has not run', async (t) => {
+  const client = await PGlite.create();
+  t.after(() => client.close());
+  const read = (query) => client.query(query);
+  assert.deepEqual(await missingMigrations(read), ['0000_flawless_korg', '0001_invites']);
+  await migrate(drizzle(client), { migrationsFolder: fileURLToPath(new URL('../drizzle', import.meta.url)) });
+  assert.deepEqual(await missingMigrations(read), []);
+  await client.exec('delete from drizzle.__drizzle_migrations where created_at = (select max(created_at) from drizzle.__drizzle_migrations)');
+  assert.deepEqual(await missingMigrations(read), ['0001_invites']);
 });

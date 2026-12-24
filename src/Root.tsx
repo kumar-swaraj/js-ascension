@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import * as api from './game/api.ts';
-import { FADE } from './game/motion.ts';
+import { FADE, useCollapse } from './game/motion.ts';
 import { cacheKey, newest, readSave } from './game/cache.ts';
 import { personaFor } from './game/personas.ts';
 import { Login } from './screens/Login.tsx';
+import { Join } from './screens/Join.tsx';
 import App from './App.tsx';
 
 const sessionFor = ({ user, save }: api.Session) => {
@@ -13,12 +14,33 @@ const sessionFor = ({ user, save }: api.Session) => {
   return { user, initial: newest(save, readSave(localStorage, cacheKey(user.id)), hero) };
 };
 
+// An invite token rides in the fragment, which a browser never sends to any server.
+const inviteIn = (hash: string) => (hash.startsWith('#invite=') ? hash.slice('#invite='.length) : null);
+const hideInvite = () => window.history.replaceState(null, '', window.location.pathname + window.location.search);
+
 // Signs in, then hands that account's save to the game.
 export default function Root() {
   // undefined while asking the server, null when signed out
   const [session, setSession] = useState<ReturnType<typeof sessionFor> | null>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // Held in memory only; the address bar loses it as soon as it is read.
+  const [invite, setInvite] = useState(() => inviteIn(window.location.hash));
+  const note = useCollapse();
+
+  useEffect(() => {
+    if (inviteIn(window.location.hash) !== null) hideInvite();
+    // A link pasted into a tab that already has the game open changes only the fragment.
+    const read = () => {
+      const token = inviteIn(window.location.hash);
+      if (token === null) return;
+      setInvite(token);
+      hideInvite();
+      window.scrollTo({ top: 0 });
+    };
+    window.addEventListener('hashchange', read);
+    return () => window.removeEventListener('hashchange', read);
+  }, []);
 
   useEffect(() => {
     api.me()
@@ -40,6 +62,13 @@ export default function Root() {
     }
   };
 
+  const joined = (data: api.Session) => {
+    localStorage.setItem('js-ascension-last', data.user.username);
+    setError('');
+    setInvite(null);
+    setSession(sessionFor(data));
+  };
+
   // Stays in the game if it fails: the session would still be open.
   const signOut = async () => {
     try {
@@ -57,11 +86,23 @@ export default function Root() {
       <AnimatePresence mode="wait">
         {session ? (
           <motion.div key={session.user.id} {...FADE}>
+            <AnimatePresence>
+              {invite !== null && (
+                <motion.div role="status" {...note}>
+                  <div className="invite-note">
+                    <span>You are signed in as <strong>{session.user.username}</strong>, so this invite link was not used. It makes a new account: sign out on the Hero screen to use it.</span>
+                    <button type="button" className="btn small" onClick={() => setInvite(null)}>Dismiss</button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
             <App user={session.user} initial={session.initial} onSignOut={signOut} />
           </motion.div>
         ) : (
-          <motion.div key="signed-out" {...FADE}>
-            {session === null && <Login error={error} busy={busy} lastUser={localStorage.getItem('js-ascension-last')} onSubmit={signIn} />}
+          <motion.div key={invite === null ? 'signed-out' : `invite-${invite}`} {...FADE}>
+            {session === null && (invite === null
+              ? <Login error={error} busy={busy} lastUser={localStorage.getItem('js-ascension-last')} onSubmit={signIn} />
+              : <Join token={invite} onJoined={joined} onLeave={() => setInvite(null)} />)}
           </motion.div>
         )}
       </AnimatePresence>

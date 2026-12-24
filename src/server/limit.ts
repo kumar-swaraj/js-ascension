@@ -6,6 +6,7 @@ const MINUTE = 60_000;
 const PAIR = 5; // one account from one address, per minute
 const ADDRESS = 20; // every account from one address, per minute
 const ACCOUNT = 30; // one account from everywhere, per 15 minutes
+const INVITE = 10; // invite links opened or used from one address, per minute
 
 // An IPv6 user holds a whole /64, so that is what gets counted.
 export function addressGroup(ip: string): string {
@@ -38,4 +39,10 @@ export async function takeAttempt(store: Store, username: string, ip: string, no
   return async () => {
     for (const key of taken) await store.refundAttempt(key);
   };
+}
+
+// One attempt at opening or using an invite link. False when it must be refused. Nothing is given back.
+export async function takeInviteAttempt(store: Store, ip: string, now = Date.now()): Promise<boolean> {
+  await store.pruneAttempts(now);
+  return (await store.countAttempt(keyOf('invite', addressGroup(ip)), MINUTE, now)) <= INVITE;
 }
