@@ -43,9 +43,9 @@ npm run dev        # starts the game and its database, then sign in
 
 There is no sign-up. Accounts are lines in `.env.local` (git ignores it): `JSA_ACCOUNT_<n>=username,password`.
 Sign in with the username. Six accounts are themed on game characters, with a profile and armory each (`src/data/personas.json`). Add, change or remove a line and restart the server; removing one blocks
-that sign-in but keeps its progress. Passwords are stored hashed (scrypt), and the session lasts 30 days.
+that sign-in but keeps its progress (a file with no account lines at all changes nothing). Passwords are stored hashed (scrypt), and the session lasts 30 days.
 
-Saves are written to `data/game.db` (SQLite through Node's built-in `node:sqlite`, ignored by git), and the browser
+Saves are written to `data/game.db` (SQLite through Node's built-in `node:sqlite`), and the browser
 keeps a copy in `localStorage` in case a write fails. The API only answers this computer. The game needs
 `npm run dev` or `npm run preview`; a static copy of `dist/` cannot sign anyone in.
 
@@ -54,6 +54,31 @@ sqlite3 data/game.db "select username, json_extract(data, '$.xp') as xp from use
 ```
 
 The browser copy is stored per address, so the dev server always uses port 5180 and fails if it is busy.
+
+## Playing on another Mac
+
+`data/game.db` is committed to this private repo. It holds the accounts (hashed passwords) and your progress, so keep
+the repo private.
+
+```bash
+npm run save                       # after playing: commits and pushes your progress
+git clone <repo> && cd js-now      # first time on the other Mac (needs Node 24)
+npm ci && npm run dev              # sign in with the same username and password
+```
+
+Before you play, stop the game and pull. Signing in already changes the database file, so drop that change first:
+
+```bash
+git restore data/game.db && git pull
+```
+
+`restore` discards anything you have not saved from the database, so run `npm run save` when you finish (it signs you
+out). Unsaved progress also stays in that browser: sign in again after pulling and it is written back if it is newer. The database is one binary file: progress
+made on two Macs without pulling in between cannot be merged. On a Mac without `.env.local` the accounts
+in the database are used as they are; to change one there, create the file with every account you want to keep.
+
+To change a password, edit `.env.local`, restart the game (the old password stops working and its sessions end),
+then `npm run save`. Change or delete the `.env.local` on your other Mac too: a file with the old password puts it back.
 
 The soundtrack is synthesised in the browser (`src/game/music.js`): a theme for the map, quests, boss fights and interviews,
 with layers that join as your combo grows. No audio files. Music, volume and sound effects are at the top of the screen.

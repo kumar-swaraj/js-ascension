@@ -13,9 +13,10 @@ const gameDb = (mode) => {
   const mount = (server) => {
     const env = loadEnv(mode, process.env.JSA_ENV_DIR ?? here('.'), 'JSA_');
     const accounts = parseAccounts(env);
-    if (!accounts.length) server.config.logger.warn('No accounts yet. Run `npm run accounts`, then restart.');
     const db = openDb(env.JSA_DB ?? here('./data/game.db'));
-    db.syncAccounts(accounts);
+    // With no accounts file (a fresh clone) the accounts already in the database stay as they are.
+    if (accounts.length) db.syncAccounts(accounts);
+    else server.config.logger.warn('No .env.local: using the accounts in the database. For an empty database, run `npm run accounts`.');
     server.middlewares.use('/api', createApi(db));
   };
   return { name: 'game-db', configureServer: mount, configurePreviewServer: mount };

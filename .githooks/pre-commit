@@ -7,8 +7,21 @@ cd "$(git rev-parse --show-toplevel)"
 command -v gitleaks >/dev/null 2>&1 || { echo "pre-commit: install gitleaks (brew install gitleaks)" >&2; exit 1; }
 gitleaks git --pre-commit --staged --redact --no-banner || { echo "pre-commit: possible secret staged" >&2; exit 1; }
 
+# gitleaks skips binary files, so the database is scanned as a text dump.
+if ! git diff --cached --quiet -- data/game.db; then
+  copy=$(mktemp)
+  git show :data/game.db > "$copy"
+  dump=$(sqlite3 "$copy" .dump) || { rm -f "$copy"; echo "pre-commit: cannot read the staged database" >&2; exit 1; }
+  rm -f "$copy"
+  printf '%s\n' "$dump" | gitleaks stdin --redact --no-banner || { echo "pre-commit: possible secret in the database" >&2; exit 1; }
+fi
+
+# A progress snapshot is data only (`npm run save`). --no-renames, so a moved source file still shows as deleted.
+[ "$(git diff --cached --no-renames --name-only)" = "data/game.db" ] && exit 0
+
 # The checks below read the working tree, so it has to match what is being committed.
-if ! git diff --quiet || [ -n "$(git ls-files --others --exclude-standard)" ]; then
+# Playing changes the database, so it does not count as an unstaged change.
+if ! git diff --quiet -- . ':(exclude)data/game.db' || [ -n "$(git ls-files --others --exclude-standard)" ]; then
   echo "pre-commit: stage or ignore every change first, so the checks test what you commit" >&2
   exit 1
 fi

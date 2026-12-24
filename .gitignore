@@ -5,6 +5,8 @@ dist/
 .env*
 !.env.example
 js-ascension-save*.json
-/data/
+/data/*
 *.db
 *.db-*
+# The one database that travels with this private repo (accounts and progress).
+!/data/game.db

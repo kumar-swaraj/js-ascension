@@ -13,7 +13,8 @@
     "verify": "node scripts/verify.mjs",
     "test": "node --test tests/*.test.mjs",
     "check": "npm run verify && npm test && npm run build",
-    "accounts": "node scripts/make-accounts.mjs"
+    "accounts": "node scripts/make-accounts.mjs",
+    "save": "node scripts/save-progress.mjs"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",
