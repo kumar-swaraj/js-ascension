@@ -8,6 +8,10 @@ A JavaScript interview game: Next.js (App Router) and strict TypeScript, Postgre
 `npm run dev` (port 5180), `npm run check` before any commit. Schema changes: `npm run db:generate`, then
 `npm run db:migrate`. Accounts: `npm run accounts:sync`. A hosted database also needs `-- --hosted`. Never run either against production without being asked.
 
+## Branches and releases
+Work on `develop`. `main` changes only through a pull request with CI green, and only `main` deploys to Vercel.
+Enable the hooks once per computer: `git config core.hooksPath .githooks`.
+
 ## Every screen size (required for any screen or component)
 A UI change is not finished until it works on a phone (320 and 390 wide), a phone on its side (740x360), a tablet
 upright and on its side (768x1024, 1024x768) and a desktop.
