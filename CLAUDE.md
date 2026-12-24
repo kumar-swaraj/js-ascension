@@ -9,7 +9,9 @@ A JavaScript interview game: Next.js (App Router) and strict TypeScript, Postgre
 `npm run db:migrate`. Accounts: `npm run accounts:sync`. A hosted database also needs `-- --hosted`. Never run either against production without being asked.
 
 ## Branches and releases
-Work on `develop`. `main` changes only through a pull request with CI green, and only `main` deploys to Vercel.
+Work on `develop`. `main` changes only through a pull request with CI green. Vercel deploys two branches: `main` is
+production (https://js-ascension.vercel.app) and `develop` is a preview (https://jsquest.vercel.app) with its own copy
+of the database. A schema change must be migrated on that copy too.
 Enable the hooks once per computer: `git config core.hooksPath .githooks`.
 
 ## Every screen size (required for any screen or component)
