@@ -1,9 +1,11 @@
 import { Component, useCallback, useEffect, useRef, useState } from 'react';
-import { BookOpen, Flame, Hammer, Map as MapIcon, Mic, Moon, Music, Music2, Sun, Trophy, Volume2, VolumeX } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { BookOpen, Flame, Hammer, Map as MapIcon, Mic, Music, Music2, Trophy, Volume2, VolumeX } from 'lucide-react';
 import { activeStreak, bossRun, levelOf, nemesisRun, titleOf, topicMastery, topicRun, xpForLevel } from './game/engine.js';
 import { QUESTIONS, REGIONS, TOPIC_NAMES } from './game/data.js';
 import { Game, useGameStore } from './game/store.js';
 import { music } from './game/music.js';
+import { FADE, RISE, SPRING } from './game/motion.js';
 import { Avatar, Backdrop, LevelUp, TitleScreen } from './components/Overlays.jsx';
 import { Home } from './screens/Home.jsx';
 import { Quest } from './screens/Quest.jsx';
@@ -83,10 +85,6 @@ export default function App({ user, initial, onSignOut }) {
     return () => clearTimeout(t);
   }, [level]);
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = state.theme;
-    localStorage.setItem('js-ascension-theme', state.theme);
-  }, [state.theme]);
   useEffect(() => { music.setEnabled(state.music); }, [state.music]);
   useEffect(() => { music.setVolume(state.volume); }, [state.volume]);
 
@@ -100,8 +98,10 @@ export default function App({ user, initial, onSignOut }) {
   if (!started) {
     return (
       <>
-        <Backdrop />
+      <Backdrop world={persona?.username} />
+      <motion.div {...FADE}>
         <TitleScreen onStart={start} mastered={topicMastery(QUESTIONS, state.qstats).mastered} total={QUESTIONS.length} avatar={state.avatar} />
+      </motion.div>
       </>
     );
   }
@@ -111,13 +111,13 @@ export default function App({ user, initial, onSignOut }) {
       <button className="icon-btn" aria-pressed={state.music} aria-label="Music" title="Music" onClick={() => update((s) => ({ ...s, music: !s.music }))}>{state.music ? <Music aria-hidden /> : <Music2 aria-hidden />}</button>
       <input type="range" aria-label="Music volume" min="0" max="1" step="0.05" value={state.volume} disabled={!state.music} onChange={(e) => update((s) => ({ ...s, volume: Number(e.target.value) }))} />
       <button className="icon-btn" aria-pressed={state.sound} aria-label="Sound effects" title="Sound effects" onClick={() => update((s) => ({ ...s, sound: !s.sound }))}>{state.sound ? <Volume2 aria-hidden /> : <VolumeX aria-hidden />}</button>
-      <button className="icon-btn" aria-label={state.theme === 'dusk' ? 'Switch to the light Candy theme' : 'Switch to the Dreamscape theme'} title="Theme" onClick={() => update((s) => ({ ...s, theme: s.theme === 'dusk' ? 'candy' : 'dusk' }))}>{state.theme === 'dusk' ? <Sun aria-hidden /> : <Moon aria-hidden />}</button>
     </div>
   );
 
   return (
+    <>
+    <Backdrop calm={focus} world={persona?.username} />
     <Game.Provider value={store}>
-      <Backdrop calm={focus} />
       {focus ? (
         <div className="focus-bar">{settings}</div>
       ) : (
@@ -125,7 +125,10 @@ export default function App({ user, initial, onSignOut }) {
           <button className="logo" onClick={() => go('home')}><span>JS</span> Ascension</button>
           <nav>
             {NAV.map(([id, label, Icon]) => (
-              <button key={id} className={view.screen === id ? 'on' : ''} aria-current={view.screen === id ? 'page' : undefined} onClick={() => go(id)}><Icon aria-hidden />{label}</button>
+              <button key={id} className={view.screen === id ? 'on' : ''} aria-current={view.screen === id ? 'page' : undefined} onClick={() => go(id)}>
+                {view.screen === id && <motion.span className="nav-pill" layoutId="nav-pill" transition={SPRING} />}
+                <Icon aria-hidden />{label}
+              </button>
             ))}
           </nav>
           <div className="player">
@@ -140,17 +143,20 @@ export default function App({ user, initial, onSignOut }) {
         </header>
       )}
 
-      {leaving && (
-        <div className="leave" role="alertdialog" aria-label="Leave this run?">
+      <AnimatePresence>
+        {leaving && (
+          <motion.div className="leave" role="alertdialog" aria-label="Leave this run?" {...RISE}>
           <span>Leave this run? Answers so far are kept, but the run ends here.</span>
           <button className="btn small" autoFocus onClick={() => setLeaving(null)}>Stay</button>
           <button className="btn small ghost" onClick={() => { active.current = false; navigate(leaving.screen, leaving.params); }}>Leave</button>
-        </div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {unsynced && <p className="sync-note" role="status">{unsynced === 401 ? 'Your session ended. Your progress is kept in this browser; reload to sign in again.' : 'Could not save to the database. Your progress is kept in this browser and is sent again with your next change.'}</p>}
 
-      <main key={view.n}>
+      <AnimatePresence mode="wait" initial={false}>
+      <motion.main key={view.n} {...RISE}>
         <Boundary>
           {view.screen === 'home' && <Home go={go} />}
           {view.screen === 'quest' && <Quest {...view.quest} onExit={() => go('home')} onActive={onActive} onAgain={() => go('quest', view.params)} />}
@@ -159,14 +165,20 @@ export default function App({ user, initial, onSignOut }) {
           {view.screen === 'forge' && <Forge />}
           {view.screen === 'hero' && <Hero username={user.username} onSignOut={() => store.flush().then(onSignOut)} />}
         </Boundary>
-      </main>
+      </motion.main>
+      </AnimatePresence>
 
-      {levelUp && <LevelUp level={levelUp} title={titleOf(levelUp)} />}
+      <AnimatePresence>
+        {levelUp && <motion.div key="levelup" {...FADE}><LevelUp level={levelUp} title={titleOf(levelUp)} /></motion.div>}
+      </AnimatePresence>
       <div className="toasts" aria-live="polite">
-        {toasts.map((t) => (
-          <div key={t.id} className={`toast ${t.tier}`}><strong><Trophy aria-hidden /> Trophy unlocked</strong><span>{t.name}</span></div>
-        ))}
+        <AnimatePresence>
+          {toasts.map((t) => (
+            <motion.div key={t.id} layout className={`toast ${t.tier}`} {...RISE}><strong><Trophy aria-hidden /> Trophy unlocked</strong><span>{t.name}</span></motion.div>
+          ))}
+        </AnimatePresence>
       </div>
     </Game.Provider>
+    </>
   );
 }

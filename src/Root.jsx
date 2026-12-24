@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import * as api from './game/api.js';
+import { FADE } from './game/motion.js';
 import { cacheKey, newest, readSave } from './game/cache.js';
 import { personaFor } from './game/personas.js';
 import { Backdrop } from './components/Overlays.jsx';
@@ -19,7 +21,6 @@ export default function Root() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = localStorage.getItem('js-ascension-theme') ?? 'dusk';
     api.me()
       .then((data) => setSession(sessionFor(data)))
       .catch((e) => { setSession(null); if (e.status !== 401) setError(e.message); });
@@ -29,7 +30,9 @@ export default function Root() {
     setBusy(true);
     setError('');
     try {
-      setSession(sessionFor(await api.login(name, password)));
+      const data = await api.login(name, password);
+      localStorage.setItem('js-ascension-last', data.user.username);
+      setSession(sessionFor(data));
     } catch (e) {
       setError(e.message);
     } finally {
@@ -48,11 +51,20 @@ export default function Root() {
     return true;
   };
 
-  if (session) return <App key={session.user.id} user={session.user} initial={session.initial} onSignOut={signOut} />;
+  // Motion drops movement, and keeps fades, when the system asks for reduced motion.
   return (
-    <>
-      <Backdrop />
-      {session === null && <Login error={error} busy={busy} onSubmit={signIn} />}
-    </>
+    <MotionConfig reducedMotion="user">
+      <AnimatePresence mode="wait">
+        {session ? (
+          <motion.div key={session.user.id} {...FADE}>
+            <App user={session.user} initial={session.initial} onSignOut={signOut} />
+          </motion.div>
+        ) : (
+          <motion.div key="signed-out" {...FADE}>
+            {session === null && <Login error={error} busy={busy} lastUser={localStorage.getItem('js-ascension-last')} onSubmit={signIn} />}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </MotionConfig>
   );
 }

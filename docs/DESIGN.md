@@ -2,20 +2,34 @@
 
 ## Direction
 - **Product.** A local trainer that gets one developer ready for JavaScript interviews.
-- **Character.** Sweet, playful, absorbing.
-- **World.** A pastel dream world you climb through: eight regions, a boss at the end of each.
-- **Moments.** Title screen, boss intro, level up, the result grade. During a quest the menus disappear.
-- **Signature.** The letter grade (combo rank D to SSS, result grade S to C) in the rounded display face.
+- **Character.** Cinematic, weathered, focused.
+- **World.** The signed-in character's own: its colours and an original landscape.
+- **Moments.** Character select, boss intro, level up, the result grade. During a quest the menus disappear.
+- **Signature.** The character card (inner frame, weapon in the corner) and the letter grade.
 
-## Themes
-Dreamscape (deep plum, default, for long sessions) and Candy (cream). Both use the same five pastels.
+## Worlds (src/worlds.css, src/components/Scene.jsx)
+| Character | World | Accent |
+|---|---|---|
+| Kratos | Norse winter | blood red |
+| Lara | torchlit jungle tomb | amber |
+| Geralt | moonlit forest | dark red and steel |
+| Aloy | sunset mesas | orange and blue light |
+| Master Chief | deep space | visor gold |
+| Ellie | overgrown city | rust and moss |
+
+The colours are our reading of each setting, not official brand values, and no game artwork is used.
+
+## Motion
+Nothing snaps: hover, focus, press, selection and reveals all ease (160ms feedback, 280ms reveals,
+`cubic-bezier(.23, 1, .32, 1)`). CSS handles hover and focus; Motion (`motion/react`) handles screen changes,
+the gliding selection and card flips. No endless floating. Reduced motion keeps colour fades and drops movement.
 
 ## Do
-- Chunky buttons with a pressable lip. Pink is the one primary action.
-- Soft two-colour gradients on bars and the backdrop only.
-- One icon family: `lucide-react`. Fredoka for display, Nunito for text, JetBrains Mono for code.
-- Green and pink-red mean right and wrong (also used by the difficulty and "mutates" tags).
-- Honour reduced motion, and let music and sound be turned off.
+- One primary action per screen, in the world's accent.
+- Buttons with a pressable lip; cards only for things that are cards.
+- Bricolage Grotesque for display, Nunito for text, JetBrains Mono for code.
 
 ## Don't
-- No emoji as icons, no gradient text, no glow, no coloured side stripes.
+- No purple or violet, no gradient text, no glow, no drifting particles or blobs, no pastels.
+- No emoji as icons.
+- Do not judge alignment by eye: measure edges, heights and gaps.

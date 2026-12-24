@@ -1,0 +1,55 @@
+/* One world per character. Registered as colours, so switching worlds fades instead of snapping. */
+@property --bg { syntax: '<color>'; inherits: true; initial-value: #0d141b; }
+@property --panel { syntax: '<color>'; inherits: true; initial-value: #17222c; }
+@property --raise { syntax: '<color>'; inherits: true; initial-value: #22303d; }
+@property --line { syntax: '<color>'; inherits: true; initial-value: #36495a; }
+@property --edge { syntax: '<color>'; inherits: true; initial-value: #6d8aa3; }
+@property --text { syntax: '<color>'; inherits: true; initial-value: #eef3f6; }
+@property --muted { syntax: '<color>'; inherits: true; initial-value: #a9bac8; }
+@property --track { syntax: '<color>'; inherits: true; initial-value: #0a1016; }
+@property --code-bg { syntax: '<color>'; inherits: true; initial-value: #0a1117; }
+@property --accent { syntax: '<color>'; inherits: true; initial-value: #c8332b; }
+@property --on-accent { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
+@property --lip { syntax: '<color>'; inherits: true; initial-value: #7f1b16; }
+@property --brick { syntax: '<color>'; inherits: true; initial-value: #e0574d; }
+@property --on-brick { syntax: '<color>'; inherits: true; initial-value: #1a0604; }
+@property --sage { syntax: '<color>'; inherits: true; initial-value: #9fc4dd; }
+@property --cream { syntax: '<color>'; inherits: true; initial-value: #e6ecf0; }
+@property --ink { syntax: '<color>'; inherits: true; initial-value: #111b24; }
+@property --gold { syntax: '<color>'; inherits: true; initial-value: #e5c07b; }
+@property --good { syntax: '<color>'; inherits: true; initial-value: #86d9a8; }
+@property --good-bg { syntax: '<color>'; inherits: true; initial-value: #143628; }
+@property --bad { syntax: '<color>'; inherits: true; initial-value: #ff9186; }
+@property --bad-bg { syntax: '<color>'; inherits: true; initial-value: #451c1b; }
+@property --ring { syntax: '<color>'; inherits: true; initial-value: #9fc4dd; }
+@property --far { syntax: '<color>'; inherits: true; initial-value: #1d2c3a; }
+@property --near { syntax: '<color>'; inherits: true; initial-value: #0f1a23; }
+@property --glow { syntax: '<color>'; inherits: true; initial-value: #3d6a86; }
+
+:root { transition: --bg 500ms ease, --panel 500ms ease, --raise 500ms ease, --line 500ms ease, --edge 500ms ease, --text 500ms ease, --muted 500ms ease, --track 500ms ease, --code-bg 500ms ease, --accent 500ms ease, --on-accent 500ms ease, --lip 500ms ease, --brick 500ms ease, --on-brick 500ms ease, --sage 500ms ease, --cream 500ms ease, --ink 500ms ease, --gold 500ms ease, --good 500ms ease, --good-bg 500ms ease, --bad 500ms ease, --bad-bg 500ms ease, --ring 500ms ease, --far 500ms ease, --near 500ms ease, --glow 500ms ease; }
+
+:root[data-world='kratos'], :root {
+  --bg: #0d141b; --panel: #17222c; --raise: #22303d; --line: #36495a; --edge: #6d8aa3; --text: #eef3f6; --muted: #a9bac8; --track: #0a1016; --code-bg: #0a1117; --accent: #c8332b; --on-accent: #ffffff; --lip: #7f1b16; --brick: #e0574d; --on-brick: #1a0604; --sage: #9fc4dd; --cream: #e6ecf0; --ink: #111b24; --gold: #e5c07b; --good: #86d9a8; --good-bg: #143628; --bad: #ff9186; --bad-bg: #451c1b; --ring: #9fc4dd; --far: #1d2c3a; --near: #0f1a23; --glow: #3d6a86;
+}
+:root[data-world='lara'] {
+  --bg: #17120c; --panel: #241c12; --raise: #322818; --line: #4f4027; --edge: #96805a; --text: #f6eeda; --muted: #c4b596; --track: #100c07; --code-bg: #110d08; --accent: #e08a2c; --on-accent: #1f1204; --lip: #99580f; --brick: #d9694a; --on-brick: #220c05; --sage: #86bf9b; --cream: #efe2c2; --ink: #2a1d0c; --gold: #f2c15a; --good: #98dca2; --good-bg: #1c3a24; --bad: #ff9a7d; --bad-bg: #4a2115; --ring: #f2c15a; --far: #2b2617; --near: #1c1a0f; --glow: #8a5a1c;
+}
+:root[data-world='geralt'] {
+  --bg: #0a1219; --panel: #141d24; --raise: #1f2a33; --line: #333f49; --edge: #77879a; --text: #dee6f0; --muted: #9fadbd; --track: #070d12; --code-bg: #080e13; --accent: #b72a18; --on-accent: #ffffff; --lip: #6e170c; --brick: #e2604c; --on-brick: #1d0603; --sage: #a8bcc9; --cream: #dfe4ea; --ink: #151c23; --gold: #d9c18a; --good: #8fd3a0; --good-bg: #153427; --bad: #ff8f80; --bad-bg: #451a17; --ring: #cfd9e4; --far: #16232c; --near: #0d171e; --glow: #4d5f6e;
+}
+:root[data-world='aloy'] {
+  --bg: #0e212a; --panel: #153039; --raise: #1f414b; --line: #336070; --edge: #5f95a3; --text: #fbf1e4; --muted: #b7cdd0; --track: #0a1a21; --code-bg: #0a1b22; --accent: #f28a35; --on-accent: #241003; --lip: #a9560f; --brick: #f0705a; --on-brick: #260b05; --sage: #63cfe8; --cream: #fbe7cc; --ink: #14272d; --gold: #ffc45c; --good: #93e0a8; --good-bg: #12433a; --bad: #ff9d8a; --bad-bg: #4c241f; --ring: #63cfe8; --far: #2a3f4a; --near: #132a30; --glow: #c2571f;
+}
+:root[data-world='chief'] {
+  --bg: #0a111d; --panel: #121d2e; --raise: #1a2a40; --line: #2d4463; --edge: #5e86b4; --text: #eaf4ff; --muted: #a3bbd6; --track: #070c15; --code-bg: #070d17; --accent: #e8a526; --on-accent: #1f1400; --lip: #9a6a08; --brick: #ef6a5b; --on-brick: #220805; --sage: #9dbb8c; --cream: #dbe7d3; --ink: #15240f; --gold: #f4bd4a; --good: #8fe0b0; --good-bg: #123a33; --bad: #ff958a; --bad-bg: #42202a; --ring: #6fd0ff; --far: #14263d; --near: #1b2a1d; --glow: #2f7fb8;
+}
+:root[data-world='ellie'] {
+  --bg: #141811; --panel: #1f251a; --raise: #2b3323; --line: #444f36; --edge: #84926a; --text: #efeadb; --muted: #bcb8a2; --track: #0e110b; --code-bg: #0f120c; --accent: #c4694f; --on-accent: #1c0a05; --lip: #85402d; --brick: #d9775c; --on-brick: #220b05; --sage: #a9bd7f; --cream: #ddd3bc; --ink: #232616; --gold: #dcc07a; --good: #a8d68a; --good-bg: #26391c; --bad: #ff9b85; --bad-bg: #46221a; --ring: #dcc07a; --far: #252d1c; --near: #181e12; --glow: #6b7a52;
+}
+
+.backdrop { overflow: hidden; background: radial-gradient(ellipse 80% 55% at 50% 100%, color-mix(in oklab, var(--glow) 55%, transparent), transparent 70%); }
+.backdrop svg { position: absolute; bottom: 0; left: 0; width: 100%; height: min(62vh, 560px); }
+.scene-far { fill: var(--far); }
+.scene-near { fill: var(--near); }
+.scene-light { fill: var(--glow); opacity: .45; }
+.scene-line { fill: none; stroke: var(--glow); stroke-width: 10; opacity: .7; }

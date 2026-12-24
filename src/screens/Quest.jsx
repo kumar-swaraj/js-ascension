@@ -1,3 +1,5 @@
+import { motion } from 'motion/react';
+import { EASE } from '../game/motion.js';
 import { useEffect, useState } from 'react';
 import { music } from '../game/music.js';
 import { BossIntro, Burst } from '../components/Overlays.jsx';
@@ -188,14 +190,16 @@ export function Quest({ title, kind, initial, region, onExit, onAgain, onActive 
 
       {(revenge || rematch) && <p className="nemesis-tag">{rematch ? <><RotateCcw aria-hidden /> Rematch: you missed this one</> : <><Swords aria-hidden /> Nemesis strike: more {TOPIC_NAMES[q.topic]}</>}</p>}
 
-      <QuestionCard
-        key={`${index}-${q.id}`}
-        q={q}
-        removed={removed}
-        onPick={onPick}
-        onNext={next}
-        nextLabel={won || lost || index + 1 >= queue.length ? 'See results' : 'Next'}
-      />
+      {/* Enter only: answering by keyboard must never wait on an exit. */}
+      <motion.div key={`${index}-${q.id}`} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.24, ease: EASE }}>
+        <QuestionCard
+          q={q}
+          removed={removed}
+          onPick={onPick}
+          onNext={next}
+          nextLabel={won || lost || index + 1 >= queue.length ? 'See results' : 'Next'}
+        />
+      </motion.div>
       {lost && !solved && <p className="nudge center">Your last heart is gone. Solve this one to learn it, then see your results.</p>}
 
       {!solved && !lost && (

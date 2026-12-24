@@ -1,26 +1,31 @@
 import { useEffect, useRef, useState } from 'react';
 import { HeartPulse, Shield, Skull, Sparkles, Swords, WandSparkles } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { HEROES } from '../game/engine.js';
+import { FADE } from '../game/motion.js';
+import { Scene } from './Scene.jsx';
 import { music } from '../game/music.js';
 
 /** Sparks flying out from the parent's centre. Decorative only. */
 export const Burst = ({ big = false }) => (
   <span className={`burst ${big ? 'big' : ''}`} aria-hidden="true">
     {Array.from({ length: big ? 36 : 14 }, (_, i, ) => (
-      <i key={i} style={{ '--a': `${(i * 137.5) % 360}deg`, '--d': `${(big ? 90 : 36) + ((i * 29) % (big ? 180 : 50))}px`, '--c': `var(--pastel-${(i % 5) + 1})` }} />
+      <i key={i} style={{ '--a': `${(i * 137.5) % 360}deg`, '--d': `${(big ? 90 : 36) + ((i * 29) % (big ? 180 : 50))}px`, '--c': ['var(--accent)', 'var(--cream)', 'var(--brick)', 'var(--sage)'][i % 4] }} />
     ))}
   </span>
 );
 
-// Floating light behind everything; calmer while a quest is running.
-export const Backdrop = ({ calm }) => (
-  <div className={`backdrop ${calm ? 'calm' : ''}`} aria-hidden="true">
-    <b /><b /><b />
-    {Array.from({ length: 18 }, (_, i) => (
-      <i key={i} style={{ left: `${(i * 61) % 100}%`, animationDelay: `${-((i * 7) % 23)}s`, animationDuration: `${18 + ((i * 5) % 14)}s` }} />
-    ))}
-  </div>
-);
+// The signed-in character's world behind everything; quieter while a quest is running.
+export function Backdrop({ calm, world = 'kratos' }) {
+  useEffect(() => { document.documentElement.dataset.world = world; }, [world]);
+  return (
+    <div className={`backdrop ${calm ? 'calm' : ''}`} aria-hidden="true">
+      <AnimatePresence>
+        <motion.div key={world} {...FADE}><Scene world={world} /></motion.div>
+      </AnimatePresence>
+    </div>
+  );
+}
 
 export function BossIntro({ region, onDone }) {
   const button = useRef(null);

@@ -1,6 +1,6 @@
 # JS Ascension
 
-A local, gamified JavaScript interview trainer with an original soundtrack, boss fights and two pastel themes. No account, no backend, no API key. Progress is saved in your browser.
+A local, gamified JavaScript interview trainer with an original soundtrack, boss fights and a world of colour and scenery for each character. No outside service and no API key: accounts and progress live in a local SQLite file, with a copy in your browser.
 
 ## Run it
 
@@ -56,7 +56,7 @@ sqlite3 data/game.db "select username, json_extract(data, '$.xp') as xp from use
 The browser copy is stored per address, so the dev server always uses port 5180 and fails if it is busy.
 
 The soundtrack is synthesised in the browser (`src/game/music.js`): a theme for the map, quests, boss fights and interviews,
-with layers that join as your combo grows. No audio files. Music, volume, sound effects and theme are at the top of the screen.
+with layers that join as your combo grows. No audio files. Music, volume and sound effects are at the top of the screen.
 
 Keys: `1`-`4` answer, `Enter` next, `Cmd/Ctrl+Enter` runs tests in the Forge.
 

@@ -1,3 +1,4 @@
+import { useIsPresent } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { shuffle } from '../game/engine.js';
 import { Code, Rich } from './Code.jsx';
@@ -30,8 +31,12 @@ export function QuestionCard({ q, exam = false, removed = [], onPick, onNext, ne
     onPick(i, picked.length + 1);
   };
 
+  // A leaving card stays mounted while it fades; its keys must not answer anything.
+  const present = useIsPresent();
+
   useEffect(() => {
     const onKey = (e) => {
+      if (!present) return;
       if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
       if (e.target.closest?.('textarea, input')) return;
       const n = Number(e.key);

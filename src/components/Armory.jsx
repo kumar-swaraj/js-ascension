@@ -4,7 +4,7 @@ import {
 } from 'react-icons/gi';
 
 // Weapon art from game-icons.net (CC BY 3.0); the credit is on the Hero screen and in the README.
-const ICONS = {
+export const ICONS = {
   axe: GiBattleAxe, swords: GiCrossedSwords, shield: GiRoundShield, bow: GiBowArrow, pistol: GiCrossedPistols, pick: GiWarPick,
   broadsword: GiBroadsword, pointed: GiPointySword, signs: GiMagicSwirl, spear: GiStoneSpear, eye: GiCyberEye,
   rifle: GiFamas, blade: GiEnergySword, armor: GiArmorVest, knife: GiSwitchblade, longrifle: GiWinchesterRifle,

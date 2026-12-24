@@ -25,7 +25,6 @@ export const initialState = () => ({
   sound: true,
   music: true,
   volume: 0.6,
-  theme: 'dusk', // 'dusk' | 'candy'
   avatar: { cls: 'knight', name: '', chosen: false },
   rebirths: 0,
   savedAt: 0, // when the player last changed something
@@ -58,8 +57,8 @@ export const xpBonus = (rebirths) => Math.min(rebirths, 5) * 0.1;
 // New life: progress starts over; who you are and what you have earned stays.
 export function reincarnate(state) {
   if (levelOf(state.xp) < REBIRTH_LEVEL) return state;
-  const { trophies, days, daily, interviews, avatar, peeked, sound, music, volume, theme } = state;
-  return { ...initialState(), trophies, days, daily, interviews, avatar, peeked, sound, music, volume, theme, rebirths: state.rebirths + 1 };
+  const { trophies, days, daily, interviews, avatar, peeked, sound, music, volume } = state;
+  return { ...initialState(), trophies, days, daily, interviews, avatar, peeked, sound, music, volume, rebirths: state.rebirths + 1 };
 }
 
 // Wipes what was learned about some topics (and optionally a boss) so they play as new. XP is kept.
