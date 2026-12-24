@@ -1,0 +1,656 @@
+[
+  {
+    "id": "mapset-001",
+    "topic": "mapset",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const s = new Set([1, 2, 2, '2', 1]);\nconsole.log(s.size, [...s]);",
+    "check": "output",
+    "options": [
+      "2 [ 1, 2 ]",
+      "5 [ 1, 2, 2, '2', 1 ]",
+      "3 [ '2', 2, 1 ]",
+      "3 [ 1, 2, '2' ]"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: no type coercion happens when a Set compares values.",
+      "Wrong: a Set stores each distinct value only once.",
+      "Wrong: a Set keeps insertion order of first appearance.",
+      "Correct: a Set drops repeated values but treats the number 2 and the string \"2\" as different."
+    ],
+    "explanation": "Set uses SameValueZero. [...new Set(arr)] is the standard de-duplication idiom."
+  },
+  {
+    "id": "mapset-002",
+    "topic": "mapset",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const s = new Set();\ns.add({ id: 1 }).add({ id: 1 });\nconsole.log(s.size, s.has({ id: 1 }));",
+    "check": "output",
+    "options": [
+      "1 true",
+      "2 true",
+      "2 false",
+      "1 false"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: Sets do not compare objects by their contents.",
+      "Wrong: the literal passed to has is yet another new object.",
+      "Correct: each object literal is a distinct reference.",
+      "Wrong: both literals were added as separate entries."
+    ],
+    "explanation": "Objects are compared by reference. To de-duplicate by id, use a Map keyed by id. add returns the Set, so calls chain."
+  },
+  {
+    "id": "mapset-003",
+    "topic": "mapset",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const s = new Set([NaN, NaN, 0, -0]);\nconsole.log(s.size, s.has(NaN));",
+    "check": "output",
+    "options": [
+      "4 false",
+      "2 true",
+      "3 true",
+      "2 false"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the Set comparison is not the same as the === operator for NaN.",
+      "Correct: SameValueZero treats NaN as equal to NaN and +0 as equal to -0.",
+      "Wrong: -0 and +0 are considered the same value here.",
+      "Wrong: has uses the same comparison as add, so NaN can be found."
+    ],
+    "explanation": "SameValueZero is used by Set, Map keys and Array.prototype.includes."
+  },
+  {
+    "id": "mapset-004",
+    "topic": "mapset",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const s = new Set('ab');\nconsole.log(s.delete('a'), s.delete('z'), s.size);",
+    "check": "output",
+    "options": [
+      "true false 1",
+      "true true 1",
+      "a undefined 1",
+      "true false 2"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: delete reports whether something was actually removed.",
+      "Wrong: deleting a missing value reports failure.",
+      "Wrong: delete returns a boolean, not the removed value.",
+      "Wrong: the successful delete shrinks the set."
+    ],
+    "explanation": "delete returns a boolean, clear returns undefined, add returns the Set."
+  },
+  {
+    "id": "mapset-005",
+    "topic": "mapset",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const s = new Set([1, 2]);\ns.clear();\nconsole.log(s.size, s.length, s.has(1));",
+    "check": "output",
+    "options": [
+      "0 undefined false",
+      "0 0 false",
+      "2 undefined true",
+      "undefined 0 false"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: clear empties the set, and Sets expose size rather than length.",
+      "Wrong: there is no length property on a Set.",
+      "Wrong: clear removes every value.",
+      "Wrong: size is the property that Sets do have."
+    ],
+    "explanation": "Map and Set use .size. Reading .length gives undefined, a frequent bug."
+  },
+  {
+    "id": "mapset-006",
+    "topic": "mapset",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const s = new Set(['x']);\ns.forEach((v, k) => console.log(v, k));\nconsole.log([...s.entries()]);",
+    "check": "output",
+    "options": [
+      "x 0, [ [ 0, 'x' ] ]",
+      "x undefined, [ [ 'x' ] ]",
+      "x x, [ 'x' ]",
+      "x x, [ [ 'x', 'x' ] ]"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: Sets have no numeric indexes.",
+      "Wrong: the second callback argument is filled in for symmetry with Map.",
+      "Wrong: entries yields pairs, not single values.",
+      "Correct: a Set has no keys of its own, so value is passed in both places."
+    ],
+    "explanation": "For a Set, keys() is an alias of values(), and entries() yields [value, value]."
+  },
+  {
+    "id": "mapset-007",
+    "topic": "mapset",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const a = new Set([1, 2, 3]);\nconst b = new Set([3, 4]);\nconsole.log([...a.union(b)], [...a.intersection(b)]);",
+    "check": "output",
+    "options": [
+      "[ 1, 2, 3, 3, 4 ] [ 3 ]",
+      "[ 1, 2, 4 ] [ 3 ]",
+      "[ 1, 2, 3, 4 ] [ 3 ]",
+      "[ 1, 2, 3, 4 ] [ 1, 2 ]"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: the result of union is a Set, so repeats are not kept.",
+      "Wrong: that would be the values found in only one of the sets.",
+      "Correct: union combines without duplicates and intersection keeps the common values.",
+      "Wrong: intersection means present in both."
+    ],
+    "explanation": "The new Set methods (ES2025) return new Sets and leave the originals alone."
+  },
+  {
+    "id": "mapset-008",
+    "topic": "mapset",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const a = new Set([1, 2, 3]);\nconst b = new Set([2, 4]);\nconsole.log([...a.difference(b)], [...b.difference(a)], a.size);",
+    "check": "output",
+    "options": [
+      "[ 1, 3, 4 ] [ 1, 3, 4 ] 3",
+      "[ 1, 3 ] [ 4 ] 3",
+      "[ 1, 3 ] [ 4 ] 2",
+      "[ 2 ] [ 2 ] 3"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: difference is not symmetric; the order of operands matters.",
+      "Correct: difference keeps what is in the receiver but not in the argument, without mutating.",
+      "Wrong: the original set is not modified.",
+      "Wrong: shared values are exactly what difference removes."
+    ],
+    "explanation": "A.difference(B) is A minus B."
+  },
+  {
+    "id": "mapset-009",
+    "topic": "mapset",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const a = new Set([1, 2]);\nconsole.log([...a.symmetricDifference(new Set([2, 3]))]);",
+    "check": "output",
+    "options": [
+      "[ 1 ]",
+      "[ 1, 3 ]",
+      "[ 2 ]",
+      "[ 1, 2, 3 ]"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: values unique to the argument are included too.",
+      "Correct: it keeps values that are in exactly one of the two sets.",
+      "Wrong: the shared value is the one excluded.",
+      "Wrong: that is the union, which keeps shared values."
+    ],
+    "explanation": "symmetricDifference is XOR for sets."
+  },
+  {
+    "id": "mapset-010",
+    "topic": "mapset",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const a = new Set([1]);\nconst b = new Set([1, 2]);\nconsole.log(a.isSubsetOf(b), b.isSupersetOf(a), a.isDisjointFrom(b));",
+    "check": "output",
+    "options": [
+      "true true false",
+      "true false false",
+      "true true true",
+      "false true false"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: every element of a is in b, and they share an element so they are not disjoint.",
+      "Wrong: if a is a subset of b then b contains all of a.",
+      "Wrong: disjoint means they have nothing in common.",
+      "Wrong: a set with fewer elements can still be a subset."
+    ],
+    "explanation": "These three predicates arrived with the ES2025 set methods."
+  },
+  {
+    "id": "mapset-011",
+    "topic": "mapset",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "console.log([...new Set([1]).union([2])]);",
+    "check": "output",
+    "options": [
+      "[ 1, 2 ]",
+      "[ 1 ]",
+      "[ 1, [ 2 ] ]",
+      "TypeError"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: unlike the constructor, this method does not accept any iterable.",
+      "Wrong: an unsuitable argument is not ignored.",
+      "Wrong: the array is not added as a single element.",
+      "Correct: the argument must be set-like, with size, has and keys; a plain array has no size or has."
+    ],
+    "explanation": "The set methods accept set-like objects (including Maps), not arbitrary arrays. Wrap arrays with new Set."
+  },
+  {
+    "id": "mapset-012",
+    "topic": "mapset",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const m = new Map([['a', 1]]);\nm.set('b', 2).set('a', 3);\nconsole.log(m.size, m.get('a'), m.get('z'), m.has('b'));",
+    "check": "output",
+    "options": [
+      "3 3 undefined true",
+      "2 1 undefined true",
+      "2 3 undefined true",
+      "2 3 null true"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: a key can appear only once in a Map.",
+      "Wrong: the later set replaces the earlier value.",
+      "Correct: setting an existing key overwrites it, and a missing key reads as undefined.",
+      "Wrong: get does not use null for a missing key."
+    ],
+    "explanation": "set returns the Map so calls chain. Use has to tell a missing key from a stored undefined."
+  },
+  {
+    "id": "mapset-013",
+    "topic": "mapset",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const m = new Map();\nm['a'] = 1;\nconsole.log(m.size, m.get('a'), m.a);",
+    "check": "output",
+    "options": [
+      "1 1 1",
+      "0 undefined undefined",
+      "0 undefined 1",
+      "1 undefined 1"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: only set adds entries to a Map.",
+      "Wrong: a Map is still an object, so the property does exist on it.",
+      "Correct: bracket assignment creates an ordinary property, not a Map entry.",
+      "Wrong: size counts entries, and none were added."
+    ],
+    "explanation": "Always use set and get. Property syntax on a Map silently bypasses its storage."
+  },
+  {
+    "id": "mapset-014",
+    "topic": "mapset",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const m = new Map();\nm.set(1, 'num').set('1', 'str');\nconst o = { [1]: 'num', '1': 'str' };\nconsole.log(m.size, Object.keys(o).length);",
+    "check": "output",
+    "options": [
+      "1 1",
+      "2 1",
+      "2 2",
+      "1 2"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: a Map does not coerce a number key into a string.",
+      "Correct: Map keys keep their type, while object keys are converted to strings.",
+      "Wrong: an object cannot hold both 1 and \"1\" separately.",
+      "Wrong: check which of the two structures converts its keys to strings."
+    ],
+    "explanation": "Map allows any key type and keeps insertion order. That is the standard Map versus Object answer."
+  },
+  {
+    "id": "mapset-015",
+    "topic": "mapset",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const o1 = {}, o2 = {};\nconst obj = {};\nobj[o1] = 1;\nobj[o2] = 2;\nconsole.log(obj[o1], Object.keys(obj));",
+    "check": "output",
+    "options": [
+      "2 [ '[object Object]' ]",
+      "1 [ '[object Object]', '[object Object]' ]",
+      "1 [ '{}' ]",
+      "undefined [ '[object Object]' ]"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: both objects stringify to the same key, so the second write replaces the first.",
+      "Wrong: an object cannot hold two identical keys.",
+      "Wrong: the key is produced by toString, not JSON.",
+      "Wrong: the lookup is converted to the same string as the write."
+    ],
+    "explanation": "When keys are objects, use a Map or WeakMap."
+  },
+  {
+    "id": "mapset-016",
+    "topic": "mapset",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const m = new Map([['b', 2], ['a', 1]]);\nconsole.log([...m.keys()], [...m.values()]);\nm.forEach((v, k) => console.log(k, v));",
+    "check": "output",
+    "options": [
+      "[ 'a', 'b' ] [ 1, 2 ], a 1, b 2",
+      "[ 'b', 'a' ] [ 2, 1 ], 2 b, 1 a",
+      "[ 'b', 'a' ] [ 2, 1 ], b 2",
+      "[ 'b', 'a' ] [ 2, 1 ], b 2, a 1"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: a Map does not sort its keys.",
+      "Wrong: the callback parameters are named so that key is printed first here.",
+      "Wrong: forEach visits every entry.",
+      "Correct: iteration follows insertion order, and forEach passes value first and key second."
+    ],
+    "explanation": "Map.prototype.forEach is (value, key, map), matching arrays (element, index)."
+  },
+  {
+    "id": "mapset-017",
+    "topic": "mapset",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const m = new Map([['x', 1], ['y', 2]]);\nfor (const [k, v] of m) console.log(k + v);\nconsole.log(Object.fromEntries(m));",
+    "check": "output",
+    "options": [
+      "x1, y2, {}",
+      "1x, 2y, { x: 1, y: 2 }",
+      "TypeError",
+      "x1, y2, { x: 1, y: 2 }"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: fromEntries accepts any iterable of pairs, including a Map.",
+      "Wrong: the key is destructured first.",
+      "Wrong: Maps are iterable, so for...of works.",
+      "Correct: a Map iterates as [key, value] pairs, and fromEntries turns them into an object."
+    ],
+    "explanation": "Convert object to Map with new Map(Object.entries(o)), and back with Object.fromEntries(map)."
+  },
+  {
+    "id": "mapset-018",
+    "topic": "mapset",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const m = new Map([['a', 1]]);\nconsole.log(JSON.stringify(m), JSON.stringify(new Set([1])), JSON.stringify([...m]));",
+    "check": "output",
+    "options": [
+      "{\"a\":1} [1] [[\"a\",1]]",
+      "TypeError",
+      "{} {} [[\"a\",1]]",
+      "{} {} {\"a\":1}"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: JSON does not know how to read Map or Set contents.",
+      "Wrong: serialising them does not throw, it just loses the data.",
+      "Correct: Maps and Sets have no own enumerable properties, so they must be converted first.",
+      "Wrong: spreading a Map gives an array of pairs."
+    ],
+    "explanation": "Serialise a Map as JSON.stringify([...map]) and revive with new Map(JSON.parse(s))."
+  },
+  {
+    "id": "mapset-019",
+    "topic": "mapset",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const m = new Map([['a', 1], ['b', 2]]);\nconsole.log(m.delete('a'), m.size);\nm.clear();\nconsole.log(m.size);",
+    "check": "output",
+    "options": [
+      "1 1, 0",
+      "true 1, 0",
+      "true 2, 0",
+      "true 1, 1"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: delete returns a boolean rather than the value removed.",
+      "Correct: delete confirms removal and clear empties the Map.",
+      "Wrong: the delete takes effect before size is read.",
+      "Wrong: clear removes all entries."
+    ],
+    "explanation": "Map offers set, get, has, delete, clear, size, keys, values, entries and forEach."
+  },
+  {
+    "id": "mapset-020",
+    "topic": "mapset",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const g = Map.groupBy([1, 2, 3, 4], n => n % 2 === 0);\nconsole.log(g.get(true), g.get(false), g.get('true'));",
+    "check": "output",
+    "options": [
+      "[ 2, 4 ] [ 1, 3 ] undefined",
+      "[ 2, 4 ] [ 1, 3 ] [ 2, 4 ]",
+      "[ 1, 3 ] [ 2, 4 ] undefined",
+      "undefined undefined [ 2, 4 ]"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: Map.groupBy keeps the boolean as the key without stringifying it.",
+      "Wrong: a Map key keeps its original type.",
+      "Wrong: the callback is true for the even numbers.",
+      "Wrong: the keys are not converted into strings."
+    ],
+    "explanation": "Map.groupBy (ES2024) suits object or non-string group keys; Object.groupBy gives string keys."
+  },
+  {
+    "id": "mapset-021",
+    "topic": "mapset",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const count = new Map();\nfor (const c of 'hello') count.set(c, (count.get(c) ?? 0) + 1);\nconsole.log([...count].sort((a, b) => b[1] - a[1])[0]);",
+    "check": "output",
+    "options": [
+      "[ 'l', 2 ]",
+      "[ 'h', 1 ]",
+      "[ 'o', 1 ]",
+      "l"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: sorting the entries by count, descending, puts the most frequent letter first.",
+      "Wrong: the comparator orders by the count from high to low.",
+      "Wrong: the largest count is placed first, not the smallest.",
+      "Wrong: indexing with 0 gives the whole entry pair."
+    ],
+    "explanation": "The frequency map is the most common Map pattern in coding rounds."
+  },
+  {
+    "id": "mapset-022",
+    "topic": "mapset",
+    "difficulty": 1,
+    "question": "Which is true about WeakMap?",
+    "options": [
+      "It accepts any value as a key, including strings and numbers.",
+      "It has a size property and can be looped over with for...of.",
+      "Its values are held weakly, even while their keys stay alive.",
+      "Keys are held weakly, so they can be garbage collected."
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: primitives such as strings cannot be garbage collected individually, so they are rejected.",
+      "Wrong: its contents depend on garbage collection, so it is not enumerable.",
+      "Wrong: weakness applies to the key; the value stays as long as the key does.",
+      "Correct: keys must be objects or non-registered symbols, and an entry does not keep its key alive."
+    ],
+    "explanation": "WeakMap offers only get, set, has and delete. Typical uses are private data and caches keyed by objects."
+  },
+  {
+    "id": "mapset-023",
+    "topic": "mapset",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const w = new WeakMap();\nconst k = {};\nw.set(k, 1);\nconsole.log(w.get(k), w.has({}), w.size);\nw.set('a', 1);",
+    "check": "output",
+    "options": [
+      "1 true undefined, TypeError",
+      "1 false 1, TypeError",
+      "1 false undefined, TypeError",
+      "1 false undefined"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: a new empty object is a different key.",
+      "Wrong: a WeakMap does not expose how many entries it has.",
+      "Correct: lookups are by reference, there is no size, and a string key is rejected.",
+      "Wrong: the final line attempts to use a primitive as a key, which is not allowed."
+    ],
+    "explanation": "WeakMap keys must be garbage-collectable values."
+  },
+  {
+    "id": "mapset-024",
+    "topic": "mapset",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const seen = new WeakSet();\nconst o = {};\nseen.add(o);\nconsole.log(seen.has(o), seen.delete(o), seen.has(o));\nseen.add(5);",
+    "check": "output",
+    "options": [
+      "true true false",
+      "true true false, TypeError",
+      "true true true, TypeError",
+      "true undefined false, TypeError"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: adding a primitive to a WeakSet is not silently accepted.",
+      "Correct: WeakSet supports add, has and delete for objects only, so adding a number throws.",
+      "Wrong: after deletion the object is no longer a member.",
+      "Wrong: delete returns a boolean."
+    ],
+    "explanation": "WeakSet is used to mark visited objects, for example to detect cycles."
+  },
+  {
+    "id": "mapset-025",
+    "topic": "mapset",
+    "difficulty": 3,
+    "question": "You need to attach metadata to DOM nodes (or React refs) without keeping removed nodes in memory. What fits best?",
+    "options": [
+      "A Map keyed by the node",
+      "A WeakMap keyed by the node",
+      "A plain object keyed by the node",
+      "A WeakSet of the nodes"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: a Map holds its keys strongly, so removed nodes stay reachable.",
+      "Correct: the entry becomes collectable once nothing else references the node.",
+      "Wrong: node keys would be converted to strings and collide.",
+      "Wrong: a WeakSet only records membership and cannot store a value."
+    ],
+    "explanation": "WeakMap is the memory-safe way to associate data with objects you do not own."
+  },
+  {
+    "id": "mapset-026",
+    "topic": "mapset",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "function memo(fn) {\n  const cache = new WeakMap();\n  return o => cache.has(o) ? cache.get(o) : (cache.set(o, fn(o)), cache.get(o));\n}\nlet n = 0;\nconst f = memo(() => ++n);\nconst a = {};\nconsole.log(f(a), f(a), f({}), f({}));",
+    "check": "output",
+    "options": [
+      "1 1 2 3",
+      "1 1 2 2",
+      "1 2 3 4",
+      "1 1 1 1"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the same reference hits the cache, while each new literal is a new key.",
+      "Wrong: two separate empty object literals are different keys.",
+      "Wrong: the second call with the same object finds the cached value.",
+      "Wrong: the cache is keyed by reference, not by object shape."
+    ],
+    "explanation": "Reference-keyed memoisation is how many selector libraries work. New references mean cache misses."
+  },
+  {
+    "id": "mapset-027",
+    "topic": "mapset",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const s = new Set([1]);\nfor (const v of s) {\n  if (v < 4) s.add(v + 1);\n}\nconsole.log([...s]);",
+    "check": "output",
+    "options": [
+      "[ 1, 2 ]",
+      "[ 1 ]",
+      "RangeError",
+      "[ 1, 2, 3, 4 ]"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: the newly added value is visited as well.",
+      "Wrong: adding during iteration does take effect.",
+      "Wrong: the condition stops the additions, so the loop terminates.",
+      "Correct: a Set iterator visits values added during the loop, and the guard ends the growth."
+    ],
+    "explanation": "Set and Map iterators are live, which makes a Set a handy BFS queue with built-in visited tracking."
+  },
+  {
+    "id": "mapset-028",
+    "topic": "mapset",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log([...new Set([1, 2, 3, 2])].length, new Set([1, 2, 3, 2]).size, Array.from(new Set('aa')));",
+    "check": "output",
+    "options": [
+      "4 3 [ 'a' ]",
+      "3 3 [ 'a', 'a' ]",
+      "3 3 [ 'a' ]",
+      "3 4 [ 'a' ]"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: the spread array comes from the Set, so it has no repeats.",
+      "Wrong: the string characters are de-duplicated on construction.",
+      "Correct: both spread and Array.from turn a Set into an array of unique values.",
+      "Wrong: size counts unique values."
+    ],
+    "explanation": "Sets convert to arrays with spread or Array.from."
+  },
+  {
+    "id": "mapset-029",
+    "topic": "mapset",
+    "difficulty": 3,
+    "question": "Which statement about choosing Map over a plain object is correct?",
+    "options": [
+      "Plain objects keep every key, integer-like ones too, in insertion order.",
+      "Map instances can be serialised directly with JSON.stringify.",
+      "A Map suits frequent adds and deletes of keys made at runtime.",
+      "Plain objects can use other objects as keys without converting them."
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: integer-like keys are listed first in ascending order.",
+      "Wrong: a Map stringifies to an empty object.",
+      "Correct: it is optimised for this, and it has no prototype keys to collide with.",
+      "Wrong: object property keys are strings or symbols only."
+    ],
+    "explanation": "Use objects for fixed-shape records, Map for dictionaries that change at runtime."
+  },
+  {
+    "id": "mapset-030",
+    "topic": "mapset",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const m = new Map([['a', 1], ['b', 2]]);\nm.set('a', 3);\nconsole.log(m.keys().next().value);\nm.delete('a');\nm.set('a', 4);\nconsole.log([...m.keys()]);",
+    "check": "output",
+    "options": [
+      "a, [ 'b', 'a' ]",
+      "b, [ 'b', 'a' ]",
+      "a, [ 'a', 'b' ]",
+      "b, [ 'a', 'b' ]"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: overwriting keeps the position, while delete followed by set moves the key to the end.",
+      "Wrong: setting a key that already exists does not move it.",
+      "Wrong: a deleted key that is added again does not get its old position back.",
+      "Wrong: check separately what overwriting and re-adding do to the order."
+    ],
+    "explanation": "This ordering rule is the basis of the Map LRU cache: delete and set on every read to mark it recent, and evict map.keys().next().value."
+  }
+]

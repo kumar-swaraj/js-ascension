@@ -1,0 +1,548 @@
+[
+  {
+    "id": "destructuring-001",
+    "topic": "destructuring",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const [a, , b = 5] = [1, 2];\nconsole.log(a, b);",
+    "check": "output",
+    "options": [
+      "1 5",
+      "1 2",
+      "1 undefined",
+      "2 5"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the hole skips the second element, and the third is missing so the default applies.",
+      "Wrong: the empty slot between commas consumes an element.",
+      "Wrong: a missing element triggers the default value.",
+      "Wrong: binding starts from the first element."
+    ],
+    "explanation": "Array destructuring is positional; extra commas skip items and defaults cover missing ones."
+  },
+  {
+    "id": "destructuring-002",
+    "topic": "destructuring",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const { a: x, b = 2 } = { a: 1 };\nconsole.log(x, b, typeof a);",
+    "check": "output",
+    "options": [
+      "1 2 number",
+      "undefined 2 number",
+      "1 undefined undefined",
+      "1 2 undefined"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: the name before the colon is only the property to read.",
+      "Wrong: the colon renames; it does not provide a default.",
+      "Wrong: b is absent from the source, so its default is used.",
+      "Correct: a: x reads property a into variable x, so no variable called a is created."
+    ],
+    "explanation": "In object patterns, property: variable renames and = gives a default. typeof on an undeclared identifier does not throw."
+  },
+  {
+    "id": "destructuring-003",
+    "topic": "destructuring",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const { a = 10, b = 20, c = 30 } = { a: undefined, b: null, c: 0 };\nconsole.log(a, b, c);",
+    "check": "output",
+    "options": [
+      "10 20 30",
+      "10 20 0",
+      "10 null 0",
+      "undefined null 0"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: defaults do not treat every falsy value as missing.",
+      "Wrong: null is a real value to destructuring.",
+      "Correct: defaults apply only when the value is undefined.",
+      "Wrong: an explicit undefined does trigger the default."
+    ],
+    "explanation": "Same rule as default parameters: only undefined activates the default. This is a very frequent trap with API responses returning null."
+  },
+  {
+    "id": "destructuring-004",
+    "topic": "destructuring",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "let a = 1, b = 2;\n[a, b] = [b, a];\nconsole.log(a, b);",
+    "check": "output",
+    "options": [
+      "2 2",
+      "2 1",
+      "1 2",
+      "1 1"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: both old values are captured before any assignment happens.",
+      "Correct: the right side array is built first, then assigned position by position.",
+      "Wrong: the pattern on the left does reassign the existing variables.",
+      "Wrong: neither value is lost during the swap."
+    ],
+    "explanation": "Destructuring assignment swaps without a temporary. Watch for a missing semicolon on the line before a leading bracket."
+  },
+  {
+    "id": "destructuring-005",
+    "topic": "destructuring",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const [head, ...tail] = 'code';\nconsole.log(head, tail);",
+    "check": "output",
+    "options": [
+      "c ode",
+      "c [ 'o', 'd', 'e' ]",
+      "code []",
+      "TypeError"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: rest in an array pattern produces an array, not a string.",
+      "Correct: strings are iterable, and the rest element always collects into an array.",
+      "Wrong: array patterns iterate the string character by character.",
+      "Wrong: a string can be destructured because it implements the iterator protocol."
+    ],
+    "explanation": "Array patterns work on any iterable: strings, Sets, Maps, generators."
+  },
+  {
+    "id": "destructuring-006",
+    "topic": "destructuring",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const user = { id: 1, pass: 'x', name: 'n' };\nconst { pass, ...safe } = user;\nconsole.log(safe, 'pass' in user);",
+    "check": "output",
+    "options": [
+      "{ id: 1, name: 'n' } true",
+      "{ id: 1, name: 'n' } false",
+      "{ id: 1, pass: 'x', name: 'n' } true",
+      "[ 1, 'n' ] true"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: rest collects the remaining own properties into a new object and leaves the source alone.",
+      "Wrong: destructuring reads properties; it never removes them.",
+      "Wrong: names already picked out are excluded from the rest object.",
+      "Wrong: rest in an object pattern gives an object."
+    ],
+    "explanation": "Object rest is the idiomatic immutable way to omit a key, common for stripping sensitive fields."
+  },
+  {
+    "id": "destructuring-007",
+    "topic": "destructuring",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "try {\n  const { a } = null;\n  console.log(a);\n} catch (e) {\n  console.log(e.name);\n}",
+    "check": "output",
+    "options": [
+      "undefined",
+      "null",
+      "ReferenceError",
+      "TypeError"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: there is no object to read a missing property from here.",
+      "Wrong: the pattern reads a property from the source rather than binding the source.",
+      "Wrong: every identifier here is declared.",
+      "Correct: null and undefined cannot be destructured."
+    ],
+    "explanation": "Guard with source ?? {} because a parameter default does not help when the argument is null."
+  },
+  {
+    "id": "destructuring-008",
+    "topic": "destructuring",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "function f({ a = 1, b = 2 } = {}) {\n  console.log(a, b);\n}\nf();\nf({ a: 5 });",
+    "check": "output",
+    "options": [
+      "TypeError",
+      "1 2, 5 undefined",
+      "1 2, 5 2",
+      "undefined undefined, 5 2"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: calling with no argument is covered by the parameter default.",
+      "Wrong: each property has its own default, applied independently.",
+      "Correct: the empty object default handles a missing argument, and property defaults fill the rest.",
+      "Wrong: the property defaults also apply when the fallback object is used."
+    ],
+    "explanation": "The pattern = {} idiom makes an options object optional."
+  },
+  {
+    "id": "destructuring-009",
+    "topic": "destructuring",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "function f({ a, b } = { a: 1, b: 2 }) {\n  console.log(a, b);\n}\nf({ a: 9 });",
+    "check": "output",
+    "options": [
+      "9 2",
+      "1 2",
+      "9 undefined",
+      "TypeError"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: the fallback object is not merged with the object you pass.",
+      "Wrong: an argument was supplied, so it wins.",
+      "Correct: the parameter default is used only when the whole argument is undefined, and it is not merged.",
+      "Wrong: a missing property is not an error."
+    ],
+    "explanation": "Put defaults inside the pattern when each property needs its own fallback. Interviewers compare these two forms."
+  },
+  {
+    "id": "destructuring-010",
+    "topic": "destructuring",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const data = { user: { name: 'A' } };\nconst { user: { name } } = data;\nconsole.log(name, typeof user);",
+    "check": "output",
+    "options": [
+      "A object",
+      "A undefined",
+      "undefined object",
+      "ReferenceError"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the key before a nested pattern is not declared as a variable.",
+      "Correct: in a nested pattern user is only a path, so no variable of that name is bound.",
+      "Wrong: the nested name is reached and bound.",
+      "Wrong: typeof is safe on undeclared identifiers."
+    ],
+    "explanation": "To get both, write const { user, user: { name } } = data."
+  },
+  {
+    "id": "destructuring-011",
+    "topic": "destructuring",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "try {\n  const { user: { name } = {} } = { user: null };\n  console.log(name);\n} catch (e) {\n  console.log(e.name);\n}",
+    "check": "output",
+    "options": [
+      "TypeError",
+      "undefined",
+      "null",
+      "ReferenceError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the empty object default is skipped for null, so the nested pattern tries to read from null.",
+      "Wrong: the fallback applies only to one kind of empty value, and this is the other.",
+      "Wrong: the nested pattern reads a property rather than passing the value through.",
+      "Wrong: the failure is about the value, not an undeclared name."
+    ],
+    "explanation": "Nested destructuring of API data is fragile with null. Use optional chaining with ??."
+  },
+  {
+    "id": "destructuring-012",
+    "topic": "destructuring",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const key = 'score';\nconst { [key]: value = 0, length } = { score: 7 };\nconsole.log(value, length);",
+    "check": "output",
+    "options": [
+      "0 undefined",
+      "7 1",
+      "score undefined",
+      "7 undefined"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: the computed name matches an existing property, so no default is needed.",
+      "Wrong: plain objects do not have an automatic length.",
+      "Wrong: the brackets use the value of the variable as the property to read.",
+      "Correct: a computed key is evaluated to choose the property, and the object has no length."
+    ],
+    "explanation": "Computed keys in patterns require a target name after the colon."
+  },
+  {
+    "id": "destructuring-013",
+    "topic": "destructuring",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const { length, 0: first } = 'hey';\nconsole.log(length, first);",
+    "check": "output",
+    "options": [
+      "undefined undefined",
+      "3 hey",
+      "TypeError",
+      "3 h"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: primitive strings still expose these properties.",
+      "Wrong: the key 0 refers to a single character.",
+      "Wrong: only null and undefined refuse object destructuring.",
+      "Correct: object patterns box the primitive and read its length and index properties."
+    ],
+    "explanation": "Object patterns work on anything coercible to an object, including strings and arrays."
+  },
+  {
+    "id": "destructuring-014",
+    "topic": "destructuring",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "let a, b;\n({ a, b } = { a: 1, b: 2 });\nconsole.log(a + b);",
+    "check": "output",
+    "options": [
+      "SyntaxError",
+      "NaN",
+      "3",
+      "undefined"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: that error would occur without the surrounding parentheses.",
+      "Wrong: both variables receive values from the object.",
+      "Correct: the parentheses make the braces an assignment pattern instead of a block.",
+      "Wrong: the existing variables are assigned by the pattern."
+    ],
+    "explanation": "When destructuring into already declared variables, wrap the statement in parentheses."
+  },
+  {
+    "id": "destructuring-015",
+    "topic": "destructuring",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const m = new Map([['x', 1], ['y', 2]]);\nfor (const [k, v] of m) console.log(k + v);",
+    "check": "output",
+    "options": [
+      "0x, 1y",
+      "x1, y2",
+      "x,1undefined, y,2undefined",
+      "TypeError"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the first slot of each pair is the key, not an index.",
+      "Correct: a Map iterates as key and value pairs, which the array pattern unpacks.",
+      "Wrong: the pattern unpacks each pair into two variables.",
+      "Wrong: Maps are iterable."
+    ],
+    "explanation": "Destructuring in loops pairs well with Map and Object.entries."
+  },
+  {
+    "id": "destructuring-016",
+    "topic": "destructuring",
+    "difficulty": 2,
+    "question": "In React, why does `const [count, setCount] = useState(0)` use array destructuring?",
+    "options": [
+      "Callers can name both items freely, matched by position",
+      "Arrays are the only values a function can return",
+      "Object destructuring cannot bind functions",
+      "Array destructuring keeps both variables reactive, so they update themselves after set"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: this keeps several state hooks free of naming clashes.",
+      "Wrong: functions can return any value, including objects.",
+      "Wrong: object patterns bind any property value.",
+      "Wrong: destructuring creates ordinary bindings with no live link."
+    ],
+    "explanation": "Positional patterns suit two-item tuples; object patterns suit many named values."
+  },
+  {
+    "id": "destructuring-017",
+    "topic": "destructuring",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const o = { n: 1, get v() { console.log('get'); return this.n; } };\nconst { v } = o;\no.n = 2;\nconsole.log(v, v);",
+    "check": "output",
+    "options": [
+      "get, 1 1",
+      "1 1",
+      "get, get, 2 2",
+      "get, 2 2"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: destructuring reads the getter once and stores a plain value.",
+      "Wrong: reading the property during destructuring runs the accessor and its log.",
+      "Wrong: the variable is not a live view that re-runs the accessor.",
+      "Wrong: the value was captured before the source changed."
+    ],
+    "explanation": "Destructured variables are snapshots. This is also why destructuring reactive or proxy state can lose updates."
+  },
+  {
+    "id": "destructuring-018",
+    "topic": "destructuring",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "let i = 0;\nconst f = () => { console.log('def'); return ++i; };\nconst [a = f(), b = a + f()] = [10];\nconsole.log(a, b);",
+    "check": "output",
+    "options": [
+      "def, def, 10 12",
+      "def, 1 3",
+      "10 11",
+      "def, 10 11"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: the first default is never evaluated because a value is present.",
+      "Wrong: the supplied element takes precedence over the first default.",
+      "Wrong: the second element is missing, so its default does run.",
+      "Correct: defaults are evaluated lazily, only for missing values, and may use earlier bindings."
+    ],
+    "explanation": "Default expressions run only when needed, left to right, and can reference previously bound names."
+  },
+  {
+    "id": "destructuring-019",
+    "topic": "destructuring",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "function* g() {\n  try { yield 1; yield 2; yield 3; }\n  finally { console.log('closed'); }\n}\nconst [a] = g();\nconsole.log(a);",
+    "check": "output",
+    "options": [
+      "1",
+      "1, closed",
+      "closed, 1",
+      "TypeError"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: consider what happens to a generator that is left unfinished by the pattern.",
+      "Wrong: consider at what moment the pattern is done with the iterator, relative to the next statement.",
+      "Correct: array destructuring takes what it needs and then closes the iterator, running finally.",
+      "Wrong: generator objects are iterable."
+    ],
+    "explanation": "Array destructuring calls the iterator's return method when it stops early. A deep cut that shows you understand the iteration protocol."
+  },
+  {
+    "id": "destructuring-020",
+    "topic": "destructuring",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "try {\n  const [a] = { 0: 'x', length: 1 };\n  console.log(a);\n} catch (e) {\n  console.log(e.name);\n}",
+    "check": "output",
+    "options": [
+      "x",
+      "TypeError",
+      "undefined",
+      "SyntaxError"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: indexes and length are not enough for an array pattern.",
+      "Correct: array patterns require an iterable, and an array-like object is not one.",
+      "Wrong: the failure happens before any element is read.",
+      "Wrong: the statement parses fine and fails at run time."
+    ],
+    "explanation": "Array patterns use Symbol.iterator. Convert array-likes with Array.from first."
+  },
+  {
+    "id": "destructuring-021",
+    "topic": "destructuring",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const src = Object.create({ inherited: 1 });\nsrc.own = 2;\nconst { inherited, ...rest } = src;\nconst { ...all } = src;\nconsole.log(inherited, rest, all);",
+    "check": "output",
+    "options": [
+      "undefined { own: 2 } { own: 2 }",
+      "1 { own: 2 } { own: 2 }",
+      "1 { own: 2 } { own: 2, inherited: 1 }",
+      "1 {} {}"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: a named property in a pattern is looked up like any normal read.",
+      "Correct: named patterns read through the prototype chain, but rest copies only own enumerable properties.",
+      "Wrong: object rest does not gather properties from the prototype.",
+      "Wrong: the object's own property is collected."
+    ],
+    "explanation": "Rest and spread are own-property operations; plain destructuring is a normal property get."
+  },
+  {
+    "id": "destructuring-022",
+    "topic": "destructuring",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const arr = [[1, [2, 3]]];\nconst [[x, [, y]]] = arr;\nconsole.log(x, y);",
+    "check": "output",
+    "options": [
+      "1 3",
+      "1 2",
+      "2 3",
+      "TypeError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the nested pattern mirrors the structure and the leading comma skips the first inner item.",
+      "Wrong: the comma inside the inner pattern skips a position.",
+      "Wrong: x is matched against the first item of the first inner array.",
+      "Wrong: the pattern shape matches the data."
+    ],
+    "explanation": "Read nested patterns by mirroring the shape of the data."
+  },
+  {
+    "id": "destructuring-023",
+    "topic": "destructuring",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const user = { role: \"guest\" };\nconsole.log({ role: \"admin\", ...user }.role);\nconsole.log({ ...user, role: \"admin\" }.role);",
+    "check": "output",
+    "options": [
+      "guest, admin",
+      "admin, admin",
+      "guest, guest",
+      "admin, guest"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: properties are applied left to right, so the later one overwrites the earlier one.",
+      "Wrong: an explicit key does not always beat a spread one; its position decides.",
+      "Wrong: the spread object does not always have priority; its position decides.",
+      "Wrong: this applies the parts of each literal from right to left."
+    ],
+    "explanation": "In object literals later keys win. Put defaults before the spread and overrides after it, a pattern used constantly for props and config."
+  },
+  {
+    "id": "destructuring-024",
+    "topic": "destructuring",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "try {\n  console.log({ ...null, ...undefined });\n  console.log([...null]);\n} catch (e) {\n  console.log(e.name);\n}",
+    "check": "output",
+    "options": [
+      "{}, TypeError",
+      "TypeError",
+      "{}, []",
+      "{ 0: null }, TypeError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: object spread ignores null and undefined, but array spread needs an iterable.",
+      "Wrong: one of the two spreads tolerates an empty value.",
+      "Wrong: array spread uses the iteration protocol, which not every value supports.",
+      "Wrong: spreading an empty value does not create a property for it."
+    ],
+    "explanation": "Object spread copies own enumerable properties and skips null and undefined. Array and argument spread call Symbol.iterator, so null or undefined throws TypeError. This is why ...(cond && obj) works in objects but not in arrays."
+  },
+  {
+    "id": "destructuring-025",
+    "topic": "destructuring",
+    "difficulty": 1,
+    "question": "Which statement uses rest syntax legally?",
+    "options": [
+      "const [...head, last] = [1, 2, 3];",
+      "const [first, ...others] = [1, 2, 3];",
+      "function f(...args, last) { return last; }",
+      "const { ...others, id } = { id: 1, name: \"n\" };"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: nothing may follow a rest element in an array pattern.",
+      "Correct: the rest element is last, so it collects whatever remains.",
+      "Wrong: a rest parameter cannot be followed by another parameter.",
+      "Wrong: in an object pattern too, the rest element has a fixed position that this breaks."
+    ],
+    "explanation": "Rest must be the last element of a pattern or parameter list, otherwise it is a SyntaxError. Spread, by contrast, can appear anywhere in a literal or a call."
+  }
+]

@@ -1,0 +1,669 @@
+[
+  {
+    "id": "eventloop-001",
+    "topic": "eventloop",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log('A');\nsetTimeout(() => console.log('B'), 0);\nconsole.log('C');",
+    "check": "output",
+    "options": [
+      "A, B, C",
+      "B, A, C",
+      "C, A, B",
+      "A, C, B"
+    ],
+    "answer": 3,
+    "why": [
+      "A 0ms delay does not mean \"run now\". The callback is always queued and cannot interrupt the running script.",
+      "Timers are not hoisted or prioritised. Registering one only schedules its callback.",
+      "Synchronous statements execute in source order; nothing reorders two plain logs.",
+      "Correct: A and C run synchronously; the timer callback waits until the stack is empty."
+    ],
+    "explanation": "setTimeout hands the callback to the host, which queues it as a task. Say: all synchronous code finishes first, then the event loop picks up queued work."
+  },
+  {
+    "id": "eventloop-002",
+    "topic": "eventloop",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log(1);\nsetTimeout(() => console.log(2), 0);\nPromise.resolve().then(() => console.log(3));\nconsole.log(4);",
+    "check": "output",
+    "options": [
+      "1, 4, 2, 3",
+      "1, 2, 3, 4",
+      "1, 4, 3, 2",
+      "1, 3, 4, 2"
+    ],
+    "answer": 2,
+    "why": [
+      "This treats the timer and the promise as one FIFO queue in registration order. They live in different queues with different priority.",
+      "This assumes every line completes before the next one. Callbacks are deferred, not executed inline.",
+      "Correct: synchronous logs first, then the microtask (promise reaction), then the timer task.",
+      "A then callback never runs in the middle of the current script, even if the promise is already resolved."
+    ],
+    "explanation": "Promise reactions are microtasks and are drained completely before the next macrotask. Say: sync, then microtasks, then one task."
+  },
+  {
+    "id": "eventloop-003",
+    "topic": "eventloop",
+    "difficulty": 1,
+    "question": "Which of these schedules a microtask?",
+    "options": [
+      "setTimeout(fn, 0)",
+      "queueMicrotask(fn)",
+      "setInterval(fn, 0)",
+      "requestAnimationFrame(fn)"
+    ],
+    "answer": 1,
+    "why": [
+      "This creates a timer task, handled by the macrotask side of the loop.",
+      "Correct: it puts fn straight onto the microtask queue.",
+      "Intervals are repeating timers, so each run is a task, not a microtask.",
+      "Animation frame callbacks belong to the rendering step, not to the microtask queue."
+    ],
+    "explanation": "Microtasks come from promise reactions, await continuations, queueMicrotask and MutationObserver. Timers, I/O and UI events are tasks."
+  },
+  {
+    "id": "eventloop-004",
+    "topic": "eventloop",
+    "difficulty": 1,
+    "question": "What does it mean that JavaScript is single threaded?",
+    "options": [
+      "One call stack runs one piece of JavaScript at a time within an agent",
+      "The browser or Node can only do one thing at a time, including network I/O",
+      "Asynchronous callbacks run on a second JavaScript thread",
+      "Promises move CPU heavy work to a background thread"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: a realm's agent executes one job to completion before starting another.",
+      "The host does networking, timers and file access outside the JavaScript stack, often in parallel.",
+      "Callbacks return to the same stack later. No extra JavaScript thread is created for them.",
+      "A promise only represents a future result. Heavy code inside it still blocks."
+    ],
+    "explanation": "Concurrency comes from the host plus the event loop, not from parallel JavaScript. Workers give real parallelism, each with its own stack and loop."
+  },
+  {
+    "id": "eventloop-005",
+    "topic": "eventloop",
+    "difficulty": 1,
+    "question": "When can a queued setTimeout callback start running?",
+    "options": [
+      "After its delay, once the stack and microtasks are cleared",
+      "Exactly when the delay expires, pausing whatever code is running",
+      "As soon as the line that is currently executing has finished",
+      "Before pending promise callbacks, if it was registered before them"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the delay is only a minimum.",
+      "JavaScript never preempts running code to fire a timer.",
+      "A task cannot slip between two statements of the running script.",
+      "Registration order does not move a task ahead of the microtask queue."
+    ],
+    "explanation": "The delay is the earliest time the task becomes eligible. Long synchronous work or endless microtasks push it later."
+  },
+  {
+    "id": "eventloop-006",
+    "topic": "eventloop",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log('start');\nnew Promise((resolve) => {\n  console.log('executor');\n  resolve();\n}).then(() => console.log('then'));\nconsole.log('end');",
+    "check": "output",
+    "options": [
+      "start, end, executor, then",
+      "start, executor, then, end",
+      "executor, start, end, then",
+      "start, executor, end, then"
+    ],
+    "answer": 3,
+    "why": [
+      "This assumes the executor is asynchronous. It runs during the new Promise call itself.",
+      "Calling resolve() does not run then callbacks on the spot.",
+      "Nothing hoists an executor ahead of an earlier log statement.",
+      "Correct: the executor runs synchronously; only the then callback is deferred."
+    ],
+    "explanation": "new Promise invokes its executor immediately. Say: the executor is synchronous, reactions are microtasks."
+  },
+  {
+    "id": "eventloop-007",
+    "topic": "eventloop",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "setTimeout(() => console.log('slow'), 20);\nsetTimeout(() => console.log('fast'), 5);\nconsole.log('sync');",
+    "check": "output",
+    "options": [
+      "sync, slow, fast",
+      "slow, fast, sync",
+      "sync, fast, slow",
+      "fast, sync, slow"
+    ],
+    "answer": 2,
+    "why": [
+      "Timers are not run in registration order when their delays differ.",
+      "Timer callbacks cannot run before the script that registered them finishes.",
+      "Correct: timers fire in order of expiry, after the synchronous code.",
+      "Even a very short delay has to wait for the current stack to empty."
+    ],
+    "explanation": "The host keeps timers ordered by expiry time and queues each one when due."
+  },
+  {
+    "id": "eventloop-008",
+    "topic": "eventloop",
+    "difficulty": 1,
+    "question": "What happens to the page if you run a synchronous while loop for five seconds in a click handler?",
+    "options": [
+      "The browser moves the long loop to a background thread automatically",
+      "Rendering and other events wait until the loop has ended",
+      "Timers keep firing during the loop, only painting is delayed",
+      "Promise callbacks interrupt the loop so the UI stays responsive"
+    ],
+    "answer": 1,
+    "why": [
+      "Browsers never relocate your code to another thread on their own.",
+      "Correct: the loop holds the call stack, so the event loop cannot advance.",
+      "Timer callbacks need the same stack that the loop is occupying.",
+      "Microtasks also wait for the stack to empty; they never interrupt."
+    ],
+    "explanation": "This is run-to-completion. Fix it by chunking the work, using a Web Worker, or in React Native moving work off the JS thread."
+  },
+  {
+    "id": "eventloop-009",
+    "topic": "eventloop",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "setTimeout(() => console.log('t1'));\nPromise.resolve()\n  .then(() => console.log('p1'))\n  .then(() => console.log('p2'));\nconsole.log('s');",
+    "check": "output",
+    "options": [
+      "s, p1, t1, p2",
+      "s, p1, p2, t1",
+      "s, t1, p1, p2",
+      "p1, p2, s, t1"
+    ],
+    "answer": 1,
+    "why": [
+      "A microtask added during the drain does not wait for the next loop turn.",
+      "Correct: p2 is queued while microtasks are draining, so it still runs before the timer.",
+      "The timer being registered first gives it no priority over promise reactions.",
+      "Reactions cannot run before the current script reaches its end."
+    ],
+    "explanation": "The microtask queue is emptied fully, including newly added items, before any task runs."
+  },
+  {
+    "id": "eventloop-010",
+    "topic": "eventloop",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "setTimeout(() => {\n  console.log('t1');\n  Promise.resolve().then(() => console.log('p1'));\n});\nsetTimeout(() => console.log('t2'));",
+    "check": "output",
+    "options": [
+      "t1, p1, t2",
+      "t1, t2, p1",
+      "p1, t1, t2",
+      "t2, t1, p1"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: microtasks are drained after each individual task.",
+      "This is the old pre Node 11 batching behaviour. Browsers and modern Node check microtasks between timers.",
+      "p1 does not even exist until the first timer callback runs.",
+      "Two timers with the same delay fire in the order they were created."
+    ],
+    "explanation": "One task, then all microtasks, then the next task. This is the core rule of the loop."
+  },
+  {
+    "id": "eventloop-011",
+    "topic": "eventloop",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "Promise.resolve().then(() => {\n  console.log('p1');\n  setTimeout(() => console.log('t2'));\n});\nsetTimeout(() => {\n  console.log('t1');\n  Promise.resolve().then(() => console.log('p2'));\n});",
+    "check": "output",
+    "options": [
+      "p1, t2, t1, p2",
+      "t1, p2, p1, t2",
+      "p1, t1, t2, p2",
+      "p1, t1, p2, t2"
+    ],
+    "answer": 3,
+    "why": [
+      "t2 is registered inside a microtask, which runs after the script already registered the other timer.",
+      "The top level promise callback is a microtask and runs before any timer.",
+      "A microtask created by a task runs before the following task begins.",
+      "Correct: t1 was registered before t2, and p2 is drained right after t1."
+    ],
+    "explanation": "Track two queues and the moment each callback is registered, not where it appears in the file."
+  },
+  {
+    "id": "eventloop-012",
+    "topic": "eventloop",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "queueMicrotask(() => console.log('a'));\nPromise.resolve().then(() => console.log('b'));\nqueueMicrotask(() => console.log('c'));\nconsole.log('d');",
+    "check": "output",
+    "options": [
+      "d, b, a, c",
+      "d, a, c, b",
+      "d, a, b, c",
+      "a, b, c, d"
+    ],
+    "answer": 2,
+    "why": [
+      "Promise reactions have no priority over queueMicrotask; they use the same queue.",
+      "The queue is not split by API. Order of queuing decides.",
+      "Correct: all three share one FIFO microtask queue.",
+      "Queued microtasks still wait for the running script to finish."
+    ],
+    "explanation": "queueMicrotask and already-resolved then() enqueue into the same queue in call order."
+  },
+  {
+    "id": "eventloop-013",
+    "topic": "eventloop",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log('1');\nasync function run() {\n  console.log('2');\n  await null;\n  console.log('3');\n}\nrun();\nconsole.log('4');",
+    "check": "output",
+    "options": [
+      "1, 2, 3, 4",
+      "1, 4, 2, 3",
+      "1, 2, 4, 3",
+      "1, 4, 3, 2"
+    ],
+    "answer": 2,
+    "why": [
+      "await always yields, even when the awaited value is not a promise.",
+      "Calling an async function does not defer its whole body.",
+      "Correct: the function runs synchronously up to await, then the rest is a microtask.",
+      "Only the code after await is postponed, not the code before it."
+    ],
+    "explanation": "await splits a function into a synchronous head and a continuation queued as a microtask."
+  },
+  {
+    "id": "eventloop-014",
+    "topic": "eventloop",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const start = Date.now();\nsetTimeout(() => console.log(Date.now() - start >= 50), 10);\nwhile (Date.now() - start < 60) {}\nconsole.log('loop done');",
+    "check": "output",
+    "options": [
+      "true, loop done",
+      "loop done, true",
+      "loop done, false",
+      "false, loop done"
+    ],
+    "answer": 1,
+    "why": [
+      "The timer cannot fire while the loop is still occupying the stack.",
+      "Correct: the timer is due at 10ms but can only run after the 60ms loop releases the stack.",
+      "The elapsed time is measured when the callback actually runs, not when it was due.",
+      "A timer never interrupts synchronous code at its expiry time."
+    ],
+    "explanation": "Blocking code delays every timer. Delay arguments are lower bounds, never guarantees."
+  },
+  {
+    "id": "eventloop-015",
+    "topic": "eventloop",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "for (var i = 0; i < 3; i++) {\n  setTimeout(() => console.log(i), 0);\n}\nPromise.resolve().then(() => console.log(i));",
+    "check": "output",
+    "options": [
+      "3, 3, 3, 3",
+      "3, 0, 1, 2",
+      "0, 1, 2, 3",
+      "2, 2, 2, 2"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: there is one shared var binding, and every callback runs after the loop ended.",
+      "var does not give each iteration its own copy, and the promise callback reads the same binding.",
+      "Callbacks do not capture the value at scheduling time; they read the variable when they run.",
+      "The loop exits only after the increment makes the condition false, so the final value is not the last body value."
+    ],
+    "explanation": "Closures capture bindings, not values. Using let creates a fresh binding per iteration."
+  },
+  {
+    "id": "eventloop-016",
+    "topic": "eventloop",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const p = Promise.resolve('x');\nsetTimeout(() => console.log('timeout'));\np.then(console.log);\np.then(() => console.log('y'));\nconsole.log('z');",
+    "check": "output",
+    "options": [
+      "z, y, x, timeout",
+      "z, timeout, x, y",
+      "x, y, z, timeout",
+      "z, x, y, timeout"
+    ],
+    "answer": 3,
+    "why": [
+      "Reactions are not run last-in first-out.",
+      "An already resolved promise still beats a timer because its reactions are microtasks.",
+      "Attaching then to a settled promise does not call the handler synchronously.",
+      "Correct: reactions on the same promise run in the order they were attached, before the timer."
+    ],
+    "explanation": "Multiple then calls on one promise form independent branches, executed in registration order."
+  },
+  {
+    "id": "eventloop-017",
+    "topic": "eventloop",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "let ready = false;\nsetTimeout(() => { ready = true; console.log('set'); });\nPromise.resolve().then(() => console.log(ready));\nconsole.log(ready);",
+    "check": "output",
+    "options": [
+      "false, set, true",
+      "set, true, true",
+      "false, true, set",
+      "false, false, set"
+    ],
+    "answer": 3,
+    "why": [
+      "The promise callback is processed before the timer, so it cannot see the new value.",
+      "The timer body never runs ahead of the synchronous log.",
+      "The flag is only assigned inside the timer callback, immediately before it logs.",
+      "Correct: both reads happen before the timer task changes the flag."
+    ],
+    "explanation": "Never rely on a later task having run inside a microtask."
+  },
+  {
+    "id": "eventloop-018",
+    "topic": "eventloop",
+    "difficulty": 2,
+    "question": "In a browser, where does rendering normally happen relative to tasks and microtasks?",
+    "options": [
+      "After every single microtask",
+      "In the middle of long synchronous functions whenever the DOM changes",
+      "Between tasks, after the microtask queue has been emptied",
+      "Only after all timers in the application have completed"
+    ],
+    "answer": 2,
+    "why": [
+      "No paint opportunity exists in the middle of a microtask drain.",
+      "DOM changes are recorded, but nothing is painted while your code holds the thread.",
+      "Correct: the browser may paint only once the current task and its microtasks finish.",
+      "Pending future timers do not hold back painting."
+    ],
+    "explanation": "A chain of microtasks can starve rendering. To let the browser paint, yield with a task or use requestAnimationFrame."
+  },
+  {
+    "id": "eventloop-019",
+    "topic": "eventloop",
+    "difficulty": 2,
+    "question": "You need to process 100000 items without freezing the UI. Which approach works on the main thread?",
+    "options": [
+      "Wrap each item in its own Promise.resolve().then() callback",
+      "Process a chunk, then queue the next with setTimeout",
+      "Mark the processing function async and await the call to it",
+      "Recurse with queueMicrotask for each item"
+    ],
+    "answer": 1,
+    "why": [
+      "These are all microtasks, which are drained before the browser can paint or handle input.",
+      "Correct: each chunk is a separate task, so input and rendering can run in between.",
+      "The keyword alone does not yield; the loop body still runs synchronously.",
+      "Microtasks queued during a drain are processed in that same drain, so nothing else gets a turn."
+    ],
+    "explanation": "Yield with a macrotask (setTimeout, MessageChannel, scheduler.yield where supported) or move the work to a Worker."
+  },
+  {
+    "id": "eventloop-020",
+    "topic": "eventloop",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "console.log('script start');\nasync function async1() {\n  console.log('async1 start');\n  await async2();\n  console.log('async1 end');\n}\nasync function async2() { console.log('async2'); }\nsetTimeout(() => console.log('setTimeout'), 0);\nasync1();\nnew Promise((r) => { console.log('p1'); r(); }).then(() => console.log('p2'));\nconsole.log('script end');",
+    "check": "output",
+    "options": [
+      "script start, async1 start, async2, p1, script end, async1 end, p2, setTimeout",
+      "script start, async1 start, async2, p1, script end, p2, async1 end, setTimeout",
+      "script start, async1 start, async2, async1 end, p1, script end, p2, setTimeout",
+      "script start, async1 start, async2, p1, script end, async1 end, setTimeout, p2"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the await continuation is queued before the then callback, and both precede the timer.",
+      "This reflects very old engines where await took extra ticks. Since ES2019 awaiting a native promise is fast.",
+      "await does not continue synchronously, even if the awaited function already finished.",
+      "A timer cannot run while a microtask is still pending."
+    ],
+    "explanation": "This is the most famous ordering puzzle. Walk it as: synchronous pass, microtasks in queued order, then tasks."
+  },
+  {
+    "id": "eventloop-021",
+    "topic": "eventloop",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "Promise.resolve()\n  .then(() => console.log('a1'))\n  .then(() => console.log('a2'))\n  .then(() => console.log('a3'));\nPromise.resolve()\n  .then(() => console.log('b1'))\n  .then(() => console.log('b2'))\n  .then(() => console.log('b3'));",
+    "check": "output",
+    "options": [
+      "a1, b1, a2, b2, a3, b3",
+      "a1, a2, a3, b1, b2, b3",
+      "b1, a1, b2, a2, b3, a3",
+      "a1, b1, a2, a3, b2, b3"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: each then is queued only when the previous promise settles, so the chains interleave.",
+      "A chain is not one microtask. Later links are queued one at a time.",
+      "The first chain queued its first callback earlier, so it keeps that lead.",
+      "Both chains advance at the same pace, one link per queue turn."
+    ],
+    "explanation": "Think of the queue as a line: running a1 appends a2 behind b1."
+  },
+  {
+    "id": "eventloop-022",
+    "topic": "eventloop",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "Promise.resolve()\n  .then(() => {\n    console.log(0);\n    return Promise.resolve(4);\n  })\n  .then((v) => console.log(v));\nPromise.resolve()\n  .then(() => console.log(1))\n  .then(() => console.log(2))\n  .then(() => console.log(3))\n  .then(() => console.log(5));",
+    "check": "output",
+    "options": [
+      "0, 1, 4, 2, 3, 5",
+      "0, 1, 2, 4, 3, 5",
+      "0, 4, 1, 2, 3, 5",
+      "0, 1, 2, 3, 4, 5"
+    ],
+    "answer": 3,
+    "why": [
+      "This treats the returned promise like a plain value, which skips the adoption steps.",
+      "This counts only one extra tick. Adopting a thenable needs a job to call then and another to react.",
+      "The second chain already has its first callback queued before the value 4 can be delivered.",
+      "Correct: returning a promise from then costs two extra microtask ticks before the next handler runs."
+    ],
+    "explanation": "Returning a promise makes the outer promise call its then in a separate job. A classic senior level puzzle."
+  },
+  {
+    "id": "eventloop-023",
+    "topic": "eventloop",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "async function f() {\n  return Promise.resolve(1);\n}\nf().then(() => console.log('f'));\nPromise.resolve()\n  .then(() => console.log('a'))\n  .then(() => console.log('b'))\n  .then(() => console.log('c'));",
+    "check": "output",
+    "options": [
+      "f, a, b, c",
+      "a, f, b, c",
+      "a, b, f, c",
+      "a, b, c, f"
+    ],
+    "answer": 2,
+    "why": [
+      "The returned promise is not used as the result directly; the async function promise must adopt it.",
+      "That would be one extra tick, but adoption takes two.",
+      "Correct: returning a promise from an async function adds two ticks before its own promise resolves.",
+      "The delay is fixed at two ticks and does not wait for unrelated chains to finish."
+    ],
+    "explanation": "return await value and return value can differ in tick timing. Interviewers use this to test depth."
+  },
+  {
+    "id": "eventloop-024",
+    "topic": "eventloop",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "async function a() {\n  console.log(1);\n  await new Promise((r) => setTimeout(r));\n  console.log(2);\n}\nsetTimeout(() => console.log(3));\na();\nPromise.resolve().then(() => console.log(4));\nconsole.log(5);",
+    "check": "output",
+    "options": [
+      "1, 5, 4, 2, 3",
+      "1, 5, 4, 3, 2",
+      "1, 5, 2, 4, 3",
+      "3, 1, 5, 4, 2"
+    ],
+    "answer": 1,
+    "why": [
+      "The timer inside a() is created after the top level one, so it cannot fire first.",
+      "Correct: the outer timer was registered first, so it fires before the timer that resolves the await.",
+      "The await here waits for a timer, so it cannot resume during the microtask phase.",
+      "No timer can run before the script that is still executing."
+    ],
+    "explanation": "Determine when each timer is registered. a() is called after the first setTimeout line."
+  },
+  {
+    "id": "eventloop-025",
+    "topic": "eventloop",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const t = new Promise((r) => r(Promise.resolve()));\nt.then(() => console.log('slow'));\nPromise.resolve()\n  .then(() => console.log('1'))\n  .then(() => console.log('2'))\n  .then(() => console.log('3'));",
+    "check": "output",
+    "options": [
+      "slow, 1, 2, 3",
+      "1, 2, slow, 3",
+      "1, slow, 2, 3",
+      "1, 2, 3, slow"
+    ],
+    "answer": 1,
+    "why": [
+      "resolve(promise) does not fulfil immediately; the outer promise has to follow the inner one.",
+      "Correct: resolving with a promise needs two extra microtasks before reactions can run.",
+      "There are two hidden jobs, not one.",
+      "The outer promise settles after a fixed number of ticks, not after other chains end."
+    ],
+    "explanation": "resolve() with a thenable schedules a job that calls then on it. Say: resolved is not the same as fulfilled."
+  },
+  {
+    "id": "eventloop-026",
+    "topic": "eventloop",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "let count = 0;\nsetTimeout(() => console.log('timeout', count));\nfunction tick() {\n  if (++count < 1000) queueMicrotask(tick);\n}\ntick();\nconsole.log('sync', count);",
+    "check": "output",
+    "options": [
+      "sync 1, timeout 1000",
+      "sync 1000, timeout 1000",
+      "sync 1, timeout 1",
+      "timeout 0, sync 1"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: every new microtask runs in the same drain, before the timer gets a turn.",
+      "Only the first call is synchronous; the rest are queued.",
+      "The timer cannot slip in between microtasks.",
+      "The timer callback cannot run ahead of the current script."
+    ],
+    "explanation": "Recursive microtasks can starve timers and rendering. Unbounded recursion would hang the loop without any stack overflow."
+  },
+  {
+    "id": "eventloop-027",
+    "topic": "eventloop",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const thenable = {\n  then(resolve) {\n    console.log('then called');\n    resolve('done');\n  }\n};\nPromise.resolve(thenable).then((v) => console.log(v));\nconsole.log('sync');",
+    "check": "output",
+    "options": [
+      "then called, sync, done",
+      "then called, done, sync",
+      "sync, done, then called",
+      "sync, then called, done"
+    ],
+    "answer": 3,
+    "why": [
+      "Promise.resolve reads then immediately but does not call it on the current stack.",
+      "Neither the thenable method nor the reaction is synchronous here.",
+      "The value cannot arrive before the method that provides it has run.",
+      "Correct: a thenable's then method is invoked from a microtask, not during Promise.resolve."
+    ],
+    "explanation": "Thenables are assimilated asynchronously, which keeps user code from running unexpectedly mid statement."
+  },
+  {
+    "id": "eventloop-028",
+    "topic": "eventloop",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const log = (x) => () => console.log(x);\nsetTimeout(log('A'), 10);\nsetTimeout(log('B'), 0);\nPromise.resolve()\n  .then(() => new Promise((r) => setTimeout(r, 30)))\n  .then(log('C'));\nPromise.resolve().then(log('D'));",
+    "check": "output",
+    "options": [
+      "D, B, C, A",
+      "B, D, A, C",
+      "D, B, A, C",
+      "D, A, B, C"
+    ],
+    "answer": 2,
+    "why": [
+      "Returning a pending promise makes the chain wait for it, however early the chain began.",
+      "A 0ms timer is still a task, so it does not jump ahead of everything else the script queued.",
+      "Correct: D is a microtask, B and A expire in delay order, and C waits for its own 30ms timer.",
+      "Creation order alone does not decide when two timers with different delays fire."
+    ],
+    "explanation": "A then that returns a pending promise pauses the rest of the chain until it settles."
+  },
+  {
+    "id": "eventloop-029",
+    "topic": "eventloop",
+    "difficulty": 3,
+    "question": "In Node.js, which statement about process.nextTick and promise callbacks in a CommonJS script is true?",
+    "options": [
+      "They are the same queue and run in call order",
+      "nextTick callbacks run on the next event loop turn, after expired timers",
+      "nextTick callbacks run first, after the main script ends",
+      "Already resolved promise callbacks run synchronously, so they come first"
+    ],
+    "answer": 2,
+    "why": [
+      "Node keeps nextTick separate from the V8 microtask queue.",
+      "The name is misleading; it runs before the loop proceeds to any phase.",
+      "Correct: Node gives nextTick its own higher priority queue.",
+      "Promise handlers are never invoked synchronously."
+    ],
+    "explanation": "nextTick is Node specific and can starve I/O if used recursively. Prefer queueMicrotask for portable code. In ES modules the observed order can differ."
+  },
+  {
+    "id": "eventloop-030",
+    "topic": "eventloop",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const button = new EventTarget();\nbutton.addEventListener('tap', () => {\n  Promise.resolve().then(() => console.log('micro 1'));\n  console.log('listener 1');\n});\nbutton.addEventListener('tap', () => console.log('listener 2'));\nbutton.dispatchEvent(new Event('tap'));\nconsole.log('after');",
+    "check": "output",
+    "options": [
+      "listener 1, micro 1, listener 2, after",
+      "listener 1, listener 2, after, micro 1",
+      "after, listener 1, listener 2, micro 1",
+      "listener 1, listener 2, micro 1, after"
+    ],
+    "answer": 1,
+    "why": [
+      "This is what happens for a real user click, but not when your own code dispatches the event.",
+      "Correct: dispatchEvent calls listeners synchronously while the script is still on the stack.",
+      "A programmatic dispatch is not queued; it runs before the next statement.",
+      "The microtask queue is not drained while the calling script is still running."
+    ],
+    "explanation": "Programmatic dispatch is synchronous. With a real user event the stack empties between listeners, so microtasks run between them."
+  },
+  {
+    "id": "eventloop-031",
+    "topic": "eventloop",
+    "difficulty": 3,
+    "question": "In Node.js, both of these are scheduled from inside an I/O callback (for example an `fs.readFile` callback). Which runs first?",
+    "code": "fs.readFile(__filename, () => {\n  setTimeout(() => console.log('timeout'), 0);\n  setImmediate(() => console.log('immediate'));\n});",
+    "options": [
+      "setImmediate, on every run",
+      "setTimeout, on every run",
+      "Either one, changing run to run",
+      "Both, merged into the same phase"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: after the poll phase the loop moves to the check phase before it comes back round to timers.",
+      "Wrong: a 0ms timer is not run straight from the poll phase; look at which phase comes next.",
+      "Wrong: the order is only unpredictable when both are scheduled from the main script, not from an I/O callback.",
+      "Wrong: timers and immediates belong to two different phases of the loop."
+    ],
+    "explanation": "Node phases run in the order timers, pending, poll, check, close. From an I/O (poll) callback the check phase comes next, so setImmediate wins. From the main script the order is not guaranteed."
+  }
+]

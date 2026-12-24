@@ -1,0 +1,1056 @@
+[
+  {
+    "id": "arrays-001",
+    "topic": "arrays",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log([1, 10, 2, 21].sort());",
+    "check": "output",
+    "options": [
+      "[ 1, 2, 10, 21 ]",
+      "[ 21, 10, 2, 1 ]",
+      "[ 2, 21, 1, 10 ]",
+      "[ 1, 10, 2, 21 ]"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: this assumes the default sort is numeric. Without a comparator it never compares numbers as numbers.",
+      "Wrong: the default order is ascending, not descending.",
+      "Wrong: the strings are compared from the first character, ascending, so this order cannot come out of any step.",
+      "Correct: with no comparator, elements are converted to strings and ordered by UTF-16 code units."
+    ],
+    "explanation": "The default sort compares String(a) with String(b). Pass (a, b) => a - b for numbers. In an interview, also mention that sort mutates the array and is stable since ES2019."
+  },
+  {
+    "id": "arrays-002",
+    "topic": "arrays",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const a = [1, 2, 3, 4, 5];\nconst b = a.slice(1, 3);\nconsole.log(b, a);",
+    "check": "output",
+    "options": [
+      "[ 2, 3 ] [ 1, 4, 5 ]",
+      "[ 2, 3, 4 ] [ 1, 2, 3, 4, 5 ]",
+      "[ 2, 3 ] [ 1, 2, 3, 4, 5 ]",
+      "[ 1, 2, 3 ] [ 1, 2, 3, 4, 5 ]"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: this treats slice as if it removed elements. Removing in place is the job of a different method.",
+      "Wrong: the second argument is an end index that is excluded, not an inclusive end or a count.",
+      "Correct: slice copies from start up to but excluding end, and leaves the source alone.",
+      "Wrong: indexes start at 0, so a start of 1 skips the first element."
+    ],
+    "explanation": "slice(start, end) is non-mutating and returns a shallow copy. In an interview, contrast it with splice, which edits the original."
+  },
+  {
+    "id": "arrays-003",
+    "topic": "arrays",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const a = [1, 2, 3, 4, 5];\nconst b = a.splice(1, 3);\nconsole.log(b, a);",
+    "check": "output",
+    "options": [
+      "[ 2, 3 ] [ 1, 4, 5 ]",
+      "[ 2, 3, 4 ] [ 1, 5 ]",
+      "[ 2, 3, 4 ] [ 1, 2, 3, 4, 5 ]",
+      "[ 1, 5 ] [ 1, 5 ]"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the second argument of splice is how many to delete, not an end index.",
+      "Correct: splice removes 3 elements starting at index 1 and returns them.",
+      "Wrong: splice changes the original array, so it cannot stay intact.",
+      "Wrong: the return value is not the updated array."
+    ],
+    "explanation": "splice(start, deleteCount, ...items) mutates and returns the removed items. In an interview, say \"slice reads, splice writes\"."
+  },
+  {
+    "id": "arrays-004",
+    "topic": "arrays",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(['1', '2', '3'].map(parseInt));",
+    "check": "output",
+    "options": [
+      "[ 1, NaN, NaN ]",
+      "[ 1, 2, 3 ]",
+      "[ 1, 2, 3, NaN ]",
+      "[ NaN, NaN, NaN ]"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: map passes (value, index, array), so parseInt receives the index as the radix.",
+      "Wrong: this assumes map passes only the value. Check how many arguments map hands to its callback.",
+      "Wrong: map always returns an array of the same length as its input.",
+      "Wrong: not every call fails: a radix of 0 means \"detect the base\", which is usually 10."
+    ],
+    "explanation": "The calls are parseInt(\"1\", 0), parseInt(\"2\", 1) and parseInt(\"3\", 2). Radix 1 is invalid and \"3\" is not a binary digit. Use map(Number) or map(s => parseInt(s, 10))."
+  },
+  {
+    "id": "arrays-005",
+    "topic": "arrays",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const grid = new Array(3).fill([]);\ngrid[0].push('x');\nconsole.log(grid);",
+    "check": "output",
+    "options": [
+      "[ [ 'x' ], [ 'x' ], [ 'x' ] ]",
+      "[ [ 'x' ], [], [] ]",
+      "[ 'x', [], [] ]",
+      "TypeError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: fill puts the very same array reference in every slot.",
+      "Wrong: this assumes fill evaluates the [] again for each slot. The argument is evaluated once, before fill runs.",
+      "Wrong: push is called on the inner array, so the outer slot is not replaced by a string.",
+      "Wrong: fill works on a sparse array made by new Array(3), and the inner value is a normal array."
+    ],
+    "explanation": "fill copies one value, so objects are shared. Use Array.from({ length: 3 }, () => []) to create a fresh one per slot. Interviewers love this for 2D grids."
+  },
+  {
+    "id": "arrays-006",
+    "topic": "arrays",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const a = Array.from({ length: 3 }, (_, i) => i * i);\nconsole.log(a);",
+    "check": "output",
+    "options": [
+      "[ 1, 4, 9 ]",
+      "[ undefined, undefined, undefined ]",
+      "[]",
+      "[ 0, 1, 4 ]"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: indexes start at 0, not 1.",
+      "Wrong: this ignores the second argument, which is a mapping function applied while building.",
+      "Wrong: an object with only a length property is a valid array-like, so it is not empty.",
+      "Correct: Array.from treats the object as array-like and calls the mapper with (element, index)."
+    ],
+    "explanation": "Array.from accepts any iterable or array-like plus a mapper. It is the usual way to build ranges and grids in one pass."
+  },
+  {
+    "id": "arrays-007",
+    "topic": "arrays",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const a = new Array(3).map((_, i) => i);\nconsole.log(a);",
+    "check": "output",
+    "options": [
+      "[ 0, 1, 2 ]",
+      "[ undefined, undefined, undefined ]",
+      "[ <3 empty items> ]",
+      "[]"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: this assumes the slots hold undefined. They do not exist at all, so the callback is never called.",
+      "Wrong: holes are not the same as stored undefined, and map preserves them as holes.",
+      "Correct: new Array(3) has holes, and map skips holes while keeping the length.",
+      "Wrong: map keeps the original length."
+    ],
+    "explanation": "Holes are missing indexes. forEach, map, filter and reduce skip them. Use Array.from({ length: 3 }, fn) or fill first."
+  },
+  {
+    "id": "arrays-008",
+    "topic": "arrays",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log(Array(3), Array.of(3));",
+    "check": "output",
+    "options": [
+      "[ 3 ] [ 3 ]",
+      "[ <3 empty items> ] [ 3 ]",
+      "[ <3 empty items> ] [ <3 empty items> ]",
+      "[ undefined, undefined, undefined ] [ 3 ]"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the Array constructor has a special case for a single numeric argument.",
+      "Correct: a single number passed to Array is a length, while Array.of always treats arguments as elements.",
+      "Wrong: Array.of exists precisely to avoid the length special case.",
+      "Wrong: the constructor creates holes, not stored undefined values."
+    ],
+    "explanation": "Array(n) creates a sparse array of length n. Array.of(n) creates [n]. Mention this when asked why Array.of was added."
+  },
+  {
+    "id": "arrays-009",
+    "topic": "arrays",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log(Array.isArray([]), typeof [], Array.isArray({ length: 0 }));",
+    "check": "output",
+    "options": [
+      "true array false",
+      "true object false",
+      "true object true",
+      "false object false"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: typeof has no \"array\" result.",
+      "Correct: arrays are objects for typeof, and only real arrays pass Array.isArray.",
+      "Wrong: an array-like object with length is still not an array.",
+      "Wrong: an empty literal is a genuine array."
+    ],
+    "explanation": "Use Array.isArray to detect arrays. typeof returns \"object\" and instanceof can fail across realms such as iframes."
+  },
+  {
+    "id": "arrays-010",
+    "topic": "arrays",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const a = [1, 2, 3];\nconsole.log(a.push(4), a.pop(), a.length);",
+    "check": "output",
+    "options": [
+      "4 4 3",
+      "[ 1, 2, 3, 4 ] 4 3",
+      "4 3 3",
+      "4 4 4"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: push returns the new length, pop returns the removed element, and length is read after both.",
+      "Wrong: push does not return the array.",
+      "Wrong: pop runs after push, so it removes the element just added.",
+      "Wrong: pop shortens the array before length is read."
+    ],
+    "explanation": "push and unshift return the new length. pop and shift return the removed element. All four mutate."
+  },
+  {
+    "id": "arrays-011",
+    "topic": "arrays",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const a = [3, 4];\nconst r = a.unshift(1, 2);\nconsole.log(r, a, a.shift());",
+    "check": "output",
+    "options": [
+      "4 [ 1, 2, 3, 4 ] 1",
+      "4 [ 1, 3, 4 ] 2",
+      "[ 1, 2, 3, 4 ] [ 2, 3, 4 ] 1",
+      "4 [ 2, 3, 4 ] 1"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: all arguments are evaluated before console.log prints, so the array has already been changed by the last one.",
+      "Wrong: unshift inserts its arguments as a block in the order given, not one at a time.",
+      "Wrong: unshift does not return the array.",
+      "Correct: unshift returns the length and keeps argument order, and the array is printed after shift already ran."
+    ],
+    "explanation": "unshift(a, b) keeps the order a, b. shift and unshift are O(n) because every index moves, which matters for queue implementations."
+  },
+  {
+    "id": "arrays-012",
+    "topic": "arrays",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const a = [1, 2, 3, 4, 5];\nconsole.log(a.slice(-2), a.slice(-3, -1), a.slice(3, 1));",
+    "check": "output",
+    "options": [
+      "[ 4, 5 ] [ 3, 4 ] [ 2, 3 ]",
+      "[ 1, 2 ] [ 3, 4 ] []",
+      "[ 4, 5 ] [ 3, 4 ] []",
+      "[ 4, 5 ] [ 3, 4, 5 ] []"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: slice never swaps its arguments.",
+      "Wrong: a negative start counts from the end of the array.",
+      "Correct: negative indexes count from the end, and a start past the end gives an empty array.",
+      "Wrong: the end index is excluded even when it is negative."
+    ],
+    "explanation": "slice normalises negative values by adding length. If start >= end the result is empty. String substring behaves differently and does swap."
+  },
+  {
+    "id": "arrays-013",
+    "topic": "arrays",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log([10, 20, 30].at(-1), [10, 20, 30][-1]);",
+    "check": "output",
+    "options": [
+      "30 30",
+      "undefined undefined",
+      "30 undefined",
+      "10 undefined"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: brackets have no from-the-end behaviour in JavaScript.",
+      "Wrong: at() was added exactly to support negative positions.",
+      "Correct: at() supports negative indexes, while bracket access looks for a property named \"-1\".",
+      "Wrong: -1 means the last element, not the first."
+    ],
+    "explanation": "at(i) (ES2022) reads from the end for negative i. arr[-1] is just an ordinary property lookup."
+  },
+  {
+    "id": "arrays-014",
+    "topic": "arrays",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log([NaN].includes(NaN), [NaN].indexOf(NaN));",
+    "check": "output",
+    "options": [
+      "true 0",
+      "true -1",
+      "false -1",
+      "false 0"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: indexOf compares with ===, and NaN === NaN is false.",
+      "Correct: includes uses SameValueZero, while indexOf uses strict equality where NaN never equals itself.",
+      "Wrong: includes does not use === for its comparison.",
+      "Wrong: check which equality rule each of the two methods uses for NaN."
+    ],
+    "explanation": "Use includes or findIndex(Number.isNaN) to locate NaN. This is a classic equality-algorithm question."
+  },
+  {
+    "id": "arrays-015",
+    "topic": "arrays",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const a = [1, 2, 1, 2, 1];\nconsole.log(a.indexOf(1, 1), a.lastIndexOf(2), a.lastIndexOf(9));",
+    "check": "output",
+    "options": [
+      "2 3 -1",
+      "0 3 -1",
+      "2 1 -1",
+      "2 3 undefined"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the search for 1 starts at index 1, lastIndexOf searches backwards, and a miss is -1.",
+      "Wrong: the second argument of indexOf is the position to start searching from.",
+      "Wrong: lastIndexOf returns the last match, not the first.",
+      "Wrong: the index methods signal a miss with a number."
+    ],
+    "explanation": "indexOf(value, from) and lastIndexOf(value, from) return -1 when nothing matches. Never test them with a truthiness check, since 0 is a valid index."
+  },
+  {
+    "id": "arrays-016",
+    "topic": "arrays",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const users = [{ id: 1 }, { id: 2 }];\nconsole.log(users.find(u => u.id === 3), users.findIndex(u => u.id === 3));",
+    "check": "output",
+    "options": [
+      "null -1",
+      "[] -1",
+      "undefined 0",
+      "undefined -1"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: find does not use null to signal a miss.",
+      "Wrong: find returns a single element, not a list of matches.",
+      "Wrong: 0 would mean the first element matched.",
+      "Correct: find yields undefined on a miss and findIndex yields -1."
+    ],
+    "explanation": "find returns the first matching element, findIndex its position. filter is the one that returns an array."
+  },
+  {
+    "id": "arrays-017",
+    "topic": "arrays",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const a = [5, 12, 8, 130, 44];\nconsole.log(a.findLast(n => n < 50), a.findLastIndex(n => n > 100));",
+    "check": "output",
+    "options": [
+      "5 3",
+      "44 1",
+      "8 3",
+      "44 3"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: findLast starts at the end of the array.",
+      "Wrong: the reported index is still counted from the start of the array.",
+      "Wrong: the element at the very end already satisfies the first condition.",
+      "Correct: both scan from the end: the first hit from the right is returned, with its normal index."
+    ],
+    "explanation": "findLast and findLastIndex (ES2023) avoid copying and reversing. Indexes are always the normal ones."
+  },
+  {
+    "id": "arrays-018",
+    "topic": "arrays",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log([].every(x => x > 0), [].some(x => x > 0));",
+    "check": "output",
+    "options": [
+      "false false",
+      "true true",
+      "true false",
+      "false true"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: every only fails when some element fails the test, and there are none.",
+      "Wrong: some needs at least one element that passes.",
+      "Correct: every is vacuously true and some is false when there is nothing to test.",
+      "Wrong: the two methods have opposite empty-array defaults to these."
+    ],
+    "explanation": "every behaves like logical AND (identity true), some like OR (identity false). Both short-circuit. Guard with length when empty should fail."
+  },
+  {
+    "id": "arrays-019",
+    "topic": "arrays",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "let calls = 0;\nconst r = [1, 2, 3, 4].some(n => { calls++; return n > 1; });\nconsole.log(r, calls);",
+    "check": "output",
+    "options": [
+      "true 4",
+      "true 2",
+      "true 1",
+      "false 2"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: some does not visit the remaining elements once the answer is known.",
+      "Correct: some stops at the first truthy result.",
+      "Wrong: the first element does not satisfy the condition, so a second call is needed.",
+      "Wrong: a single passing element is enough for some."
+    ],
+    "explanation": "some, every, find and findIndex short-circuit. forEach and map cannot be stopped with break."
+  },
+  {
+    "id": "arrays-020",
+    "topic": "arrays",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log([0, 1, '', 'a', null, NaN, [], {}].filter(Boolean));",
+    "check": "output",
+    "options": [
+      "[ 1, 'a', [], {} ]",
+      "[ 1, 'a' ]",
+      "[ 0, 1, 'a', [], {} ]",
+      "[ 1, 'a', NaN, [], {} ]"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: only falsy values are dropped, and empty arrays and objects are truthy.",
+      "Wrong: empty arrays and objects are objects, and every object is truthy.",
+      "Wrong: 0 is falsy.",
+      "Wrong: NaN is one of the falsy values."
+    ],
+    "explanation": "filter(Boolean) removes false, 0, -0, 0n, \"\", null, undefined and NaN. Be careful when 0 is meaningful data."
+  },
+  {
+    "id": "arrays-021",
+    "topic": "arrays",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const r = [1, 2, 3].forEach(n => n * 2);\nconst m = [1, 2, 3].map(n => { n * 2; });\nconsole.log(r, m);",
+    "check": "output",
+    "options": [
+      "undefined [ undefined, undefined, undefined ]",
+      "[ 2, 4, 6 ] [ 2, 4, 6 ]",
+      "undefined [ 2, 4, 6 ]",
+      "undefined []"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: forEach returns nothing, and a braced arrow body needs an explicit return.",
+      "Wrong: forEach never collects results, and braces remove the implicit return.",
+      "Wrong: an arrow with braces does not return its last expression.",
+      "Wrong: map keeps one output slot per input element."
+    ],
+    "explanation": "Use map to transform and forEach for side effects. A block-body arrow without return yields undefined."
+  },
+  {
+    "id": "arrays-022",
+    "topic": "arrays",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log([1, 2, 3, 4].reduce((acc, n) => acc + n, 10));",
+    "check": "output",
+    "options": [
+      "10",
+      "19",
+      "1010",
+      "20"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: the second argument is the starting value, not the result.",
+      "Wrong: with an initial value, the callback also runs for the first element.",
+      "Wrong: all values are numbers, so no string concatenation happens.",
+      "Correct: the accumulator starts at 10 and each element is added."
+    ],
+    "explanation": "reduce(fn, init) calls fn for every element starting from init. Without init, the first element is the accumulator."
+  },
+  {
+    "id": "arrays-023",
+    "topic": "arrays",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log([].reduce((a, b) => a + b));",
+    "check": "output",
+    "options": [
+      "undefined",
+      "0",
+      "TypeError",
+      "NaN"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: reduce does not silently return undefined here.",
+      "Wrong: reduce has no idea you are summing numbers, so it cannot invent a zero.",
+      "Correct: reducing an empty array with no initial value has nothing to return, so it throws.",
+      "Wrong: the callback is never invoked, so no arithmetic happens."
+    ],
+    "explanation": "Always pass an initial value to reduce. It prevents the empty-array TypeError and makes types predictable."
+  },
+  {
+    "id": "arrays-024",
+    "topic": "arrays",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const a = ['a', 'b', 'c'];\nconsole.log(a.reduce((s, x) => s + x), a.reduceRight((s, x) => s + x));",
+    "check": "output",
+    "options": [
+      "abc abc",
+      "abc cba",
+      "cba abc",
+      "abc ba"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the two methods visit elements in opposite directions.",
+      "Correct: reduceRight starts from the last element and walks towards the first.",
+      "Wrong: plain reduce goes from left to right.",
+      "Wrong: without an initial value the starting element becomes the accumulator, so it is not lost."
+    ],
+    "explanation": "reduceRight mirrors reduce. It is the basis of compose(), which applies functions right to left."
+  },
+  {
+    "id": "arrays-025",
+    "topic": "arrays",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const r = [1, 2, 3].reduce((acc, n) => {\n  acc[n % 2 ? 'odd' : 'even'].push(n);\n  return acc;\n}, { odd: [], even: [] });\nconsole.log(r);",
+    "check": "output",
+    "options": [
+      "{ odd: [ 3 ], even: [ 2 ] }",
+      "{ odd: [ 1, 3 ], even: [ 2 ] }",
+      "[ 1, 3 ]",
+      "{ odd: [], even: [] }"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: push appends, it does not replace earlier values.",
+      "Correct: the same accumulator object is filled and returned on each step.",
+      "Wrong: reduce returns the final accumulator, which is the object, not one of its arrays.",
+      "Wrong: push mutates the arrays held by the accumulator."
+    ],
+    "explanation": "Grouping with reduce is a favourite interview exercise. Forgetting to return acc is the usual bug. Object.groupBy does it natively in ES2024."
+  },
+  {
+    "id": "arrays-026",
+    "topic": "arrays",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log([1, [2, [3, [4]]]].flat());",
+    "check": "output",
+    "options": [
+      "[ 1, 2, [ 3, [ 4 ] ] ]",
+      "[ 1, 2, 3, 4 ]",
+      "[ 1, [ 2, [ 3, [ 4 ] ] ] ]",
+      "[ 1, 2, 3, [ 4 ] ]"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the default depth is exactly 1.",
+      "Wrong: full flattening requires an explicit depth such as Infinity.",
+      "Wrong: the default depth is not 0, so one level is removed.",
+      "Wrong: that would need a depth of 2."
+    ],
+    "explanation": "flat(depth = 1) returns a new array and also removes holes. Interviewers often ask you to implement it recursively."
+  },
+  {
+    "id": "arrays-027",
+    "topic": "arrays",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log([1, 2].flatMap(n => [n, [n * 10]]));",
+    "check": "output",
+    "options": [
+      "[ 1, 10, 2, 20 ]",
+      "[ [ 1, [ 10 ] ], [ 2, [ 20 ] ] ]",
+      "[ 1, 2, 10, 20 ]",
+      "[ 1, [ 10 ], 2, [ 20 ] ]"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: flatMap never flattens deeper than one level.",
+      "Wrong: the arrays returned by the callback are merged into the result.",
+      "Wrong: results stay in the order the elements were processed.",
+      "Correct: flatMap maps and then flattens exactly one level."
+    ],
+    "explanation": "flatMap(fn) equals map(fn).flat(1). Returning [] removes an element and returning two items expands it."
+  },
+  {
+    "id": "arrays-028",
+    "topic": "arrays",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const a = [1, 2];\nconst b = a.concat(3, [4, [5]]);\nconsole.log(b, a.length);",
+    "check": "output",
+    "options": [
+      "[ 1, 2, 3, 4, 5 ] 2",
+      "[ 1, 2, 3, [ 4, [ 5 ] ] ] 2",
+      "[ 1, 2, 3, 4, [ 5 ] ] 2",
+      "[ 1, 2, 3, 4, [ 5 ] ] 5"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: nested arrays inside an argument are not flattened.",
+      "Wrong: array arguments are spread into their elements.",
+      "Correct: concat spreads array arguments one level only and returns a new array.",
+      "Wrong: concat does not modify the array it is called on."
+    ],
+    "explanation": "concat accepts values and arrays, spreading arrays one level. It is non-mutating, so it was popular for immutable updates before spread."
+  },
+  {
+    "id": "arrays-029",
+    "topic": "arrays",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "console.log([1, null, undefined, 2].join('-'));",
+    "check": "output",
+    "options": [
+      "1-null-undefined-2",
+      "1-2",
+      "1---2",
+      "1--2"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: join treats these two values specially instead of stringifying them.",
+      "Wrong: the positions are kept, so the separators around them still appear.",
+      "Correct: null and undefined become empty strings in join, but their separators remain.",
+      "Wrong: four elements always produce three separators."
+    ],
+    "explanation": "join converts elements to strings, except null and undefined which become \"\". The default separator is a comma."
+  },
+  {
+    "id": "arrays-030",
+    "topic": "arrays",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log([1, [2, 3]].toString() === '1,2,3', String([]) === '');",
+    "check": "output",
+    "options": [
+      "false true",
+      "true true",
+      "true false",
+      "false false"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the brackets of nested arrays do not appear in the string.",
+      "Correct: array toString is like join(\",\"), applied recursively to nested arrays.",
+      "Wrong: an empty array joins to the empty string.",
+      "Wrong: arrays do not use the \"[object Object]\" style or bracket notation when stringified."
+    ],
+    "explanation": "This is why [1] == 1 and [] == \"\" are true: the array is first converted with toString. toLocaleString is similar but formats each element by locale."
+  },
+  {
+    "id": "arrays-031",
+    "topic": "arrays",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log([1234567.5, 1000].toLocaleString('en-US'));",
+    "check": "output",
+    "options": [
+      "1,234,567.5,1,000",
+      "1234567.5,1000",
+      "[ 1,234,567.5, 1,000 ]",
+      "1,234,567.5 | 1,000"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: each number is formatted with grouping and the results are joined by a comma.",
+      "Wrong: that is what plain toString would give.",
+      "Wrong: the method returns a string, not an array.",
+      "Wrong: the separator between elements is a comma, not a pipe."
+    ],
+    "explanation": "Array toLocaleString calls toLocaleString on every element. The comma used both inside and between numbers makes the output ambiguous, so prefer map plus join."
+  },
+  {
+    "id": "arrays-032",
+    "topic": "arrays",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const a = [1, 2, 3];\nconst b = a.reverse();\nb.push(0);\nconsole.log(a);",
+    "check": "output",
+    "options": [
+      "[ 1, 2, 3 ]",
+      "[ 3, 2, 1 ]",
+      "[ 1, 2, 3, 0 ]",
+      "[ 3, 2, 1, 0 ]"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: reverse works in place.",
+      "Wrong: b is not a copy, so pushing through it also affects a.",
+      "Wrong: the reversal is applied to the original.",
+      "Correct: reverse mutates and returns the same array, so a and b are one object."
+    ],
+    "explanation": "reverse and sort mutate and return the same reference. Copy first ([...a]) or use toReversed. In React this is a common state bug."
+  },
+  {
+    "id": "arrays-033",
+    "topic": "arrays",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const a = [3, 1, 2];\nconsole.log(a.toSorted(), a.toReversed(), a);",
+    "check": "output",
+    "options": [
+      "[ 1, 2, 3 ] [ 3, 2, 1 ] [ 3, 1, 2 ]",
+      "[ 1, 2, 3 ] [ 3, 2, 1 ] [ 1, 2, 3 ]",
+      "[ 1, 2, 3 ] [ 2, 1, 3 ] [ 1, 2, 3 ]",
+      "[ 1, 2, 3 ] [ 2, 1, 3 ] [ 3, 1, 2 ]"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: toReversed flips the current order, it does not sort first.",
+      "Wrong: the \"to\" methods never change the source.",
+      "Wrong: toSorted leaves the source as it was.",
+      "Correct: both methods return new arrays built from the untouched original."
+    ],
+    "explanation": "toSorted, toReversed, toSpliced and with (ES2023) are the copying versions of sort, reverse, splice and index assignment. They suit React state."
+  },
+  {
+    "id": "arrays-034",
+    "topic": "arrays",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const a = [1, 2, 3, 4];\nconsole.log(a.toSpliced(1, 2, 'x'), a);",
+    "check": "output",
+    "options": [
+      "[ 2, 3 ] [ 1, 2, 3, 4 ]",
+      "[ 1, 'x', 4 ] [ 1, 'x', 4 ]",
+      "[ 1, 'x', 4 ] [ 1, 2, 3, 4 ]",
+      "[ 1, 'x', 3, 4 ] [ 1, 2, 3, 4 ]"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: unlike splice, this method does not hand back the deleted elements.",
+      "Wrong: the source array is not modified.",
+      "Correct: toSpliced returns the edited copy rather than the removed items.",
+      "Wrong: two elements are deleted, not one."
+    ],
+    "explanation": "toSpliced takes the same arguments as splice but returns a new array with the change applied."
+  },
+  {
+    "id": "arrays-035",
+    "topic": "arrays",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const a = [1, 2, 3];\nconst b = a.with(-1, 9);\nconsole.log(b, a);",
+    "check": "output",
+    "options": [
+      "[ 1, 2, 9 ] [ 1, 2, 9 ]",
+      "[ 1, 2, 9 ] [ 1, 2, 3 ]",
+      "[ 1, 2, 3, 9 ] [ 1, 2, 3 ]",
+      "RangeError"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: with() does not touch the original.",
+      "Correct: with() copies the array and replaces one index, allowing negative positions.",
+      "Wrong: with() replaces an element and never changes the length.",
+      "Wrong: negative indexes within range are allowed."
+    ],
+    "explanation": "arr.with(i, v) is the immutable form of arr[i] = v. It throws RangeError if the index is out of bounds."
+  },
+  {
+    "id": "arrays-036",
+    "topic": "arrays",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "console.log([1, 2, 3].with(3, 4));",
+    "check": "output",
+    "options": [
+      "RangeError",
+      "[ 1, 2, 3, 4 ]",
+      "[ 1, 2, 4 ]",
+      "[ 1, 2, 3 ]"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: with() cannot write outside the existing bounds.",
+      "Wrong: unlike bracket assignment, with() does not grow the array.",
+      "Wrong: index 3 is not the last element of a three-item array, and no clamping happens.",
+      "Wrong: an invalid index is not silently ignored."
+    ],
+    "explanation": "with() is strict about bounds, while arr[3] = 4 would extend the array. Mention this difference when comparing them."
+  },
+  {
+    "id": "arrays-037",
+    "topic": "arrays",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "console.log([1, 2, 3, 4, 5].copyWithin(0, 3));",
+    "check": "output",
+    "options": [
+      "[ 4, 5, 3, 4, 5 ]",
+      "[ 4, 5 ]",
+      "[ 1, 2, 3, 1, 2 ]",
+      "[ 4, 5, 1, 2, 3 ]"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: elements from index 3 onward are copied over the start, and the length stays the same.",
+      "Wrong: copyWithin never shrinks the array.",
+      "Wrong: check what each argument means; this reads the first one as the source.",
+      "Wrong: it overwrites rather than rotates."
+    ],
+    "explanation": "copyWithin(target, start, end) copies a block inside the same array, in place. It is rare in interviews but common in typed-array code."
+  },
+  {
+    "id": "arrays-038",
+    "topic": "arrays",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log([1, 2, 3, 4].fill(0, 1, 3));",
+    "check": "output",
+    "options": [
+      "[ 1, 0, 0, 0 ]",
+      "[ 0, 0, 0, 4 ]",
+      "[ 1, 0, 0, 0, 4 ]",
+      "[ 1, 0, 0, 4 ]"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: the end index limits where filling stops.",
+      "Wrong: filling begins at the given start, not at 0.",
+      "Wrong: fill overwrites and never inserts.",
+      "Correct: fill writes from the start index up to but excluding the end index."
+    ],
+    "explanation": "fill(value, start, end) mutates in place with an exclusive end."
+  },
+  {
+    "id": "arrays-039",
+    "topic": "arrays",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const it = ['a', 'b'].entries();\nconsole.log(it.next().value, [...it]);",
+    "check": "output",
+    "options": [
+      "[ 0, 'a' ] [ [ 0, 'a' ], [ 1, 'b' ] ]",
+      "a [ 'b' ]",
+      "[ 0, 'a' ] [ [ 1, 'b' ] ]",
+      "[ 0, 'a' ] []"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: an iterator does not rewind after next is called.",
+      "Wrong: entries yields index and value pairs, not bare values.",
+      "Correct: entries returns a one-shot iterator, so spreading continues from where next left off.",
+      "Wrong: only one item has been consumed so far."
+    ],
+    "explanation": "keys, values and entries return iterators. They are consumed once. Use for (const [i, v] of arr.entries()) when you need both."
+  },
+  {
+    "id": "arrays-040",
+    "topic": "arrays",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const a = [, 'x'];\nconsole.log(Object.keys(a), [...a.keys()]);",
+    "check": "output",
+    "options": [
+      "[ '0', '1' ] [ 0, 1 ]",
+      "[ '1' ] [ 0, 1 ]",
+      "[ '1' ] [ 1 ]",
+      "[ '0', '1' ] [ 1 ]"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the hole at index 0 is not an own property.",
+      "Correct: Object.keys lists only existing properties, while the keys iterator walks every index up to length.",
+      "Wrong: the array keys iterator does not skip holes.",
+      "Wrong: the two expressions treat the missing index differently, and these roles are swapped or mixed up."
+    ],
+    "explanation": "Iteration protocol methods treat holes as undefined, while older callback methods skip them. That split is a senior-level detail."
+  },
+  {
+    "id": "arrays-041",
+    "topic": "arrays",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const a = [...[7, 8].values()];\nconst b = [7, 8];\nb.length = 0;\nconsole.log(a, b);",
+    "check": "output",
+    "options": [
+      "[ 0, 1 ] []",
+      "[ 7, 8 ] []",
+      "[ 7, 8 ] [ 7, 8 ]",
+      "[ 7, 8 ] [ <2 empty items> ]"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: values yields the elements, not their indexes.",
+      "Correct: values copies out the elements, and setting length to 0 empties an array.",
+      "Wrong: length is writable and truncates the array.",
+      "Wrong: shrinking length deletes elements and leaves no slots behind."
+    ],
+    "explanation": "Assigning a smaller length truncates in place, which empties every reference to that array. values() is the default array iterator."
+  },
+  {
+    "id": "arrays-042",
+    "topic": "arrays",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const a = [1, 2, 3];\nfor (const n of a) {\n  if (a.length < 6) a.push(n);\n}\nconsole.log(a);",
+    "check": "output",
+    "options": [
+      "[ 1, 2, 3, 1, 2, 3 ]",
+      "[ 1, 2, 3, 1 ]",
+      "[ 1, 2, 3 ]",
+      "RangeError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the iterator checks the live length each step, and pushing stops once the length reaches 6.",
+      "Wrong: the condition stays true for more than one iteration.",
+      "Wrong: push really changes the array being iterated.",
+      "Wrong: the guard bounds the growth, so the loop ends."
+    ],
+    "explanation": "for...of reads a live array, so appended items are visited. forEach, in contrast, fixes the range before it starts."
+  },
+  {
+    "id": "arrays-043",
+    "topic": "arrays",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const a = [1, 2, 3];\nlet n = 0;\na.forEach(x => { n++; a.push(x); });\nconsole.log(n, a.length);",
+    "check": "output",
+    "options": [
+      "6 9",
+      "3 3",
+      "RangeError",
+      "3 6"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: elements added during forEach are not visited.",
+      "Wrong: push still modifies the array during the loop.",
+      "Wrong: the loop cannot run forever because its range does not grow.",
+      "Correct: forEach fixes the number of indexes to visit before the first call."
+    ],
+    "explanation": "map, filter, forEach, some and every read the length once at the start. A for...of loop would not."
+  },
+  {
+    "id": "arrays-044",
+    "topic": "arrays",
+    "difficulty": 3,
+    "question": "Which of these mutates the array it is called on?",
+    "options": [
+      "findLast",
+      "toSorted",
+      "copyWithin",
+      "toSpliced"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: it only reads elements while searching from the end.",
+      "Wrong: the \"to\" prefix marks the copying version.",
+      "Correct: it moves a block of elements inside the same array.",
+      "Wrong: it returns an edited copy and leaves the receiver alone."
+    ],
+    "explanation": "Mutators: push, pop, shift, unshift, splice, sort, reverse, fill, copyWithin. The \"to\" methods (toSorted, toSpliced, toReversed) return copies. Knowing this list cold is expected."
+  },
+  {
+    "id": "arrays-045",
+    "topic": "arrays",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const state = [{ done: false }];\nconst next = [...state];\nnext[0].done = true;\nconsole.log(state[0].done, state === next);",
+    "check": "output",
+    "options": [
+      "false false",
+      "true true",
+      "true false",
+      "false true"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: this treats spread as a deep copy. It copies only one level.",
+      "Wrong: the spread result is a different array object.",
+      "Correct: spread makes a new array, but the objects inside are shared.",
+      "Wrong: both the array identity and the shared element behave differently."
+    ],
+    "explanation": "Array copies are shallow. In React, map to a new object for the changed item: state.map((t, i) => i === 0 ? { ...t, done: true } : t)."
+  },
+  {
+    "id": "arrays-046",
+    "topic": "arrays",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "(async () => {\nconst r = await Array.fromAsync([1, Promise.resolve(2)], x => x * 2);\nconsole.log(r);\n})();",
+    "check": "output",
+    "options": [
+      "[ 2, NaN ]",
+      "[ 2, 4 ]",
+      "[ Promise { 2 }, Promise { 4 } ]",
+      "TypeError"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the promise is awaited before the mapper receives it.",
+      "Correct: fromAsync awaits each input value before mapping it.",
+      "Wrong: the resulting array holds settled values.",
+      "Wrong: plain arrays with mixed values are accepted."
+    ],
+    "explanation": "Array.fromAsync (a recent addition to the language, available in Node 22+) builds an array from async iterables or iterables of promises, awaiting one at a time."
+  },
+  {
+    "id": "arrays-047",
+    "topic": "arrays",
+    "difficulty": 3,
+    "question": "What does this log in Node or Chrome (V8)?",
+    "code": "const a = [3, 1, 2];\nconsole.log(a.sort((x, y) => x > y));",
+    "check": "output",
+    "options": [
+      "[ 3, 1, 2 ]",
+      "[ 1, 2, 3 ]",
+      "[ 3, 2, 1 ]",
+      "TypeError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: a boolean comparator never returns a negative number, so this small array is left as if nothing needs to move.",
+      "Wrong: a comparator must return negative, zero or positive. true and false only give 1 and 0.",
+      "Wrong: nothing in this comparator asks for a descending order.",
+      "Wrong: a boolean return value is coerced to a number without error."
+    ],
+    "explanation": "Return x - y (numbers) or x.localeCompare(y) (strings). A boolean comparator is inconsistent, so the resulting order is implementation-defined: V8 leaves this array as it was, while another engine may not. Interviewers ask it to see whether you know the comparator contract."
+  },
+  {
+    "id": "arrays-048",
+    "topic": "arrays",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const a = [1, 2, 3];\ndelete a[1];\nconsole.log(a.length, 1 in a, a);",
+    "check": "output",
+    "options": [
+      "3 false [ 1, <1 empty item>, 3 ]",
+      "2 false [ 1, 3 ]",
+      "3 true [ 1, undefined, 3 ]",
+      "2 true [ 1, 3 ]"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: delete removes the property and leaves a hole, without changing length.",
+      "Wrong: delete does not shift the later elements down.",
+      "Wrong: a hole is not a stored undefined, because the index no longer exists.",
+      "Wrong: delete neither shortens the array nor keeps the removed index."
+    ],
+    "explanation": "delete leaves a sparse array. Use splice(i, 1) to remove in place, or filter / toSpliced to get a new array."
+  }
+]

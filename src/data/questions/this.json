@@ -1,0 +1,694 @@
+[
+  {
+    "id": "this-001",
+    "topic": "this",
+    "difficulty": 1,
+    "question": "For a normal (non-arrow) function, what mainly decides the value of this?",
+    "options": [
+      "How the function is called",
+      "Where the function is defined in the source code",
+      "The object in which the function was first stored",
+      "The variables the function closes over"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: method call, plain call, call/apply/bind and new each set it differently.",
+      "Wrong: that rule applies to variables and to arrows, not to ordinary functions.",
+      "Wrong: a function has no memory of the object it was written in.",
+      "Wrong: captured variables do not influence this."
+    ],
+    "explanation": "this is bound at call time. Check in order: new, explicit binding, object before the dot, then default binding."
+  },
+  {
+    "id": "this-002",
+    "topic": "this",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const user = {\n  name: 'Ann',\n  hello() { return this.name; },\n};\nconsole.log(user.hello());",
+    "check": "output",
+    "options": [
+      "undefined",
+      "TypeError",
+      "hello",
+      "Ann"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: that happens when the function is called without its object.",
+      "Wrong: this is a real object in a method call.",
+      "Wrong: name is read from the object, not from the function.",
+      "Correct: the object before the dot becomes this."
+    ],
+    "explanation": "Implicit binding: obj.method() sets this to obj."
+  },
+  {
+    "id": "this-003",
+    "topic": "this",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "var name = 'global';\nconst user = { name: 'Ann', hello() { return this.name; } };\nconst fn = user.hello;\nconsole.log(fn(), user.hello());",
+    "check": "output",
+    "options": [
+      "Ann Ann",
+      "undefined Ann",
+      "global Ann",
+      "TypeError Ann"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: copying the reference does not carry the object along.",
+      "Wrong: a top-level var does become a property of the global object in a script.",
+      "Correct: the extracted function is called plainly, so this is the global object in sloppy mode.",
+      "Wrong: only in strict mode would this be undefined."
+    ],
+    "explanation": "This is the \"lost this\" problem. Fix with bind or by wrapping in an arrow. In strict mode or modules the plain call would throw."
+  },
+  {
+    "id": "this-004",
+    "topic": "this",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "'use strict';\nconst user = { name: 'Ann', hello() { return this.name; } };\nconst fn = user.hello;\ntry { console.log(fn()); }\ncatch (e) { console.log(e.name); }",
+    "check": "output",
+    "options": [
+      "Ann",
+      "TypeError",
+      "undefined",
+      "ReferenceError"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the reference was detached from the object.",
+      "Correct: in strict mode a plain call gets undefined as this, and reading a property of it throws.",
+      "Wrong: look at what this itself is before the property is read.",
+      "Wrong: all identifiers exist; the problem is the value of this."
+    ],
+    "explanation": "Class bodies and ES modules are strict, which is why lost methods throw there."
+  },
+  {
+    "id": "this-005",
+    "topic": "this",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const user = {\n  label: 'Ann',\n  hello: () => typeof this.label,\n};\nconsole.log(user.hello());",
+    "check": "output",
+    "options": [
+      "string",
+      "undefined",
+      "TypeError",
+      "object"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: an object literal does not create a this scope for arrows.",
+      "Correct: an arrow ignores the object and uses the this of the surrounding script, which has no label here.",
+      "Wrong: the outer this is the global object, so reading a property is safe.",
+      "Wrong: typeof is applied to the property, not to this."
+    ],
+    "explanation": "Do not use arrows for object methods that need this. Use method shorthand."
+  },
+  {
+    "id": "this-006",
+    "topic": "this",
+    "difficulty": 2,
+    "question": "What does the delayed greeting log?",
+    "code": "const team = {\n  label: 'A',\n  show() {\n    setTimeout(function () { console.log(this && this.label); }, 0);\n    setTimeout(() => console.log(this.label), 0);\n  },\n};\nteam.show();",
+    "check": "output",
+    "options": [
+      "undefined, A",
+      "A, A",
+      "undefined, undefined",
+      "A, undefined"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the normal callback gets its own this from the timer, while the arrow keeps the this of show.",
+      "Wrong: the normal function callback does not inherit this from show.",
+      "Wrong: the arrow takes this from the enclosing method.",
+      "Wrong: compare which of the two callbacks has its own this."
+    ],
+    "explanation": "Arrows are ideal for callbacks inside methods. The old workaround was const self = this."
+  },
+  {
+    "id": "this-007",
+    "topic": "this",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "function intro(greet, mark) {\n  return greet + ' ' + this.name + mark;\n}\nconst p = { name: 'Bo' };\nconsole.log(intro.call(p, 'Hi', '!'));\nconsole.log(intro.apply(p, ['Yo', '?']));",
+    "check": "output",
+    "options": [
+      "Hi Bo!, Yo,? Boundefined",
+      "Hi Bo!, TypeError",
+      "Hi undefined!, Yo undefined?",
+      "Hi Bo!, Yo Bo?"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: apply spreads the array into separate parameters.",
+      "Wrong: passing an array is exactly what the second method expects.",
+      "Wrong: the first argument of both methods sets this.",
+      "Correct: call takes arguments one by one, apply takes them as an array."
+    ],
+    "explanation": "Remember: Call = Comma, Apply = Array. Both invoke immediately."
+  },
+  {
+    "id": "this-008",
+    "topic": "this",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "function who() { return this.n; }\nconst bound = who.bind({ n: 1 });\nconsole.log(typeof bound, bound(), who.call({ n: 2 }));",
+    "check": "output",
+    "options": [
+      "number 1 2",
+      "function 2 2",
+      "function 1 2",
+      "function 1 1"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: bind does not invoke the function.",
+      "Wrong: the later call on the original does not affect the bound copy.",
+      "Correct: bind returns a new function for later, call runs the function now.",
+      "Wrong: binding creates a copy and leaves the original unbound."
+    ],
+    "explanation": "call and apply invoke; bind creates a permanently bound function."
+  },
+  {
+    "id": "this-009",
+    "topic": "this",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "function who() { return this.n; }\nconst a = who.bind({ n: 1 });\nconst b = a.bind({ n: 2 });\nconsole.log(a.call({ n: 3 }), b());",
+    "check": "output",
+    "options": [
+      "3 2",
+      "1 2",
+      "1 1",
+      "3 1"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: explicit calls do not override a bound function.",
+      "Wrong: the second bind cannot replace the first binding.",
+      "Correct: once bound, neither call nor another bind can change this.",
+      "Wrong: call has no power over an already bound function."
+    ],
+    "explanation": "Bound this is final for ordinary calls. Only new ignores it."
+  },
+  {
+    "id": "this-010",
+    "topic": "this",
+    "difficulty": 2,
+    "question": "What does partial application with bind log?",
+    "code": "function add(a, b, c) { return a + b + c; }\nconst f = add.bind(null, 1, 2);\nconsole.log(f(3), f.length, f.name);",
+    "check": "output",
+    "options": [
+      "6 3 add",
+      "6 1 bound add",
+      "6 0 bound add",
+      "NaN 1 bound add"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: a bound function is a new function with its own metadata.",
+      "Correct: preset arguments come first, length shrinks by their count, and the name gets a prefix.",
+      "Wrong: one parameter is still waiting.",
+      "Wrong: the preset values are kept and prepended."
+    ],
+    "explanation": "bind supports partial application; pass null when this is irrelevant."
+  },
+  {
+    "id": "this-011",
+    "topic": "this",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "function Person(name) { this.name = name; }\nconst p = new Person('Cy');\nconsole.log(p.name, p instanceof Person, p.constructor === Person);",
+    "check": "output",
+    "options": [
+      "Cy true true",
+      "undefined true true",
+      "Cy false false",
+      "Cy true false"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: new creates an object linked to the prototype, runs the function with it as this and returns it.",
+      "Wrong: the assignment inside the constructor goes onto the new object.",
+      "Wrong: new links the object to the prototype of the function.",
+      "Wrong: the constructor property is found on the linked prototype."
+    ],
+    "explanation": "Describe the four steps of new: create, link prototype, call with this, return the object."
+  },
+  {
+    "id": "this-012",
+    "topic": "this",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "function A() { this.x = 1; return { x: 2 }; }\nfunction B() { this.x = 1; return 5; }\nconsole.log(new A().x, new B().x);",
+    "check": "output",
+    "options": [
+      "1 1",
+      "2 undefined",
+      "1 5",
+      "2 1"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: one of the two return values does take effect.",
+      "Wrong: returning a primitive from a constructor has no effect.",
+      "Wrong: check which kinds of return value a constructor respects.",
+      "Correct: a returned object replaces the new instance; a returned primitive is ignored."
+    ],
+    "explanation": "new returns the explicit result only if it is an object or function."
+  },
+  {
+    "id": "this-013",
+    "topic": "this",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "function P(a, b) { this.sum = a + b; }\nconst ctx = { sum: 0 };\nconst B = P.bind(ctx, 1);\nconst i = new B(2);\nconsole.log(i.sum, ctx.sum, i instanceof P);",
+    "check": "output",
+    "options": [
+      "undefined 3 false",
+      "3 3 true",
+      "TypeError",
+      "3 0 true"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: construction does not write to the bound object.",
+      "Wrong: the bound object is left untouched during construction.",
+      "Wrong: a bound function made from a constructor can still be constructed.",
+      "Correct: new overrides the bound this but keeps the preset arguments and the prototype of the target."
+    ],
+    "explanation": "new has higher priority than bind. A good polyfill of bind must handle this case."
+  },
+  {
+    "id": "this-014",
+    "topic": "this",
+    "difficulty": 3,
+    "question": "Which polyfill of Function.prototype.bind is correct for normal calls (ignoring new)?",
+    "options": [
+      "Function.prototype.myBind = (ctx, ...a) => (...b) => this.apply(ctx, [...a, ...b]);",
+      "Function.prototype.myBind = function (ctx, ...a) { return this.apply(ctx, a); };",
+      "Function.prototype.myBind = function (ctx, ...a) { const fn = this; return (...b) => fn.apply(ctx, [...a, ...b]); };",
+      "Function.prototype.myBind = function (ctx, ...a) { const fn = this; return (...b) => fn.apply(ctx, b); };"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: the arrow has no own this, so it never refers to the target function.",
+      "Wrong: it runs the target immediately and returns its result.",
+      "Correct: it saves the target, presets arguments and forwards later ones.",
+      "Wrong: the arguments given at bind time are lost."
+    ],
+    "explanation": "Interviewers check: normal function on the prototype, saved target, merged arguments, and as a bonus new support."
+  },
+  {
+    "id": "this-015",
+    "topic": "this",
+    "difficulty": 3,
+    "question": "Which implementation of myCall(ctx, ...args) is sound?",
+    "options": [
+      "Assign ctx to this inside the function body, call this(...args), then assign the old value of this back again",
+      "Attach this to Object(ctx ?? globalThis) under a Symbol, call it, then delete it",
+      "Store it on ctx.fn, call it, and leave the property there",
+      "Return () => this(...args)"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: this cannot be assigned.",
+      "Correct: calling it as a method sets this, and a Symbol key avoids overwriting properties.",
+      "Wrong: it can clobber an existing property and leaves the object changed.",
+      "Wrong: it never applies the context and does not run the function immediately."
+    ],
+    "explanation": "The trick behind a call polyfill is implicit binding: make the function a temporary method of the context."
+  },
+  {
+    "id": "this-016",
+    "topic": "this",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const obj = {\n  x: 1,\n  inner: {\n    x: 2,\n    get() { return this.x; },\n  },\n};\nconsole.log(obj.inner.get());",
+    "check": "output",
+    "options": [
+      "2",
+      "1",
+      "undefined",
+      "3"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: only the object immediately before the final dot becomes this.",
+      "Wrong: the first object in the chain is not the receiver.",
+      "Wrong: the receiver does have an x property.",
+      "Wrong: properties from different levels are never combined."
+    ],
+    "explanation": "For a.b.c(), this is b."
+  },
+  {
+    "id": "this-017",
+    "topic": "this",
+    "difficulty": 2,
+    "question": "What does the class method log when detached?",
+    "code": "class Btn {\n  label = 'ok';\n  click() { return this.label; }\n  tap = () => this.label;\n}\nconst { click, tap } = new Btn();\ntry { console.log(tap()); console.log(click()); }\ncatch (e) { console.log(e.name); }",
+    "check": "output",
+    "options": [
+      "ok, TypeError",
+      "ok, ok",
+      "TypeError",
+      "ok, undefined"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the arrow field captured the instance; the prototype method is called with undefined as this.",
+      "Wrong: destructuring a prototype method does not bind it.",
+      "Wrong: the first call succeeds because of how that member is defined.",
+      "Wrong: class code is strict, so this is not the global object."
+    ],
+    "explanation": "Arrow class fields stay bound, at the cost of one function per instance. Common in React class component questions."
+  },
+  {
+    "id": "this-018",
+    "topic": "this",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const o = {\n  items: [1, 2],\n  k: 10,\n  run() {\n    return this.items.map(function (n) { return n + (this && this.k || 0); });\n  },\n  run2() { return this.items.map(n => n + this.k); },\n};\nconsole.log(o.run(), o.run2());",
+    "check": "output",
+    "options": [
+      "[ 11, 12 ] [ 11, 12 ]",
+      "[ 11, 12 ] [ 1, 2 ]",
+      "[ NaN, NaN ] [ 11, 12 ]",
+      "[ 1, 2 ] [ 11, 12 ]"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: array callbacks do not inherit this from the method that calls map.",
+      "Wrong: think about which callback style takes this from outside.",
+      "Wrong: the callback falls back to zero when k is missing.",
+      "Correct: the normal callback has no link to o, while the arrow uses the this of run2."
+    ],
+    "explanation": "Use an arrow or pass thisArg to map when the callback needs the outer this."
+  },
+  {
+    "id": "this-019",
+    "topic": "this",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "var x = 'g';\nconst o = {\n  x: 'o',\n  f() {\n    return (function () { return this.x; })();\n  },\n};\nconsole.log(o.f());",
+    "check": "output",
+    "options": [
+      "o",
+      "undefined",
+      "g",
+      "TypeError"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: a nested function does not inherit this from the method around it.",
+      "Wrong: this code is sloppy mode and the global has an x.",
+      "Correct: the inner IIFE is a plain call, so it gets default binding.",
+      "Wrong: this is the global object here."
+    ],
+    "explanation": "Every ordinary function gets its own this. An arrow would have kept o."
+  },
+  {
+    "id": "this-020",
+    "topic": "this",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "var v = 'g';\nconst o = { v: 'o', f() { return this.v; } };\nconsole.log((o.f)(), (0, o.f)(), (o.f || null)());",
+    "check": "output",
+    "options": [
+      "o o o",
+      "o g g",
+      "g g g",
+      "o g o"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: some of these expressions produce a bare function value.",
+      "Correct: grouping keeps the reference and its receiver; the comma and logical operators yield only the function value.",
+      "Wrong: parentheses alone do not detach the method.",
+      "Wrong: the logical operator also returns just the value."
+    ],
+    "explanation": "The receiver survives only when the call is made on a property reference. The (0, fn)() form appears in transpiled code."
+  },
+  {
+    "id": "this-021",
+    "topic": "this",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const fn = () => this;\nconsole.log(fn.call({ a: 1 }) === fn(), fn.bind({})() === fn());",
+    "check": "output",
+    "options": [
+      "false false",
+      "true true",
+      "false true",
+      "true false"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: explicit binding has no effect on an arrow.",
+      "Correct: arrows ignore call, apply and bind for this.",
+      "Wrong: work out whether an explicit context can change what the arrow sees in the first comparison.",
+      "Wrong: work out whether binding can change what the arrow sees in the second comparison."
+    ],
+    "explanation": "Arrow this is lexical and fixed. call/apply/bind can still pass arguments to arrows."
+  },
+  {
+    "id": "this-022",
+    "topic": "this",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const calc = {\n  total: 0,\n  add(n) { this.total += n; return this; },\n};\nconsole.log(calc.add(2).add(3).total);",
+    "check": "output",
+    "options": [
+      "5",
+      "3",
+      "TypeError",
+      "0"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: each call returns the same object, so the calls chain.",
+      "Wrong: the total accumulates across the chain.",
+      "Wrong: add returns an object that has add.",
+      "Wrong: the method writes to the object property."
+    ],
+    "explanation": "Returning this enables fluent APIs."
+  },
+  {
+    "id": "this-023",
+    "topic": "this",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "function f() { return this; }\nfunction g() { 'use strict'; return this; }\nconsole.log(f() === window, g());",
+    "check": "output",
+    "options": [
+      "true true",
+      "false undefined",
+      "undefined undefined",
+      "true undefined"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: the second function is strict.",
+      "Wrong: in a sloppy browser-like script a plain call receives the global.",
+      "Wrong: the first value logged is the result of a comparison.",
+      "Correct: default binding gives the global object in sloppy mode and undefined in strict mode."
+    ],
+    "explanation": "globalThis is the portable name for the global object."
+  },
+  {
+    "id": "this-024",
+    "topic": "this",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "function f() { return typeof this; }\nfunction g() { 'use strict'; return typeof this; }\nconsole.log(f.call(5), g.call(5), g.call(null));",
+    "check": "output",
+    "options": [
+      "number number object",
+      "object object object",
+      "object number object",
+      "object number undefined"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: the sloppy function does not receive the raw primitive.",
+      "Wrong: strict mode performs no boxing.",
+      "Correct: sloppy mode boxes primitives; strict mode passes them through, and typeof null is object.",
+      "Wrong: strict mode passes null as is; consider what typeof says about it."
+    ],
+    "explanation": "In sloppy mode, null and undefined become the global and primitives are wrapped."
+  },
+  {
+    "id": "this-025",
+    "topic": "this",
+    "difficulty": 2,
+    "question": "In a DOM listener added with addEventListener using a normal function, what is this?",
+    "options": [
+      "The element where the event started, even when that is a nested child",
+      "Always the window object",
+      "The element the listener is attached to",
+      "The event object"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: that is what event.target refers to, which can be a descendant.",
+      "Wrong: the DOM supplies a receiver for listeners.",
+      "Correct: the DOM calls the listener with that element as the receiver.",
+      "Wrong: the event arrives as a parameter."
+    ],
+    "explanation": "The DOM calls the listener with this set to the element it is registered on, the same value as event.currentTarget. With an arrow listener, this comes from the surrounding scope instead, so use event.currentTarget."
+  },
+  {
+    "id": "this-026",
+    "topic": "this",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const a = { n: 'a', make() { return () => this.n; } };\nconst b = { n: 'b' };\nconst arrow = a.make.call(b);\nconsole.log(arrow.call(a), a.make()());",
+    "check": "output",
+    "options": [
+      "a a",
+      "b a",
+      "b b",
+      "a b"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: calling an arrow with another object does not change it.",
+      "Correct: the arrow takes the this that make had when that arrow was created.",
+      "Wrong: the second expression creates a new arrow from a normal method call.",
+      "Wrong: follow the receiver of make in each of the two cases."
+    ],
+    "explanation": "An arrow is fixed to the this of the particular outer invocation that created it, so control it by controlling the outer call."
+  },
+  {
+    "id": "this-027",
+    "topic": "this",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const nums = [3, 9, 4];\nconsole.log(Math.max.apply(null, nums), Math.max(nums));",
+    "check": "output",
+    "options": [
+      "9 NaN",
+      "9 9",
+      "NaN NaN",
+      "TypeError NaN"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: apply spreads the array into arguments; passing the array directly converts it to NaN.",
+      "Wrong: Math.max does not look inside an array argument.",
+      "Wrong: apply does spread the elements.",
+      "Wrong: null is a fine context because Math.max ignores this."
+    ],
+    "explanation": "Today write Math.max(...nums). Very large arrays can exceed argument limits, so use reduce."
+  },
+  {
+    "id": "this-028",
+    "topic": "this",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const likeArr = { 0: 'a', 1: 'b', length: 2 };\nconsole.log(Array.prototype.join.call(likeArr, '-'));\nconsole.log(Array.from(likeArr));",
+    "check": "output",
+    "options": [
+      "TypeError, [ 'a', 'b' ]",
+      "a-b, []",
+      "[object Object], [ 'a', 'b' ]",
+      "a-b, [ 'a', 'b' ]"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: borrowing works because join does not require a real array.",
+      "Wrong: Array.from accepts array-likes as well as iterables.",
+      "Wrong: join uses the indexed entries, not the string form of the object.",
+      "Correct: array methods are generic and work on any object with length and indexes."
+    ],
+    "explanation": "Method borrowing with call is the classic way to use array methods on arguments or NodeList."
+  },
+  {
+    "id": "this-029",
+    "topic": "this",
+    "difficulty": 2,
+    "question": "A React class passes onClick={this.save} and save reads this.state, causing a TypeError. Which fix is NOT valid?",
+    "options": [
+      "Binding in the constructor: this.save = this.save.bind(this)",
+      "Defining save as an arrow class field",
+      "Passing onClick={() => this.save()}",
+      "Writing onClick={this.save.call(this)} in render"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: this is a standard fix.",
+      "Wrong: this is a standard fix.",
+      "Wrong: this works, though it creates a new function each render.",
+      "Correct: it runs save during render and passes its result as the handler, so it is not a fix."
+    ],
+    "explanation": "Know the trade-offs between bind, arrow fields and inline arrows; function components with hooks avoid the issue."
+  },
+  {
+    "id": "this-030",
+    "topic": "this",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "var length = 10;\nfunction fn() { console.log(this.length); }\nconst obj = {\n  run(cb) {\n    cb();\n    arguments[0]();\n  },\n};\nobj.run(fn, 1);",
+    "check": "output",
+    "options": [
+      "10, 10",
+      "1, 2",
+      "10, 2",
+      "undefined, 2"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: the second call has a receiver before the brackets.",
+      "Wrong: the object obj is never the receiver of fn.",
+      "Correct: the plain call uses the global, while arguments[0]() is a method call on arguments.",
+      "Wrong: the top-level var is a global property in a script."
+    ],
+    "explanation": "Bracket calls are member calls too, so this is the arguments object. A favourite senior trick question."
+  },
+  {
+    "id": "this-031",
+    "topic": "this",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const person = {\n  first: 'A',\n  last: 'B',\n  get full() { return this.first + this.last; },\n};\nconst child = Object.create(person);\nchild.first = 'Z';\nconsole.log(child.full, person.full);",
+    "check": "output",
+    "options": [
+      "AB AB",
+      "ZB AB",
+      "ZB ZB",
+      "Zundefined AB"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the getter is not tied to the object where it is defined.",
+      "Correct: this inside an inherited getter is the object the property was read from.",
+      "Wrong: assigning on the child does not modify the parent.",
+      "Wrong: the missing property is found through the prototype chain."
+    ],
+    "explanation": "this follows the receiver, not the object that owns the method."
+  },
+  {
+    "id": "this-032",
+    "topic": "this",
+    "difficulty": 2,
+    "question": "What is the correct precedence of this binding rules, from strongest to weakest?",
+    "options": [
+      "new, call/apply/bind, method call, default",
+      "call/apply/bind, new, method call, default",
+      "method call, call/apply/bind, new, default",
+      "default, method call, call/apply/bind, new"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: arrows sit outside the list because they have no own this.",
+      "Wrong: construction can override a bound this.",
+      "Wrong: a method invoked through call takes the supplied context instead.",
+      "Wrong: this list is reversed."
+    ],
+    "explanation": "Reciting these four rules plus the arrow exception answers most this questions."
+  }
+]

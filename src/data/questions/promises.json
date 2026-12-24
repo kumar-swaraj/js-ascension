@@ -1,0 +1,750 @@
+[
+  {
+    "id": "promises-001",
+    "topic": "promises",
+    "difficulty": 1,
+    "question": "Which states can a promise be in?",
+    "options": [
+      "pending, resolved, completed",
+      "waiting, success, error",
+      "idle, running, done",
+      "pending, fulfilled, rejected"
+    ],
+    "answer": 3,
+    "why": [
+      "Resolved is not a third state name; a resolved promise may still be pending on another one.",
+      "These are informal words, not the states defined by the specification.",
+      "A promise does not run anything; it only represents an eventual outcome.",
+      "Correct: fulfilled and rejected together are called settled, and a settled promise never changes."
+    ],
+    "explanation": "A promise starts pending and settles once. Interviewers like the difference between resolved (fate locked in) and settled."
+  },
+  {
+    "id": "promises-002",
+    "topic": "promises",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const p = new Promise((resolve, reject) => {\n  resolve('first');\n  reject(new Error('second'));\n  resolve('third');\n});\np.then((v) => console.log(v), (e) => console.log(e.message));",
+    "check": "output",
+    "options": [
+      "second",
+      "third",
+      "first",
+      "first, second"
+    ],
+    "answer": 2,
+    "why": [
+      "A later reject cannot override a promise that is already resolved.",
+      "The last call does not win; later calls are ignored.",
+      "Correct: only the first call to resolve or reject has any effect.",
+      "Only one of the two handlers can ever run for a given then."
+    ],
+    "explanation": "A promise settles exactly once. Extra calls are silently ignored."
+  },
+  {
+    "id": "promises-003",
+    "topic": "promises",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "Promise.resolve(1)\n  .then((x) => x + 1)\n  .then((x) => { x * 10; })\n  .then((x) => console.log(x));",
+    "check": "output",
+    "options": [
+      "20",
+      "undefined",
+      "2",
+      "10"
+    ],
+    "answer": 1,
+    "why": [
+      "Braces create a block body, so the multiplication result is discarded.",
+      "Correct: a braced arrow body with no return passes undefined to the next step.",
+      "The previous value is not carried forward when a handler returns nothing.",
+      "Wrong: the first handler did return a new number, but check what the second handler returns."
+    ],
+    "explanation": "Each then receives what the previous handler returned. Forgetting return is the most common chaining bug."
+  },
+  {
+    "id": "promises-004",
+    "topic": "promises",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "Promise.reject(new Error('boom'))\n  .then(() => console.log('then'))\n  .catch((e) => console.log(e.message))\n  .then(() => console.log('after'));",
+    "check": "output",
+    "options": [
+      "boom, after",
+      "boom",
+      "then, boom, after",
+      "after, boom"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the rejection skips the first then, catch handles it, and the chain continues fulfilled.",
+      "A catch returns a new promise, so later then handlers still run.",
+      "A fulfilment handler is skipped when the promise it is attached to rejected.",
+      "Chain links run top to bottom; a later step cannot overtake an earlier one."
+    ],
+    "explanation": "catch is then(undefined, handler). If it returns normally, the chain is recovered."
+  },
+  {
+    "id": "promises-005",
+    "topic": "promises",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "Promise.resolve('ok')\n  .finally(() => 'changed')\n  .then((v) => console.log(v));",
+    "check": "output",
+    "options": [
+      "ok",
+      "changed",
+      "undefined",
+      "ok, changed"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: finally ignores its return value and passes the original outcome through.",
+      "Unlike then, finally cannot replace the value by returning something.",
+      "finally is transparent; the original value is not lost.",
+      "Only one log call exists and it receives a single value."
+    ],
+    "explanation": "finally is for cleanup such as hiding a spinner. It only changes the outcome if it throws or returns a rejecting promise."
+  },
+  {
+    "id": "promises-006",
+    "topic": "promises",
+    "difficulty": 1,
+    "question": "What does Promise.all do when one input promise rejects?",
+    "options": [
+      "Waits for every input, then rejects with an array of all the errors",
+      "Fulfils with the successful values and undefined for failures",
+      "Rejects at once and aborts all the other requests still pending",
+      "Rejects at once with that reason, while the other work keeps running"
+    ],
+    "answer": 3,
+    "why": [
+      "It does not wait or collect every failure.",
+      "It never fulfils if any input rejects.",
+      "Promises have no built-in cancellation.",
+      "Correct: it fails fast, but the other work keeps running."
+    ],
+    "explanation": "Use all when every result is required. To cancel work, use an AbortController."
+  },
+  {
+    "id": "promises-007",
+    "topic": "promises",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "Promise.all([3, Promise.resolve(1), new Promise((r) => setTimeout(r, 10, 2))])\n  .then((v) => console.log(v));",
+    "check": "output",
+    "options": [
+      "[ 3, 1 ]",
+      "[ 1, 2, 3 ]",
+      "[ 3, 1, 2 ]",
+      "TypeError"
+    ],
+    "answer": 2,
+    "why": [
+      "all waits for every input, including the one delayed by a timer.",
+      "Values are neither sorted nor ordered by when they finished.",
+      "Correct: results keep the input order, and plain values are accepted as they are.",
+      "Non promise values are wrapped automatically, so mixing them is allowed."
+    ],
+    "explanation": "Promise.all preserves index order regardless of completion order."
+  },
+  {
+    "id": "promises-008",
+    "topic": "promises",
+    "difficulty": 1,
+    "question": "Which combinator fits \"show whichever data loaded, and report the failures separately\"?",
+    "options": [
+      "Promise.all",
+      "Promise.allSettled",
+      "Promise.race",
+      "Promise.any"
+    ],
+    "answer": 1,
+    "why": [
+      "One failure would throw away the successful results.",
+      "Correct: it waits for everything and gives a status for each input.",
+      "It delivers only the first settlement.",
+      "It delivers only the first success, not all of them."
+    ],
+    "explanation": "allSettled never rejects for input failures. Typical use: dashboards with independent widgets."
+  },
+  {
+    "id": "promises-009",
+    "topic": "promises",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "Promise.reject(1)\n  .catch((x) => x + 1)\n  .then((x) => console.log('then', x))\n  .catch((x) => console.log('catch', x));",
+    "check": "output",
+    "options": [
+      "catch 2",
+      "then 2",
+      "catch 1",
+      "then 1"
+    ],
+    "answer": 1,
+    "why": [
+      "Returning from catch does not keep the chain in the rejected state.",
+      "Correct: the first catch returns a value, which fulfils the next promise.",
+      "The first catch already consumed the rejection.",
+      "The handler return value, not the original reason, flows onward."
+    ],
+    "explanation": "To stay rejected a catch must rethrow or return a rejected promise."
+  },
+  {
+    "id": "promises-010",
+    "topic": "promises",
+    "difficulty": 1,
+    "question": "What is callback hell and how do promises help?",
+    "options": [
+      "Deeply nested callbacks; promises give flat chains with one error path",
+      "Callbacks running on many threads; promises force them back onto one thread",
+      "Callbacks executing slowly; promises make the underlying operations faster",
+      "Callbacks blocking the UI; promises move work to a worker"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: returning promises flattens the structure and errors propagate down the chain.",
+      "Callbacks already run on one thread.",
+      "Promises change how results are composed, not how long the work takes.",
+      "Neither mechanism moves work off the thread."
+    ],
+    "explanation": "Also mention inversion of control: with a promise you keep control of when and how often your code runs."
+  },
+  {
+    "id": "promises-011",
+    "topic": "promises",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "Promise.resolve(1)\n  .then(2)\n  .then(Promise.resolve(3))\n  .then((v) => console.log(v));",
+    "check": "output",
+    "options": [
+      "3",
+      "2",
+      "TypeError",
+      "1"
+    ],
+    "answer": 3,
+    "why": [
+      "Passing a promise object to then does not wait for it or use its value.",
+      "A number is not treated as the next value.",
+      "The specification silently ignores non function handlers instead of throwing.",
+      "Correct: non function arguments to then are ignored, so the value passes straight through."
+    ],
+    "explanation": "then expects functions. This value pass-through puzzle is asked very often."
+  },
+  {
+    "id": "promises-012",
+    "topic": "promises",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "Promise.resolve()\n  .then(() => { throw new Error('a'); })\n  .then(() => console.log('b'), () => console.log('c'))\n  .then(() => console.log('d'))\n  .catch(() => console.log('e'));",
+    "check": "output",
+    "options": [
+      "c, e",
+      "e",
+      "c, d",
+      "b, d"
+    ],
+    "answer": 2,
+    "why": [
+      "Think about what state the chain is in after a handler finishes without throwing.",
+      "The second argument of then is able to handle the earlier error.",
+      "Correct: the rejection handler of the second then recovers the chain.",
+      "The fulfilment handler cannot run after the previous step threw."
+    ],
+    "explanation": "then(onOk, onFail) and catch both recover unless they throw again."
+  },
+  {
+    "id": "promises-013",
+    "topic": "promises",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "Promise.resolve('x')\n  .then(\n    () => { throw new Error('inside'); },\n    () => console.log('second arg')\n  )\n  .catch((e) => console.log('catch', e.message));",
+    "check": "output",
+    "options": [
+      "second arg",
+      "second arg, catch inside",
+      "catch inside",
+      "inside"
+    ],
+    "answer": 2,
+    "why": [
+      "The second argument only reacts to the promise then was called on, which was fulfilled.",
+      "The two callbacks of one then are alternatives, never both.",
+      "Correct: a rejection handler never catches errors thrown by its sibling fulfilment handler.",
+      "The label is part of the log call in the handler that receives the error."
+    ],
+    "explanation": "This is the difference between then(a, b) and then(a).catch(b)."
+  },
+  {
+    "id": "promises-014",
+    "topic": "promises",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "try {\n  Promise.reject(new Error('x')).catch(() => console.log('handled'));\n  console.log('try');\n} catch (e) {\n  console.log('catch');\n}",
+    "check": "output",
+    "options": [
+      "catch",
+      "try, handled",
+      "handled, try",
+      "try, catch"
+    ],
+    "answer": 1,
+    "why": [
+      "A rejected promise is not a thrown exception at the line that created it.",
+      "Correct: try/catch sees no synchronous throw, and the promise handler runs later.",
+      "The catch handler is a microtask, so it cannot run first.",
+      "The surrounding catch block cannot observe an asynchronous rejection."
+    ],
+    "explanation": "try/catch only catches async errors when you await inside it."
+  },
+  {
+    "id": "promises-015",
+    "topic": "promises",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "new Promise((resolve, reject) => {\n  setTimeout(() => {\n    try { reject(new Error('late')); } catch (e) { console.log('try'); }\n  });\n}).catch((e) => console.log('catch', e.message));",
+    "check": "output",
+    "options": [
+      "catch late",
+      "try",
+      "try, catch late",
+      "TypeError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: calling reject does not throw; it routes the reason to the rejection handlers.",
+      "reject is a normal function call that returns undefined.",
+      "No exception is raised inside the try block.",
+      "Calling reject from a timer is perfectly valid."
+    ],
+    "explanation": "Inside async callbacks use reject. A throw there would escape the promise entirely."
+  },
+  {
+    "id": "promises-016",
+    "topic": "promises",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "Promise.race([\n  new Promise((r) => setTimeout(r, 30, 'slow')),\n  new Promise((_, j) => setTimeout(j, 10, 'fast fail')),\n]).then(\n  (v) => console.log('ok', v),\n  (e) => console.log('err', e)\n);",
+    "check": "output",
+    "options": [
+      "ok slow",
+      "ok fast fail",
+      "err fast fail, ok slow",
+      "err fast fail"
+    ],
+    "answer": 3,
+    "why": [
+      "race does not skip rejections while looking for a success.",
+      "Winning the race does not turn a failure into a success.",
+      "A promise can settle only once, so the later result is ignored.",
+      "Correct: race adopts the first settlement, whether it succeeds or fails."
+    ],
+    "explanation": "race means first settled. Its classic use is a timeout wrapper."
+  },
+  {
+    "id": "promises-017",
+    "topic": "promises",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "Promise.any([\n  Promise.reject('a'),\n  new Promise((r) => setTimeout(r, 20, 'b')),\n  new Promise((r) => setTimeout(r, 10, 'c')),\n]).then((v) => console.log(v));",
+    "check": "output",
+    "options": [
+      "a",
+      "b",
+      "[ 'b', 'c' ]",
+      "c"
+    ],
+    "answer": 3,
+    "why": [
+      "A rejection does not win in any unless everything rejects.",
+      "Array position does not matter; the earlier fulfilment wins.",
+      "any gives a single value, not a list.",
+      "Correct: any ignores rejections and takes the first fulfilment in time."
+    ],
+    "explanation": "Use any for redundant sources such as mirrors or fallbacks."
+  },
+  {
+    "id": "promises-018",
+    "topic": "promises",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "Promise.any([Promise.reject(1), Promise.reject(2)])\n  .catch((e) => console.log(e.name, e.errors));",
+    "check": "output",
+    "options": [
+      "Error 1",
+      "AggregateError 2",
+      "AggregateError [ 1, 2 ]",
+      "TypeError undefined"
+    ],
+    "answer": 2,
+    "why": [
+      "any does not report just the first failure.",
+      "All reasons are kept in an array, not only the last one.",
+      "Correct: when all inputs reject, any rejects with an AggregateError holding every reason.",
+      "Rejection of every input is an expected outcome with its own error type."
+    ],
+    "explanation": "AggregateError.errors lists reasons in input order."
+  },
+  {
+    "id": "promises-019",
+    "topic": "promises",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "Promise.allSettled([Promise.resolve(1), Promise.reject(2)])\n  .then((r) => console.log(r[0].status, r[1].status, r[1].reason));",
+    "check": "output",
+    "options": [
+      "resolved rejected 2",
+      "fulfilled rejected 2",
+      "success error 2",
+      "fulfilled rejected undefined"
+    ],
+    "answer": 1,
+    "why": [
+      "The status string for success is not spelled that way.",
+      "Correct: each entry has status plus value or reason.",
+      "The specification uses promise state names, not these words.",
+      "Rejected entries expose their failure under reason."
+    ],
+    "explanation": "Entries are { status: \"fulfilled\", value } or { status: \"rejected\", reason }."
+  },
+  {
+    "id": "promises-020",
+    "topic": "promises",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "Promise.all([]).then((v) => console.log('all', v));\nPromise.any([]).catch((e) => console.log('any', e.name));",
+    "check": "output",
+    "options": [
+      "all [], any AggregateError",
+      "any AggregateError, all []",
+      "all undefined, any AggregateError",
+      "all []"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: all of nothing succeeds, while any has nothing that could succeed.",
+      "all with an empty list is already fulfilled, so its reaction is queued first.",
+      "The fulfilment value is always an array.",
+      "any with an empty list does settle, and it settles as a rejection."
+    ],
+    "explanation": "Edge cases: all([]) fulfils with [], allSettled([]) too, any([]) rejects, race([]) stays pending forever."
+  },
+  {
+    "id": "promises-021",
+    "topic": "promises",
+    "difficulty": 2,
+    "question": "What does Promise.race([]) return?",
+    "options": [
+      "A promise that stays pending forever",
+      "A promise fulfilled with undefined",
+      "A rejected promise with a TypeError",
+      "A promise rejected with AggregateError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: there is no input that could ever settle it.",
+      "With no contestants there is no value to fulfil with.",
+      "An empty array is a valid iterable, so nothing is thrown.",
+      "That error type belongs to a different combinator."
+    ],
+    "explanation": "A forever pending promise is a subtle source of hung loading states."
+  },
+  {
+    "id": "promises-022",
+    "topic": "promises",
+    "difficulty": 2,
+    "question": "Which correctly converts a Node style callback function into a promise?",
+    "code": "// fn(arg, (err, data) => {})",
+    "options": [
+      "const p = async (a) => fn(a, (e, d) => d);",
+      "const p = (a) => Promise.resolve(fn(a, (e, d) => d));",
+      "const p = (a) => new Promise((resolve) => resolve(fn(a, (err, data) => data)));",
+      "const p = (a) => new Promise((ok, no) => fn(a, (e, d) => e ? no(e) : ok(d)));"
+    ],
+    "answer": 3,
+    "why": [
+      "The async function resolves with what fn returns, not with what the callback receives.",
+      "Promise.resolve wraps the immediate return value and never waits for the callback.",
+      "This resolves at once and also has no way to report an error.",
+      "Correct: it rejects on error, resolves with data, and runs once per call."
+    ],
+    "explanation": "This is \"implement promisify\". A full version forwards all arguments and preserves this."
+  },
+  {
+    "id": "promises-023",
+    "topic": "promises",
+    "difficulty": 2,
+    "question": "A helper wraps fetchUser() (which already returns a promise) in new Promise and calls resolve and reject manually. What is the problem?",
+    "code": "function getUser(id) {\n  return new Promise((resolve) => {\n    fetchUser(id).then(resolve);\n  });\n}",
+    "options": [
+      "resolve cannot be passed to then() as a bare function reference",
+      "It blocks the thread until the underlying request completes",
+      "A rejection is lost and the promise stays pending",
+      "The request is sent twice"
+    ],
+    "answer": 2,
+    "why": [
+      "resolve is a regular function and works when passed directly.",
+      "Nothing here is synchronous waiting.",
+      "Correct: nothing connects a failure of fetchUser to the outer promise.",
+      "fetchUser is called only once per getUser call."
+    ],
+    "explanation": "This is the explicit promise construction anti-pattern. Just return fetchUser(id)."
+  },
+  {
+    "id": "promises-024",
+    "topic": "promises",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const p = Promise.resolve(1);\nconst a = Promise.resolve(p);\nconst b = new Promise((r) => r(p));\nconsole.log(a === p, b === p);",
+    "check": "output",
+    "options": [
+      "true true",
+      "true false",
+      "false false",
+      "false true"
+    ],
+    "answer": 1,
+    "why": [
+      "new always produces a distinct object.",
+      "Correct: Promise.resolve returns a native promise unchanged, while the constructor always makes a new one.",
+      "Promise.resolve does not wrap a native promise a second time.",
+      "Wrong: check separately what each of the two expressions does when handed an existing promise."
+    ],
+    "explanation": "Promise.resolve(p) is p when p is a native promise of the same constructor."
+  },
+  {
+    "id": "promises-025",
+    "topic": "promises",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const p = Promise.reject(new Error('x'));\nconst q = p.catch(() => 'saved');\nq.then((v) => console.log(v));\np.catch((e) => console.log(e.message));",
+    "check": "output",
+    "options": [
+      "saved, x",
+      "x, saved",
+      "saved",
+      "x"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: think about when each subscriber is queued, not only the order the lines are written.",
+      "Correct: p stays rejected for every subscriber, and the second catch on p is queued before the then on q runs.",
+      "Catching on one branch does not change p, so the other branch still receives the error.",
+      "The first branch recovers into q, which also has a subscriber that logs."
+    ],
+    "explanation": "Handlers create new promises; they never mutate the original one."
+  },
+  {
+    "id": "promises-026",
+    "topic": "promises",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "Promise.resolve()\n  .then(() => new Error('oops'))\n  .then((e) => console.log('then', e.message))\n  .catch((e) => console.log('catch', e.message));",
+    "check": "output",
+    "options": [
+      "then oops",
+      "catch oops",
+      "then undefined",
+      "TypeError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: returning an Error object is an ordinary fulfilment value.",
+      "Only throwing, or returning a rejected promise, rejects the chain.",
+      "The error object is passed through intact, including its message.",
+      "Returning any object that has no then method is valid."
+    ],
+    "explanation": "return err and throw err are very different inside a then."
+  },
+  {
+    "id": "promises-027",
+    "topic": "promises",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const p = Promise.resolve().then(() => p);\np.catch((e) => console.log(e.name));",
+    "check": "output",
+    "options": [
+      "RangeError",
+      "ReferenceError",
+      "undefined",
+      "TypeError"
+    ],
+    "answer": 3,
+    "why": [
+      "No recursion happens, so the stack does not overflow.",
+      "p is already initialised by the time the callback runs.",
+      "The promise does not fulfil with an empty value here.",
+      "Correct: resolving a promise with itself is detected as a chaining cycle and rejected."
+    ],
+    "explanation": "A then handler that returns its own derived promise rejects with TypeError."
+  },
+  {
+    "id": "promises-028",
+    "topic": "promises",
+    "difficulty": 3,
+    "question": "Which is a correct minimal implementation of Promise.all for an array?",
+    "options": [
+      "new Promise((res, rej) => { const out = []; a.forEach(p => Promise.resolve(p).then(v => { out.push(v); if (out.length === a.length) res(out); }, rej)); })",
+      "new Promise((res, rej) => { const out = []; if (!a.length) res(out); a.forEach((p, i) => Promise.resolve(p).then(v => { out[i] = v; if (out.length === a.length) res(out); }, rej)); })",
+      "new Promise((res, rej) => { const out = []; let left = a.length; if (!left) res(out); a.forEach((p, i) => Promise.resolve(p).then(v => { out[i] = v; if (--left === 0) res(out); }, rej)); })",
+      "new Promise((res, rej) => { const out = []; let left = a.length; if (!left) res(out); a.forEach((p, i) => p.then(v => { out[i] = v; if (--left === 0) res(out); }, rej)); })"
+    ],
+    "answer": 2,
+    "why": [
+      "push records completion order, and an empty input never resolves.",
+      "Assigning the last index first makes length look complete while earlier slots are still empty.",
+      "Correct: it keeps index order, counts completions, handles plain values and the empty array.",
+      "Calling then directly breaks as soon as the array holds a plain value."
+    ],
+    "explanation": "The three traps interviewers check: result order, a counter rather than length, and non promise inputs."
+  },
+  {
+    "id": "promises-029",
+    "topic": "promises",
+    "difficulty": 3,
+    "question": "Which implements \"retry up to n more times\" correctly for fn that returns a promise?",
+    "options": [
+      "const retry = (fn, n) => { for (let i = 0; i <= n; i++) { try { return fn(); } catch (e) {} } };",
+      "const retry = (p, n) => p.catch(e => n > 0 ? retry(p, n - 1) : Promise.reject(e));",
+      "const retry = (fn, n) => fn().catch(e => n > 0 ? retry(fn, n - 1) : Promise.reject(e));",
+      "const retry = (fn, n) => fn().catch(() => { if (n > 0) retry(fn, n - 1); });"
+    ],
+    "answer": 2,
+    "why": [
+      "Returning the promise exits the loop immediately, so async failures are never caught.",
+      "A promise that already rejected cannot be run again; you need a function that starts the work.",
+      "Correct: each failure starts a fresh attempt until none are left, then the last error propagates.",
+      "The inner attempt is not returned and the final error is swallowed."
+    ],
+    "explanation": "Retry needs a factory function. Follow up: add exponential backoff and jitter."
+  },
+  {
+    "id": "promises-030",
+    "topic": "promises",
+    "difficulty": 3,
+    "question": "You must run an array of async task functions strictly one after another. Which works?",
+    "options": [
+      "Promise.all(tasks.map(task => task()))",
+      "tasks.reduce((chain, task) => chain.then(task), Promise.resolve())",
+      "tasks.forEach(async task => await task())",
+      "tasks.reduce((chain, task) => chain.then(task()), Promise.resolve())"
+    ],
+    "answer": 1,
+    "why": [
+      "map calls every task immediately, so they overlap.",
+      "Correct: each task is started only after the previous promise fulfils.",
+      "forEach ignores the returned promises and starts every callback at once.",
+      "task() is invoked while the chain is being built, so everything starts together and then receives a non function."
+    ],
+    "explanation": "Promises are eager, so sequencing means delaying the function call, not the await of an existing promise."
+  },
+  {
+    "id": "promises-031",
+    "topic": "promises",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const make = (v, ms) => new Promise((r) => {\n  console.log('start', v);\n  setTimeout(r, ms, v);\n});\nconst list = [make('a', 20), make('b', 10)];\nlist.forEach((p) => p.then((v) => console.log('done', v)));",
+    "check": "output",
+    "options": [
+      "start a, start b, done b, done a",
+      "start a, done a, start b, done b",
+      "start a, start b, done a, done b",
+      "start b, start a, done b, done a"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: both executors run while the array is built, and the shorter timer finishes first.",
+      "The second promise does not wait for the first to finish before being created.",
+      "forEach order affects only when handlers are attached, not when values arrive.",
+      "Array elements are evaluated left to right."
+    ],
+    "explanation": "Creating a promise starts the work. then only subscribes to the result."
+  },
+  {
+    "id": "promises-032",
+    "topic": "promises",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "Promise.resolve(1)\n  .finally(() => { throw new Error('fin'); })\n  .then(\n    (v) => console.log('ok', v),\n    (e) => console.log('err', e.message)\n  );",
+    "check": "output",
+    "options": [
+      "ok 1",
+      "ok undefined",
+      "err 1",
+      "err fin"
+    ],
+    "answer": 3,
+    "why": [
+      "finally is transparent only while its callback completes without failing.",
+      "The chain does not remain fulfilled after the callback throws.",
+      "The reason is the newly thrown error, not the earlier value.",
+      "Correct: an error thrown inside finally replaces the original outcome."
+    ],
+    "explanation": "finally cannot change the value by returning, but it can by throwing or returning a rejected promise."
+  },
+  {
+    "id": "promises-033",
+    "topic": "promises",
+    "difficulty": 3,
+    "question": "What does Promise.withResolvers() give you (ES2024)?",
+    "options": [
+      "An array of all pending resolvers in the program",
+      "A promise that resolves when every other promise has settled",
+      "A cancellable promise with an abort method",
+      "An object with promise, resolve and reject"
+    ],
+    "answer": 3,
+    "why": [
+      "No global registry of promises exists.",
+      "It is not a combinator and takes no inputs.",
+      "Promises still have no built-in cancellation.",
+      "Correct: you can settle the promise from outside without writing an executor."
+    ],
+    "explanation": "It replaces the old \"deferred\" pattern of leaking resolve and reject to outer variables."
+  },
+  {
+    "id": "promises-034",
+    "topic": "promises",
+    "difficulty": 3,
+    "question": "You add a 5 second timeout with Promise.race around fetch. What is still true when the timeout wins?",
+    "options": [
+      "The browser cancels the losing network request automatically",
+      "The fetch promise is also rejected with the same timeout error",
+      "The request still keeps running unless you abort it",
+      "A late response can still overwrite the value the race produced"
+    ],
+    "answer": 2,
+    "why": [
+      "Losing a race has no effect on the underlying operation.",
+      "Each promise keeps its own outcome.",
+      "Correct: race only stops listening; it does not cancel the loser.",
+      "A settled promise can never change."
+    ],
+    "explanation": "Prefer AbortSignal.timeout(ms) passed to fetch where supported."
+  },
+  {
+    "id": "promises-035",
+    "topic": "promises",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "Promise.resolve('value')\n  .finally(() => new Promise((r) => setTimeout(r, 10, 'ignored')))\n  .then((v) => console.log(v));\nsetTimeout(() => console.log('timer'), 0);",
+    "check": "output",
+    "options": [
+      "timer, value",
+      "value, timer",
+      "timer, ignored",
+      "ignored, timer"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: finally waits for the returned promise, then passes the original value through.",
+      "Wrong: a promise returned from finally is waited for before the chain moves on.",
+      "Wrong: finally never replaces the value with what its callback fulfils with.",
+      "Wrong: the chain is delayed, and finally also does not change the value."
+    ],
+    "explanation": "finally waits for a returned promise but ignores its fulfilment value. If that promise rejects, the rejection replaces the original outcome."
+  }
+]

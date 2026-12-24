@@ -1,0 +1,610 @@
+[
+  {
+    "id": "patterns-001",
+    "topic": "patterns",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const counter = (() => {\n  let n = 0;\n  return { inc: () => ++n, get: () => n };\n})();\ncounter.inc();\ncounter.inc();\nconsole.log(counter.get(), counter.n);",
+    "check": "output",
+    "options": [
+      "2 2",
+      "2 undefined",
+      "0 undefined",
+      "TypeError"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: n is a local variable, not a property of the returned object.",
+      "Correct: n lives in the closure and is reachable only through the returned methods.",
+      "Wrong: both inc calls update the same closed-over variable that get reads.",
+      "Wrong: reading a property that does not exist on an object does not throw."
+    ],
+    "explanation": "This is the module pattern: an IIFE creates private state and returns a public API. ES modules and # private fields are the modern alternatives."
+  },
+  {
+    "id": "patterns-002",
+    "topic": "patterns",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const Singleton = (() => {\n  let inst;\n  return { get: () => inst || (inst = { id: Math.random() }) };\n})();\nconsole.log(Singleton.get() === Singleton.get());",
+    "check": "output",
+    "options": [
+      "true",
+      "false",
+      "undefined",
+      "TypeError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the object is created once and the same reference is returned afterwards.",
+      "Wrong: the random id is generated only when no instance exists yet.",
+      "Wrong: get returns the value of the or expression, which is always the instance.",
+      "Wrong: inst is declared with let before get is ever called, so there is no problem reading it."
+    ],
+    "explanation": "A singleton guarantees one shared instance. In JavaScript an exported object from a module usually does this already, and the cost is hidden global state that complicates tests."
+  },
+  {
+    "id": "patterns-003",
+    "topic": "patterns",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "class Config {\n  static #inst;\n  constructor(v) {\n    if (Config.#inst) return Config.#inst;\n    this.v = v;\n    Config.#inst = this;\n  }\n}\nconst a = new Config(1);\nconst b = new Config(2);\nconsole.log(a === b, b.v);",
+    "check": "output",
+    "options": [
+      "false 2",
+      "true 2",
+      "TypeError",
+      "true 1"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: an explicit object returned from a constructor replaces the newly created this.",
+      "Wrong: the early return happens before the assignment to v on the second call.",
+      "Wrong: private static fields are valid to read and write inside the class body.",
+      "Correct: a constructor that returns an object hands that object back, so the second value is never stored."
+    ],
+    "explanation": "Returning an object from a constructor overrides this. Many prefer a static getInstance method because a new that returns an old object surprises callers."
+  },
+  {
+    "id": "patterns-004",
+    "topic": "patterns",
+    "difficulty": 1,
+    "question": "What does a factory function do?",
+    "options": [
+      "Ensures only one instance of an object can ever exist, returning it on every call",
+      "Notifies subscribers when an object changes",
+      "Builds and returns objects, hiding the construction details",
+      "Adds behaviour to a function by wrapping it"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: that describes a different creational pattern.",
+      "Wrong: that is about communication between objects, not creating them.",
+      "Correct: callers ask for what they want and the factory decides how to build it.",
+      "Wrong: wrapping describes a decorator."
+    ],
+    "explanation": "Factories suit cases where the concrete type depends on input, and they pair well with closures for privacy. Mention the trade-off: methods created per object use more memory than prototype methods."
+  },
+  {
+    "id": "patterns-005",
+    "topic": "patterns",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const createUser = (name, role = 'viewer') => ({\n  name,\n  role,\n  canEdit: () => role === 'admin',\n});\nconst u = createUser('Asha', 'admin');\nu.role = 'viewer';\nconsole.log(u.role, u.canEdit());",
+    "check": "output",
+    "options": [
+      "viewer false",
+      "admin true",
+      "viewer true",
+      "admin false"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: canEdit does not read this.role; look at which variable it refers to.",
+      "Wrong: the property is writable, so the assignment does take effect.",
+      "Correct: canEdit reads the closed-over parameter, while the assignment changed only the object property.",
+      "Wrong: neither half follows: the property was reassigned and the parameter was not."
+    ],
+    "explanation": "A closure variable and an object property with the same initial value are separate things. Decide on one source of truth, using this.role or a getter."
+  },
+  {
+    "id": "patterns-006",
+    "topic": "patterns",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "class Emitter {\n  #h = {};\n  on(e, f) { (this.#h[e] ||= []).push(f); }\n  emit(e, x) { this.#h[e]?.forEach((f) => f(x)); }\n}\nconst em = new Emitter();\nem.emit('a', 1);\nem.on('a', (x) => console.log('got', x));\nem.emit('a', 2);",
+    "check": "output",
+    "options": [
+      "got 1, got 2",
+      "got 2",
+      "got 1",
+      "TypeError"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: this emitter keeps no history to replay to late subscribers.",
+      "Correct: events emitted before anyone subscribes are not stored.",
+      "Wrong: the first emit happens while the handler list is still empty.",
+      "Wrong: the optional chaining guards against a missing handler list."
+    ],
+    "explanation": "This is a minimal observer or event emitter. Interviewers often ask you to add off and once, and to handle listeners that remove themselves during emit."
+  },
+  {
+    "id": "patterns-007",
+    "topic": "patterns",
+    "difficulty": 2,
+    "question": "How does publish/subscribe differ from the classic observer pattern?",
+    "options": [
+      "A broker sits between them, so neither side knows the other",
+      "Pub/sub allows only one subscriber per topic",
+      "Observer needs a server connection, while pub/sub works only inside one process",
+      "In observer the observers poll the subject for changes"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the intermediary decouples the two sides.",
+      "Wrong: a topic can have any number of subscribers.",
+      "Wrong: either can be implemented entirely in memory.",
+      "Wrong: the subject pushes notifications to observers."
+    ],
+    "explanation": "In observer the subject holds its observers directly; pub/sub adds an event bus between them. The price of decoupling is harder tracing of who reacts to what."
+  },
+  {
+    "id": "patterns-008",
+    "topic": "patterns",
+    "difficulty": 1,
+    "question": "What is a pure function?",
+    "options": [
+      "It takes no arguments at all and always returns the same hard-coded constant",
+      "It never calls another function",
+      "It is declared as an arrow function",
+      "Same inputs give the same output, with no side effects"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: purity places no limit on the number of arguments.",
+      "Wrong: calling other pure functions keeps it pure.",
+      "Wrong: syntax says nothing about behaviour.",
+      "Correct: both conditions matter."
+    ],
+    "explanation": "Purity makes code easy to test, memoize and reason about. It is also the contract expected of reducers and render logic in React."
+  },
+  {
+    "id": "patterns-009",
+    "topic": "patterns",
+    "difficulty": 1,
+    "question": "Which of these is a pure function?",
+    "options": [
+      "const stamp = (o) => ({ ...o, at: Date.now() });",
+      "const addItem = (list, x) => { list.push(x); return list; };",
+      "const log = (x) => { console.log(x); return x; };",
+      "const add = (a, b) => a + b;"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: it copies the object, but the result depends on the clock.",
+      "Wrong: it modifies the array the caller passed in.",
+      "Wrong: writing to the console is an observable effect.",
+      "Correct: it depends only on its arguments and changes nothing outside."
+    ],
+    "explanation": "Check two things: hidden inputs (time, randomness, globals) and effects (mutation, I/O)."
+  },
+  {
+    "id": "patterns-010",
+    "topic": "patterns",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const o = Object.freeze({ a: 1, b: { c: 2 } });\no.a = 10;\no.b.c = 20;\nconsole.log(o.a, o.b.c);",
+    "check": "output",
+    "options": [
+      "1 2",
+      "10 20",
+      "1 20",
+      "TypeError"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: the nested object was not frozen by this call.",
+      "Wrong: a frozen object ignores writes to its own properties.",
+      "Correct: freeze protects only the top-level properties, and the nested object is still mutable.",
+      "Wrong: that happens in strict mode; in this sloppy script a failed write is silent."
+    ],
+    "explanation": "Object.freeze is shallow. For deep immutability, freeze recursively or follow a convention of copying on write."
+  },
+  {
+    "id": "patterns-011",
+    "topic": "patterns",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const state = { user: { name: 'A' }, tags: ['x'] };\nconst next = { ...state, user: { ...state.user, name: 'B' } };\nconsole.log(state.user.name, next.tags === state.tags);",
+    "check": "output",
+    "options": [
+      "B true",
+      "A true",
+      "A false",
+      "B false"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: user was copied before the name was replaced, so the original was not touched.",
+      "Correct: only the path that changed was copied, and the untouched array is shared.",
+      "Wrong: spread copies the reference to the array and does not clone it.",
+      "Wrong: neither the original object is modified nor the array duplicated by this code."
+    ],
+    "explanation": "Immutable updates use structural sharing: copy what changes, reuse the rest. That is what makes reference equality checks meaningful in React and Redux."
+  },
+  {
+    "id": "patterns-012",
+    "topic": "patterns",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const a = [3, 1, 2];\nconst b = a.toSorted();\nconst c = a.sort();\nconsole.log(b === a, c === a, a[0]);",
+    "check": "output",
+    "options": [
+      "false true 1",
+      "false false 1",
+      "true true 1",
+      "false true 3"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: toSorted returns a new array while sort reorders in place and returns the same one.",
+      "Wrong: sort does not create a copy.",
+      "Wrong: toSorted never returns the original array.",
+      "Wrong: sort has already rearranged the original by the time it is read."
+    ],
+    "explanation": "ES2023 added toSorted, toReversed, toSpliced and with as non-mutating versions. Use them for state updates."
+  },
+  {
+    "id": "patterns-013",
+    "topic": "patterns",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const compose = (...fns) => (x) => fns.reduceRight((v, f) => f(v), x);\nconst inc = (x) => x + 1;\nconst dbl = (x) => x * 2;\nconsole.log(compose(inc, dbl)(5));",
+    "check": "output",
+    "options": [
+      "11",
+      "12",
+      "10",
+      "6"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: compose applies the rightmost function first, so 5 is doubled and then incremented.",
+      "Wrong: that is left to right order, which is pipe; look at which end reduceRight starts from.",
+      "Wrong: both functions run, not only the doubling.",
+      "Wrong: both functions run, not only the increment."
+    ],
+    "explanation": "compose is right to left, pipe is left to right. Both are a one line reduce and are a frequent live coding ask."
+  },
+  {
+    "id": "patterns-014",
+    "topic": "patterns",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const add = (a) => (b) => (c) => a + b + c;\nconst step = add(1)(2);\nconsole.log(step(3), step(10), typeof step);",
+    "check": "output",
+    "options": [
+      "6 15 function",
+      "6 13 number",
+      "TypeError",
+      "6 13 function"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: calling step does not accumulate the previous final argument.",
+      "Wrong: step is still waiting for one argument, so it has not produced a value.",
+      "Wrong: a partially applied function can be called any number of times.",
+      "Correct: step remembers 1 and 2 and can be reused with different final arguments."
+    ],
+    "explanation": "Currying turns a multi-argument function into a chain of unary ones, enabling reuse of preset arguments. Be ready to write a generic curry using fn.length."
+  },
+  {
+    "id": "patterns-016",
+    "topic": "patterns",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const withLog = (fn) => (...args) => {\n  console.log('in', args.length);\n  const r = fn(...args);\n  console.log('out', r);\n  return r;\n};\nwithLog((a, b) => a * b)(3, 4);",
+    "check": "output",
+    "options": [
+      "in 1, out 12",
+      "in 2, out 12",
+      "out 12, in 2",
+      "in 2, out undefined"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: rest parameters collect each argument separately into the array.",
+      "Correct: the wrapper logs before and after delegating to the original function.",
+      "Wrong: statements in the wrapper run in order, and the first log precedes the call.",
+      "Wrong: an arrow with an expression body returns that expression."
+    ],
+    "explanation": "This is the decorator pattern via higher-order functions, the same idea as React higher-order components and middleware."
+  },
+  {
+    "id": "patterns-017",
+    "topic": "patterns",
+    "difficulty": 2,
+    "question": "In SOLID, what does the single responsibility principle ask for?",
+    "options": [
+      "A module should export exactly one function",
+      "A module should have one reason to change",
+      "A class should have only one instance",
+      "A function should have only one return statement"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the count of functions is not the criterion.",
+      "Correct: group what changes together and separate what changes for different reasons.",
+      "Wrong: that is the singleton pattern.",
+      "Wrong: this is a style preference unrelated to the principle."
+    ],
+    "explanation": "A component that fetches, transforms and renders has several reasons to change; split it into a hook, a helper and a view."
+  },
+  {
+    "id": "patterns-018",
+    "topic": "patterns",
+    "difficulty": 2,
+    "question": "Which change follows the open/closed principle?",
+    "options": [
+      "Registering a new payment handler in a map without editing the dispatcher",
+      "Adding another case to the dispatcher's big switch each time a new payment type arrives",
+      "Making every property of the class public so callers can change behaviour",
+      "Freezing the class so that it can never be extended"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: behaviour is extended without editing working code.",
+      "Wrong: this edits the existing code every time.",
+      "Wrong: that exposes internals and breaks encapsulation.",
+      "Wrong: the principle wants extension to remain possible."
+    ],
+    "explanation": "Open for extension, closed for modification. In JavaScript this is often a lookup object or strategy functions instead of switch chains."
+  },
+  {
+    "id": "patterns-019",
+    "topic": "patterns",
+    "difficulty": 3,
+    "question": "Which example violates the Liskov substitution principle?",
+    "options": [
+      "A Dog subclass that overrides speak to return a different string",
+      "A subclass that adds an extra method",
+      "A subclass that calls super in its constructor",
+      "A ReadOnlyList that extends List but throws when the inherited add method is called"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: overriding behaviour while keeping the contract is fine.",
+      "Wrong: adding capability does not break callers of the base type.",
+      "Wrong: that is required by the language for derived constructors.",
+      "Correct: code written for List breaks when given the subtype."
+    ],
+    "explanation": "Subtypes must be usable wherever the base type is expected. When they cannot be, prefer composition over inheritance."
+  },
+  {
+    "id": "patterns-020",
+    "topic": "patterns",
+    "difficulty": 3,
+    "question": "How is dependency inversion typically applied in JavaScript?",
+    "options": [
+      "Import every dependency at the top of the file",
+      "Create the client inside the constructor with new",
+      "Pass in collaborators, such as an HTTP client, as arguments",
+      "Attach the client to the global object so any module can reach and replace it"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: a direct import ties the module to one concrete implementation.",
+      "Wrong: the class still decides which concrete type it uses.",
+      "Correct: the high-level code depends on a shape, and the caller chooses the implementation.",
+      "Wrong: that hides the dependency instead of making it explicit."
+    ],
+    "explanation": "Dependency injection makes tests trivial because a fake can be passed in. The interface is structural in JavaScript, or a TypeScript type."
+  },
+  {
+    "id": "patterns-021",
+    "topic": "patterns",
+    "difficulty": 3,
+    "question": "What does the interface segregation principle mean in a JavaScript or React codebase?",
+    "options": [
+      "Every interface must live in its own file",
+      "Classes must implement at least two interfaces",
+      "Consumers should not be forced to depend on members they do not use",
+      "Public and private members must always be declared in two separate classes or files"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: file layout is not the point.",
+      "Wrong: there is no minimum number.",
+      "Correct: pass or expose only what is needed.",
+      "Wrong: visibility is handled inside a class and is a different concern."
+    ],
+    "explanation": "Passing a whole user object to an Avatar that needs only a URL is the everyday violation. Narrow parameters and small hooks fix it."
+  },
+  {
+    "id": "patterns-022",
+    "topic": "patterns",
+    "difficulty": 2,
+    "question": "Why is composition often preferred over inheritance?",
+    "options": [
+      "Composition always uses far less memory than sharing methods on a prototype chain",
+      "Behaviours can be combined flexibly without building a rigid class hierarchy",
+      "JavaScript does not support inheritance",
+      "Composed objects are automatically immutable"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: copying functions onto objects can use more memory than sharing a prototype.",
+      "Correct: you assemble what you need from small pieces.",
+      "Wrong: it supports prototypal inheritance and class extends.",
+      "Wrong: combining behaviour says nothing about mutability."
+    ],
+    "explanation": "Deep hierarchies make base class changes risky. Favour has-a or can-do over is-a; React itself recommends composition."
+  },
+  {
+    "id": "patterns-023",
+    "topic": "patterns",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const canFly = (s) => ({ fly: () => s.name + ' flies' });\nconst canSwim = (s) => ({ swim: () => s.name + ' swims' });\nconst duck = (name) => {\n  const s = { name };\n  return Object.assign({}, canFly(s), canSwim(s));\n};\nconst d = duck('Don');\nconsole.log(Object.keys(d).join('|'), d.name);",
+    "check": "output",
+    "options": [
+      "fly|swim undefined",
+      "name|fly|swim Don",
+      "fly|swim Don",
+      "swim undefined"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: only the behaviour methods are assigned, and name stays in the shared state object.",
+      "Wrong: the state object is never merged into the result.",
+      "Wrong: the methods can see the name through closure, but that does not make it a property.",
+      "Wrong: the two sources have different keys, so neither overwrites the other."
+    ],
+    "explanation": "Factory functions with mixed-in behaviours are composition in action, and closure state stays private."
+  },
+  {
+    "id": "patterns-024",
+    "topic": "patterns",
+    "difficulty": 2,
+    "question": "What is the strategy pattern?",
+    "options": [
+      "A single object that controls access to another object",
+      "A step-by-step object builder with chained methods",
+      "A queue of commands that supports undo",
+      "Interchangeable algorithms behind a common signature, chosen at runtime"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: that describes a proxy.",
+      "Wrong: that is the builder pattern.",
+      "Wrong: that is the command pattern.",
+      "Correct: for example a map of validator or pricing functions."
+    ],
+    "explanation": "In JavaScript strategies are often just functions stored in an object, which replaces long if or switch chains."
+  },
+  {
+    "id": "patterns-025",
+    "topic": "patterns",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const target = { price: 5 };\nconst p = new Proxy(target, {\n  set(t, k, v) {\n    if (v < 0) return false;\n    t[k] = v;\n    return true;\n  },\n});\np.price = -1;\np.price = 8;\nconsole.log(target.price, p.price);",
+    "check": "output",
+    "options": [
+      "-1 8",
+      "5 8",
+      "TypeError",
+      "8 8"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: both names refer to the same underlying data, and the trap never stores the negative value.",
+      "Wrong: the proxy writes straight into the target, so the two reads cannot differ.",
+      "Wrong: a set trap returning false throws only in strict mode code, and this script is sloppy.",
+      "Correct: the invalid write is rejected by the trap, and the valid one reaches the target."
+    ],
+    "explanation": "Proxy implements the proxy pattern for validation, logging and reactivity (Vue 3 uses it). Reflect.set is the clean way to forward writes."
+  },
+  {
+    "id": "patterns-026",
+    "topic": "patterns",
+    "difficulty": 3,
+    "question": "Which pattern do Express or Redux middleware chains most resemble?",
+    "options": [
+      "Singleton",
+      "Factory",
+      "Chain of responsibility",
+      "Memento"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: middleware has nothing to do with restricting instances.",
+      "Wrong: the chain processes a request and does not exist to construct objects.",
+      "Correct: each handler can act on the request and then pass it on or stop.",
+      "Wrong: that pattern captures and restores state snapshots."
+    ],
+    "explanation": "Redux middleware is also composed as curried functions, store => next => action. Being able to write a small compose-based pipeline is a good follow-up."
+  },
+  {
+    "id": "patterns-027",
+    "topic": "patterns",
+    "difficulty": 2,
+    "question": "What is the main benefit of referential transparency?",
+    "options": [
+      "Objects can be passed by value and no longer by reference",
+      "A call can be swapped for its result without changing behaviour",
+      "Every function call can automatically be scheduled to run in parallel by the engine",
+      "Variables can be reassigned safely from anywhere"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: it concerns expressions and values, not argument passing.",
+      "Correct: it follows from purity.",
+      "Wrong: it may make parallelism safer but runs nothing in parallel by itself.",
+      "Wrong: shared reassignment is exactly what breaks it."
+    ],
+    "explanation": "If f(2) can always be swapped for its value, it can be cached and reordered. Side effects belong at the edges of the program."
+  },
+  {
+    "id": "patterns-028",
+    "topic": "patterns",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const curry = (fn) => function next(...a) {\n  return a.length >= fn.length\n    ? fn(...a)\n    : (...b) => next(...a, ...b);\n};\nconst sum = curry((x, y, z = 0) => x + y + z);\nconsole.log(sum(1)(2), typeof sum(1));",
+    "check": "output",
+    "options": [
+      "3 function",
+      "TypeError function",
+      "NaN function",
+      "3 number"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: fn.length counts only parameters before the first default, so two arguments are enough.",
+      "Wrong: the two calls satisfy the arity the function reports, so the second call does not hit a number.",
+      "Wrong: z has a default of 0, so the addition stays numeric.",
+      "Wrong: one argument is not enough to invoke the underlying function."
+    ],
+    "explanation": "Function length stops at the first default or rest parameter. A generic curry based on it needs an explicit arity option for such functions."
+  },
+  {
+    "id": "patterns-029",
+    "topic": "patterns",
+    "difficulty": 2,
+    "question": "How does a decorator differ from a proxy in intent?",
+    "options": [
+      "A decorator controls access; a proxy adds brand new methods",
+      "A decorator adds behaviour; a proxy controls access",
+      "A decorator copies the object; a proxy freezes the original",
+      "A decorator works only on classes; a proxy only on functions"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: This swaps the usual intent of the two.",
+      "Correct: Both wrap something, so the purpose is what separates them.",
+      "Wrong: Neither pattern is about copying or freezing.",
+      "Wrong: Both can be applied to functions and objects."
+    ],
+    "explanation": "Logging or retry wrappers are decorators; lazy loading, caching or validation gates are typical proxies. The code can look alike."
+  },
+  {
+    "id": "patterns-030",
+    "topic": "patterns",
+    "difficulty": 2,
+    "question": "What problem does the adapter pattern solve?",
+    "options": [
+      "Restricting a class so that only one instance is ever created",
+      "Recording past states of an object so changes can be undone",
+      "Making an incompatible interface fit what callers expect",
+      "Telling many listeners that something in the system changed"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: That is the singleton.",
+      "Wrong: That is the memento.",
+      "Correct: It translates calls and data between two shapes, such as a third-party SDK and your own interface.",
+      "Wrong: That is the observer."
+    ],
+    "explanation": "Wrapping vendor libraries in your own interface keeps the rest of the code unchanged when the vendor changes."
+  }
+]

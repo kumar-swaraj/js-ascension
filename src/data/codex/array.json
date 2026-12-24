@@ -1,0 +1,648 @@
+{
+  "id": "array",
+  "name": "Array",
+  "methods": [
+    {
+      "name": "length",
+      "signature": "arr.length",
+      "summary": "Number of slots in the array (highest index + 1); writable.",
+      "returns": "number",
+      "mutates": true,
+      "example": "const a = [1, 2, 3, 4];\na.length = 2;\nconsole.log(a);\na.length = 4;\nconsole.log(a, a.length);",
+      "output": [
+        "[ 1, 2 ]",
+        "[ 1, 2, <2 empty items> ] 4"
+      ],
+      "gotcha": "Writing a smaller length permanently deletes elements; a larger one creates holes, not undefined values.",
+      "category": "Properties"
+    },
+    {
+      "name": "push",
+      "signature": "arr.push(...items)",
+      "summary": "Appends items to the end.",
+      "returns": "the new length",
+      "mutates": true,
+      "example": "const a = [1, 2];\nconsole.log(a.push(3, 4));\nconsole.log(a);",
+      "output": [
+        "4",
+        "[ 1, 2, 3, 4 ]"
+      ],
+      "gotcha": "It returns the new length, not the array, so a.push(1).push(2) throws a TypeError.",
+      "category": "Add / remove"
+    },
+    {
+      "name": "pop",
+      "signature": "arr.pop()",
+      "summary": "Removes the last element.",
+      "returns": "the removed element, or undefined",
+      "mutates": true,
+      "example": "const a = [1, 2, 3];\nconsole.log(a.pop());\nconsole.log(a);\nconsole.log([].pop());",
+      "output": [
+        "3",
+        "[ 1, 2 ]",
+        "undefined"
+      ],
+      "gotcha": "On an empty array it returns undefined, which is indistinguishable from popping a stored undefined.",
+      "category": "Add / remove"
+    },
+    {
+      "name": "shift",
+      "signature": "arr.shift()",
+      "summary": "Removes the first element.",
+      "returns": "the removed element, or undefined",
+      "mutates": true,
+      "example": "const a = [1, 2, 3];\nconsole.log(a.shift());\nconsole.log(a);",
+      "output": [
+        "1",
+        "[ 2, 3 ]"
+      ],
+      "gotcha": "It reindexes every remaining element, so it is O(n); using it as a queue on large data is slow.",
+      "category": "Add / remove"
+    },
+    {
+      "name": "unshift",
+      "signature": "arr.unshift(...items)",
+      "summary": "Inserts items at the start.",
+      "returns": "the new length",
+      "mutates": true,
+      "example": "const a = [3];\nconsole.log(a.unshift(1, 2));\nconsole.log(a);",
+      "output": [
+        "3",
+        "[ 1, 2, 3 ]"
+      ],
+      "gotcha": "unshift(1, 2) gives [1, 2, ...], but two separate calls unshift(1) then unshift(2) give [2, 1, ...].",
+      "category": "Add / remove"
+    },
+    {
+      "name": "splice",
+      "signature": "arr.splice(start, deleteCount?, ...items)",
+      "summary": "Removes, replaces or inserts elements in place.",
+      "returns": "array of removed elements",
+      "mutates": true,
+      "example": "const a = [1, 2, 3, 4];\nconsole.log(a.splice(1, 2, 'x'));\nconsole.log(a);\nconsole.log(a.splice(-1));\nconsole.log(a);",
+      "output": [
+        "[ 2, 3 ]",
+        "[ 1, 'x', 4 ]",
+        "[ 4 ]",
+        "[ 1, 'x' ]"
+      ],
+      "gotcha": "splice(i) with no deleteCount removes everything from i, while splice(i, undefined) removes nothing.",
+      "category": "Add / remove"
+    },
+    {
+      "name": "toSpliced",
+      "signature": "arr.toSpliced(start, deleteCount?, ...items)",
+      "summary": "Copying version of splice (ES2023).",
+      "returns": "a new array with the change applied",
+      "mutates": false,
+      "example": "const a = [1, 2, 3];\nconsole.log(a.toSpliced(1, 1, 'x'));\nconsole.log(a);",
+      "output": [
+        "[ 1, 'x', 3 ]",
+        "[ 1, 2, 3 ]"
+      ],
+      "gotcha": "Unlike splice it returns the resulting array, not the removed elements.",
+      "category": "Add / remove"
+    },
+    {
+      "name": "concat",
+      "signature": "arr.concat(...values)",
+      "summary": "Joins arrays and/or values into a new array.",
+      "returns": "a new array",
+      "mutates": false,
+      "example": "const a = [1];\nconsole.log(a.concat([2], 3, [[4]]));\nconsole.log(a);",
+      "output": [
+        "[ 1, 2, 3, [ 4 ] ]",
+        "[ 1 ]"
+      ],
+      "gotcha": "It flattens array arguments by only one level, and the copy is shallow.",
+      "category": "Add / remove"
+    },
+    {
+      "name": "slice",
+      "signature": "arr.slice(start?, end?)",
+      "summary": "Shallow copy of a portion; end is exclusive.",
+      "returns": "a new array",
+      "mutates": false,
+      "example": "const a = [1, 2, 3, 4];\nconsole.log(a.slice(1, 3));\nconsole.log(a.slice(-2));\nconsole.log(a.slice(3, 1));\nconsole.log(a);",
+      "output": [
+        "[ 2, 3 ]",
+        "[ 3, 4 ]",
+        "[]",
+        "[ 1, 2, 3, 4 ]"
+      ],
+      "gotcha": "Confused with splice: slice never mutates, and nested objects are still shared with the original.",
+      "category": "Transform"
+    },
+    {
+      "name": "at",
+      "signature": "arr.at(index)",
+      "summary": "Element at an index, negative counts from the end.",
+      "returns": "the element, or undefined",
+      "mutates": false,
+      "example": "const a = [10, 20, 30];\nconsole.log(a.at(-1));\nconsole.log(a[-1]);\nconsole.log(a.at(5));",
+      "output": [
+        "30",
+        "undefined",
+        "undefined"
+      ],
+      "gotcha": "arr[-1] looks up a property named \"-1\" and is undefined; only at() supports negative positions.",
+      "category": "Search"
+    },
+    {
+      "name": "indexOf",
+      "signature": "arr.indexOf(item, fromIndex?)",
+      "summary": "First index of an item using strict equality.",
+      "returns": "index or -1",
+      "mutates": false,
+      "example": "const a = [1, NaN, 2, 1];\nconsole.log(a.indexOf(1));\nconsole.log(a.indexOf(1, 1));\nconsole.log(a.indexOf(NaN));",
+      "output": [
+        "0",
+        "3",
+        "-1"
+      ],
+      "gotcha": "It can never find NaN because it uses ===.",
+      "category": "Search"
+    },
+    {
+      "name": "lastIndexOf",
+      "signature": "arr.lastIndexOf(item, fromIndex?)",
+      "summary": "Searches backwards for an item.",
+      "returns": "index or -1",
+      "mutates": false,
+      "example": "const a = [1, 2, 1, 2];\nconsole.log(a.lastIndexOf(1));\nconsole.log(a.lastIndexOf(1, 1));\nconsole.log(a.lastIndexOf(9));",
+      "output": [
+        "2",
+        "0",
+        "-1"
+      ],
+      "gotcha": "Passing undefined explicitly as fromIndex is treated as 0, not as the end.",
+      "category": "Search"
+    },
+    {
+      "name": "includes",
+      "signature": "arr.includes(item, fromIndex?)",
+      "summary": "Whether the array holds a value (SameValueZero).",
+      "returns": "boolean",
+      "mutates": false,
+      "example": "const a = [1, NaN, { id: 1 }];\nconsole.log(a.includes(NaN));\nconsole.log(a.includes({ id: 1 }));\nconsole.log(a.includes('1'));",
+      "output": [
+        "true",
+        "false",
+        "false"
+      ],
+      "gotcha": "Objects are compared by reference, so an equal-looking literal is not included.",
+      "category": "Search"
+    },
+    {
+      "name": "find",
+      "signature": "arr.find((el, i, arr) => bool)",
+      "summary": "First element that passes the test.",
+      "returns": "the element, or undefined",
+      "mutates": false,
+      "example": "const a = [5, 12, 8, 30];\nconsole.log(a.find(n => n > 10));\nconsole.log(a.find(n => n > 100));",
+      "output": [
+        "12",
+        "undefined"
+      ],
+      "gotcha": "A result of undefined may mean \"not found\" or a found undefined; use findIndex to tell them apart.",
+      "category": "Search"
+    },
+    {
+      "name": "findIndex",
+      "signature": "arr.findIndex((el, i, arr) => bool)",
+      "summary": "Index of the first passing element.",
+      "returns": "index or -1",
+      "mutates": false,
+      "example": "const a = [5, 12, 8];\nconsole.log(a.findIndex(n => n > 10));\nconsole.log(a.findIndex(n => n > 100));",
+      "output": [
+        "1",
+        "-1"
+      ],
+      "gotcha": "-1 is truthy and index 0 is falsy, so \"if (a.findIndex(...))\" is a bug.",
+      "category": "Search"
+    },
+    {
+      "name": "findLast",
+      "signature": "arr.findLast((el, i, arr) => bool)",
+      "summary": "Last element that passes the test (ES2023).",
+      "returns": "the element, or undefined",
+      "mutates": false,
+      "example": "const a = [1, 2, 3, 4, 5];\nconsole.log(a.findLast(n => n % 2 === 0));\nconsole.log(a);",
+      "output": [
+        "4",
+        "[ 1, 2, 3, 4, 5 ]"
+      ],
+      "gotcha": "Prefer it over reverse().find(), which mutates the array.",
+      "category": "Search"
+    },
+    {
+      "name": "findLastIndex",
+      "signature": "arr.findLastIndex((el, i, arr) => bool)",
+      "summary": "Index of the last passing element (ES2023).",
+      "returns": "index or -1",
+      "mutates": false,
+      "example": "const a = [1, 2, 3, 4, 5];\nconsole.log(a.findLastIndex(n => n % 2 === 0));\nconsole.log(a.findLastIndex(n => n > 9));",
+      "output": [
+        "3",
+        "-1"
+      ],
+      "gotcha": "The index is counted from the start of the array, even though the search runs from the end.",
+      "category": "Search"
+    },
+    {
+      "name": "some",
+      "signature": "arr.some((el, i, arr) => bool)",
+      "summary": "Whether at least one element passes.",
+      "returns": "boolean",
+      "mutates": false,
+      "example": "const r = [1, 2, 3].some(n => { console.log('check', n); return n === 2; });\nconsole.log(r);\nconsole.log([].some(() => true));",
+      "output": [
+        "check 1",
+        "check 2",
+        "true",
+        "false"
+      ],
+      "gotcha": "It stops at the first truthy result and is false for an empty array.",
+      "category": "Search"
+    },
+    {
+      "name": "every",
+      "signature": "arr.every((el, i, arr) => bool)",
+      "summary": "Whether all elements pass.",
+      "returns": "boolean",
+      "mutates": false,
+      "example": "console.log([2, 4, 5].every(n => n % 2 === 0));\nconsole.log([].every(() => false));",
+      "output": [
+        "false",
+        "true"
+      ],
+      "gotcha": "An empty array returns true (vacuous truth), which can pass validation by accident.",
+      "category": "Search"
+    },
+    {
+      "name": "filter",
+      "signature": "arr.filter((el, i, arr) => bool)",
+      "summary": "Keeps the elements that pass.",
+      "returns": "a new array",
+      "mutates": false,
+      "example": "const a = [0, 1, '', 'a', null, 2];\nconsole.log(a.filter(Boolean));\nconsole.log(a.length);",
+      "output": [
+        "[ 1, 'a', 2 ]",
+        "6"
+      ],
+      "gotcha": "filter(Boolean) also drops valid 0 and empty strings.",
+      "category": "Transform"
+    },
+    {
+      "name": "map",
+      "signature": "arr.map((el, i, arr) => value)",
+      "summary": "Transforms each element.",
+      "returns": "a new array of the same length",
+      "mutates": false,
+      "example": "console.log([1, 2, 3].map(n => n * 2));\nconsole.log(['1', '2', '3'].map(parseInt));\nconsole.log(['1', '2', '3'].map(Number));",
+      "output": [
+        "[ 2, 4, 6 ]",
+        "[ 1, NaN, NaN ]",
+        "[ 1, 2, 3 ]"
+      ],
+      "gotcha": "The callback gets (element, index, array), so map(parseInt) passes the index as the radix.",
+      "category": "Transform"
+    },
+    {
+      "name": "flat",
+      "signature": "arr.flat(depth = 1)",
+      "summary": "Flattens nested arrays up to a depth.",
+      "returns": "a new array",
+      "mutates": false,
+      "example": "const a = [1, [2, [3, [4]]]];\nconsole.log(a.flat());\nconsole.log(a.flat(Infinity));\nconsole.log([1, , 3].flat());",
+      "output": [
+        "[ 1, 2, [ 3, [ 4 ] ] ]",
+        "[ 1, 2, 3, 4 ]",
+        "[ 1, 3 ]"
+      ],
+      "gotcha": "The default depth is 1, and it silently removes holes.",
+      "category": "Transform"
+    },
+    {
+      "name": "flatMap",
+      "signature": "arr.flatMap((el, i, arr) => value)",
+      "summary": "map followed by a one-level flat.",
+      "returns": "a new array",
+      "mutates": false,
+      "example": "console.log([1, 2].flatMap(n => [n, n * 10]));\nconsole.log([1, 2].flatMap(n => [[n]]));\nconsole.log([1, 2, 3].flatMap(n => (n % 2 ? [n] : [])));",
+      "output": [
+        "[ 1, 10, 2, 20 ]",
+        "[ [ 1 ], [ 2 ] ]",
+        "[ 1, 3 ]"
+      ],
+      "gotcha": "It only flattens one level; returning [] is the idiom for filter plus map in one pass.",
+      "category": "Transform"
+    },
+    {
+      "name": "reduce",
+      "signature": "arr.reduce((acc, el, i, arr) => acc, init?)",
+      "summary": "Folds the array into one value, left to right.",
+      "returns": "the final accumulator",
+      "mutates": false,
+      "example": "console.log([1, 2, 3].reduce((s, n) => s + n, 10));\nconsole.log([1, 2, 3].reduce((s, n) => s + n));\n[].reduce((s, n) => s + n);",
+      "output": [
+        "16",
+        "6",
+        "TypeError"
+      ],
+      "gotcha": "Without an initial value an empty array throws TypeError, and the first element becomes the accumulator.",
+      "category": "Transform"
+    },
+    {
+      "name": "reduceRight",
+      "signature": "arr.reduceRight((acc, el, i, arr) => acc, init?)",
+      "summary": "Like reduce, right to left.",
+      "returns": "the final accumulator",
+      "mutates": false,
+      "example": "console.log(['a', 'b', 'c'].reduceRight((s, c) => s + c, ''));\nconst compose = (...f) => x => f.reduceRight((v, fn) => fn(v), x);\nconsole.log(compose(n => n * 2, n => n + 1)(3));",
+      "output": [
+        "cba",
+        "8"
+      ],
+      "gotcha": "This is how compose works (rightmost first), while pipe uses reduce.",
+      "category": "Transform"
+    },
+    {
+      "name": "forEach",
+      "signature": "arr.forEach((el, i, arr) => {})",
+      "summary": "Calls a function for each element.",
+      "returns": "undefined",
+      "mutates": false,
+      "example": "const r = [1, , 3].forEach((n, i) => console.log(i, n));\nconsole.log(r);",
+      "output": [
+        "0 1",
+        "2 3",
+        "undefined"
+      ],
+      "gotcha": "You cannot break out of it, it skips holes, and it does not await async callbacks.",
+      "category": "Iterate"
+    },
+    {
+      "name": "entries",
+      "signature": "arr.entries()",
+      "summary": "Iterator of [index, value] pairs.",
+      "returns": "an Array Iterator",
+      "mutates": false,
+      "example": "for (const [i, v] of ['a', 'b'].entries()) console.log(i, v);\nconst it = ['x'].entries();\nconsole.log([...it]);\nconsole.log([...it]);",
+      "output": [
+        "0 a",
+        "1 b",
+        "[ [ 0, 'x' ] ]",
+        "[]"
+      ],
+      "gotcha": "The iterator is single use: once consumed it yields nothing.",
+      "category": "Iterate"
+    },
+    {
+      "name": "keys",
+      "signature": "arr.keys()",
+      "summary": "Iterator of indexes.",
+      "returns": "an Array Iterator",
+      "mutates": false,
+      "example": "const a = [1, , 3];\nconsole.log([...a.keys()]);\nconsole.log(Object.keys(a));",
+      "output": [
+        "[ 0, 1, 2 ]",
+        "[ '0', '2' ]"
+      ],
+      "gotcha": "arr.keys() includes holes, Object.keys(arr) skips them.",
+      "category": "Iterate"
+    },
+    {
+      "name": "values",
+      "signature": "arr.values()",
+      "summary": "Iterator of values.",
+      "returns": "an Array Iterator",
+      "mutates": false,
+      "example": "const it = [1, 2].values();\nconsole.log(it.next());\nconsole.log(it.next());\nconsole.log(it.next());",
+      "output": [
+        "{ value: 1, done: false }",
+        "{ value: 2, done: false }",
+        "{ value: undefined, done: true }"
+      ],
+      "gotcha": "It is a live view over the array, not a snapshot.",
+      "category": "Iterate"
+    },
+    {
+      "name": "[Symbol.iterator]",
+      "signature": "arr[Symbol.iterator]()",
+      "summary": "Default iterator used by for...of and spread.",
+      "returns": "an Array Iterator",
+      "mutates": false,
+      "example": "console.log(Array.prototype[Symbol.iterator] === Array.prototype.values);\nconst [a, b] = [1, 2, 3];\nconsole.log(a, b);",
+      "output": [
+        "true",
+        "1 2"
+      ],
+      "gotcha": "It is the same function as values(); destructuring and spread both go through it.",
+      "category": "Iterate"
+    },
+    {
+      "name": "join",
+      "signature": "arr.join(separator = \",\")",
+      "summary": "Concatenates elements into a string.",
+      "returns": "string",
+      "mutates": false,
+      "example": "console.log([1, 2, 3].join('-'));\nconsole.log([null, undefined, 1].join());\nconsole.log([[1, 2], {}].join(';'));",
+      "output": [
+        "1-2-3",
+        ",,1",
+        "1,2;[object Object]"
+      ],
+      "gotcha": "null, undefined and holes become empty strings.",
+      "category": "Transform"
+    },
+    {
+      "name": "toString",
+      "signature": "arr.toString()",
+      "summary": "Comma-joined string of the elements.",
+      "returns": "string",
+      "mutates": false,
+      "example": "console.log([1, [2, [3]]].toString());\nconsole.log([] + 'x');\nconsole.log([1] == 1);",
+      "output": [
+        "1,2,3",
+        "x",
+        "true"
+      ],
+      "gotcha": "Implicit coercion calls it, which explains [] + [] === \"\" and [1] == 1.",
+      "category": "Transform"
+    },
+    {
+      "name": "toLocaleString",
+      "signature": "arr.toLocaleString(locales?, options?)",
+      "summary": "Joins each element's locale formatted string.",
+      "returns": "string",
+      "mutates": false,
+      "example": "console.log([1234.5, 1000].toLocaleString('en-US'));\nconsole.log([0.5].toLocaleString('en-US', { style: 'percent' }));",
+      "output": [
+        "1,234.5,1,000",
+        "50%"
+      ],
+      "gotcha": "The separator can collide with the digit grouping commas, making the result ambiguous.",
+      "category": "Transform"
+    },
+    {
+      "name": "reverse",
+      "signature": "arr.reverse()",
+      "summary": "Reverses in place.",
+      "returns": "the same array",
+      "mutates": true,
+      "example": "const a = [1, 2, 3];\nconst b = a.reverse();\nconsole.log(a);\nconsole.log(a === b);",
+      "output": [
+        "[ 3, 2, 1 ]",
+        "true"
+      ],
+      "gotcha": "It returns the original array, so \"const copy = arr.reverse()\" is not a copy.",
+      "category": "Reorder / fill"
+    },
+    {
+      "name": "toReversed",
+      "signature": "arr.toReversed()",
+      "summary": "Reversed copy (ES2023).",
+      "returns": "a new array",
+      "mutates": false,
+      "example": "const a = [1, 2, 3];\nconsole.log(a.toReversed());\nconsole.log(a);",
+      "output": [
+        "[ 3, 2, 1 ]",
+        "[ 1, 2, 3 ]"
+      ],
+      "gotcha": "Use it in React state updates, where reverse() would mutate state.",
+      "category": "Reorder / fill"
+    },
+    {
+      "name": "sort",
+      "signature": "arr.sort(compareFn?)",
+      "summary": "Sorts in place; stable since ES2019.",
+      "returns": "the same array",
+      "mutates": true,
+      "example": "const a = [10, 1, 5];\nconsole.log(a.sort());\nconsole.log(a.sort((x, y) => x - y));\nconsole.log(a);",
+      "output": [
+        "[ 1, 10, 5 ]",
+        "[ 1, 5, 10 ]",
+        "[ 1, 5, 10 ]"
+      ],
+      "gotcha": "The default sort compares UTF-16 strings, so 10 comes before 5; return a number from the comparator, not a boolean.",
+      "category": "Reorder / fill"
+    },
+    {
+      "name": "toSorted",
+      "signature": "arr.toSorted(compareFn?)",
+      "summary": "Sorted copy (ES2023).",
+      "returns": "a new array",
+      "mutates": false,
+      "example": "const a = [3, 1, 2];\nconsole.log(a.toSorted((x, y) => y - x));\nconsole.log(a);",
+      "output": [
+        "[ 3, 2, 1 ]",
+        "[ 3, 1, 2 ]"
+      ],
+      "gotcha": "The copy is shallow: the objects inside are still shared.",
+      "category": "Reorder / fill"
+    },
+    {
+      "name": "with",
+      "signature": "arr.with(index, value)",
+      "summary": "Copy with one element replaced (ES2023).",
+      "returns": "a new array",
+      "mutates": false,
+      "example": "const a = [1, 2, 3];\nconsole.log(a.with(-1, 9));\nconsole.log(a);\na.with(5, 0);",
+      "output": [
+        "[ 1, 2, 9 ]",
+        "[ 1, 2, 3 ]",
+        "RangeError"
+      ],
+      "gotcha": "An out of range index throws RangeError instead of extending the array.",
+      "category": "Reorder / fill"
+    },
+    {
+      "name": "fill",
+      "signature": "arr.fill(value, start?, end?)",
+      "summary": "Overwrites a range with one value.",
+      "returns": "the same array",
+      "mutates": true,
+      "example": "console.log(new Array(3).fill(0));\nconst g = new Array(2).fill([]);\ng[0].push(1);\nconsole.log(g);",
+      "output": [
+        "[ 0, 0, 0 ]",
+        "[ [ 1 ], [ 1 ] ]"
+      ],
+      "gotcha": "Filling with an object puts the same reference in every slot; use Array.from with a factory.",
+      "category": "Reorder / fill"
+    },
+    {
+      "name": "copyWithin",
+      "signature": "arr.copyWithin(target, start, end?)",
+      "summary": "Copies part of the array over another part.",
+      "returns": "the same array",
+      "mutates": true,
+      "example": "const a = [1, 2, 3, 4, 5];\nconsole.log(a.copyWithin(0, 3));\nconsole.log(a);",
+      "output": [
+        "[ 4, 5, 3, 4, 5 ]",
+        "[ 4, 5, 3, 4, 5 ]"
+      ],
+      "gotcha": "The length never changes; data is overwritten, not inserted.",
+      "category": "Reorder / fill"
+    },
+    {
+      "name": "Array.isArray",
+      "signature": "Array.isArray(value)",
+      "summary": "Reliable array check.",
+      "returns": "boolean",
+      "mutates": false,
+      "example": "console.log(Array.isArray([]));\nconsole.log(Array.isArray({ length: 0 }));\nconsole.log(typeof []);",
+      "output": [
+        "true",
+        "false",
+        "object"
+      ],
+      "gotcha": "typeof [] is \"object\"; instanceof Array fails across realms (iframes, vm).",
+      "category": "Static"
+    },
+    {
+      "name": "Array.from",
+      "signature": "Array.from(arrayLikeOrIterable, mapFn?, thisArg?)",
+      "summary": "Builds an array from an iterable or array-like.",
+      "returns": "a new array",
+      "mutates": false,
+      "example": "console.log(Array.from('hi'));\nconsole.log(Array.from({ length: 3 }, (_, i) => i * 2));\nconsole.log(Array.from(new Set([1, 1, 2])));",
+      "output": [
+        "[ 'h', 'i' ]",
+        "[ 0, 2, 4 ]",
+        "[ 1, 2 ]"
+      ],
+      "gotcha": "The copy is shallow, and plain objects without length or an iterator give [].",
+      "category": "Static"
+    },
+    {
+      "name": "Array.of",
+      "signature": "Array.of(...items)",
+      "summary": "Array from its arguments.",
+      "returns": "a new array",
+      "mutates": false,
+      "example": "console.log(Array.of(3));\nconsole.log(Array(3));\nconsole.log(Array(3, 4));",
+      "output": [
+        "[ 3 ]",
+        "[ <3 empty items> ]",
+        "[ 3, 4 ]"
+      ],
+      "gotcha": "Array(3) makes three holes while Array.of(3) makes [3].",
+      "category": "Static"
+    },
+    {
+      "name": "Array.fromAsync",
+      "signature": "Array.fromAsync(source, mapFn?)",
+      "summary": "Builds an array from async iterables or promises (ES2026).",
+      "returns": "a promise of an array",
+      "mutates": false,
+      "example": "async function* gen() { yield 1; yield 2; }\nArray.fromAsync(gen(), n => n * 10).then(r => console.log(r));\nconsole.log('first');",
+      "output": [
+        "first",
+        "[ 10, 20 ]"
+      ],
+      "gotcha": "It awaits items one at a time, unlike Promise.all which waits on them concurrently.",
+      "category": "Static"
+    }
+  ]
+}

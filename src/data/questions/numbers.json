@@ -1,0 +1,458 @@
+[
+  {
+    "id": "numbers-001",
+    "topic": "numbers",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log(0.1 + 0.2 === 0.3, 0.1 + 0.2);",
+    "check": "output",
+    "options": [
+      "false 0.30000000000000004",
+      "true 0.3",
+      "false 0.3",
+      "true 0.30000000000000004"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: binary floating point cannot represent these decimals exactly.",
+      "Wrong: The stored values are approximations and their error shows up in the sum.",
+      "Wrong: Logging does not round away this difference.",
+      "Wrong: A sum that prints differently from 0.3 cannot be strictly equal to it."
+    ],
+    "explanation": "Numbers are IEEE 754 doubles. Compare with a tolerance such as Math.abs(a - b) < Number.EPSILON (scaled for large values) or work in integer cents."
+  },
+  {
+    "id": "numbers-002",
+    "topic": "numbers",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log(isNaN(\"abc\"), Number.isNaN(\"abc\"), Number.isNaN(NaN));",
+    "check": "output",
+    "options": [
+      "true true true",
+      "false false true",
+      "true false false",
+      "true false true"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: Number.isNaN performs no conversion, so a string is not the NaN value.",
+      "Wrong: The global isNaN turns the text into a number before testing.",
+      "Wrong: The method does recognise the actual NaN value.",
+      "Correct: the global function converts its argument first, the Number method does not."
+    ],
+    "explanation": "Prefer Number.isNaN: it is true only for the NaN value. The global isNaN means \"would this become NaN\"."
+  },
+  {
+    "id": "numbers-003",
+    "topic": "numbers",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log(parseInt(\"101\", 2), parseInt(\"ff\", 16), (255).toString(2));",
+    "check": "output",
+    "options": [
+      "101 255 11111111",
+      "5 NaN 11111111",
+      "5 255 11111111",
+      "5 255 255"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: The second argument changes how the digits are read.",
+      "Wrong: Letters are valid digits in base 16.",
+      "Correct: parseInt reads in the given radix and toString(radix) converts the other way.",
+      "Wrong: toString with a radix writes the number in that base."
+    ],
+    "explanation": "Use parseInt(str, radix) to parse and num.toString(radix) to format in another base."
+  },
+  {
+    "id": "numbers-004",
+    "topic": "numbers",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log(Math.round(2.5), Math.round(-2.5), Math.floor(-1.2), Math.ceil(-1.2), Math.trunc(-1.8));",
+    "check": "output",
+    "options": [
+      "3 -3 -2 -1 -1",
+      "3 -2 -2 -1 -1",
+      "3 -2 -1 -2 -1",
+      "3 -2 -2 -1 -2"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: Halves are not rounded away from zero for negative numbers.",
+      "Correct: round sends halves toward positive infinity, floor goes down, ceil up and trunc toward zero.",
+      "Wrong: Down and up refer to the number line, so they flip the intuition for negatives.",
+      "Wrong: trunc only removes the fraction."
+    ],
+    "explanation": "Know the four: floor, ceil, round, trunc, especially with negative input."
+  },
+  {
+    "id": "numbers-005",
+    "topic": "numbers",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const n = 3.14159;\nconsole.log(n.toFixed(2), typeof n.toFixed(2), n.toPrecision(3));",
+    "check": "output",
+    "options": [
+      "3.14 number 3.14",
+      "3.14 string 3.14",
+      "3.14 string 3.142",
+      "3.14 number 3.142"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: Formatting methods do not give back a numeric type.",
+      "Correct: both formatting methods return strings.",
+      "Wrong: toPrecision counts all significant digits, not decimals.",
+      "Wrong: Neither the return type nor the digit counting works that way."
+    ],
+    "explanation": "toFixed sets decimal places, toPrecision sets significant digits; both return strings."
+  },
+  {
+    "id": "numbers-006",
+    "topic": "numbers",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const d = new Date(2024, 0, 31);\nconsole.log(d.getMonth(), d.getDate(), d.getDay() >= 0 && d.getDay() <= 6);",
+    "check": "output",
+    "options": [
+      "0 31 true",
+      "1 31 true",
+      "0 3 true",
+      "0 31 false"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: months are zero based, getDate is day of month and getDay is weekday.",
+      "Wrong: January is not counted as one.",
+      "Wrong: getDate is not the weekday.",
+      "Wrong: getDay always returns a weekday index within that range."
+    ],
+    "explanation": "Month is 0 to 11, getDate 1 to 31, getDay 0 (Sunday) to 6."
+  },
+  {
+    "id": "numbers-007",
+    "topic": "numbers",
+    "difficulty": 1,
+    "question": "How do you get a random integer from 1 to 6 inclusive?",
+    "options": [
+      "Math.round(Math.random() * 6)",
+      "Math.floor(Math.random() * 6)",
+      "Math.ceil(Math.random() * 5) + 1",
+      "Math.floor(Math.random() * 6) + 1"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: This can give zero and makes the end values half as likely.",
+      "Wrong: Check the lowest and highest values this can produce.",
+      "Wrong: Check the range of this against both ends of a die.",
+      "Correct: random is in [0, 1), so the floor gives 0 to 5 and the shift gives 1 to 6 evenly."
+    ],
+    "explanation": "General form: Math.floor(Math.random() * (max - min + 1)) + min. For security use crypto.getRandomValues."
+  },
+  {
+    "id": "numbers-008",
+    "topic": "numbers",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(Number.MAX_SAFE_INTEGER + 1 === Number.MAX_SAFE_INTEGER + 2);",
+    "check": "output",
+    "options": [
+      "false",
+      "RangeError",
+      "true",
+      "Infinity"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: Doubles lose integer precision at this size.",
+      "Wrong: Exceeding the safe range does not throw.",
+      "Correct: beyond 2^53 - 1 not every integer can be represented, so the two sums collapse to one value.",
+      "Wrong: This is far smaller than the largest double, and the expression is a comparison."
+    ],
+    "explanation": "Integers are exact only up to Number.MAX_SAFE_INTEGER. Use BigInt or strings for large IDs from a server."
+  },
+  {
+    "id": "numbers-009",
+    "topic": "numbers",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(10n / 3n);\nconsole.log(typeof 1n, 1n == 1, 1n === 1);\nconsole.log(1n + 1);",
+    "check": "output",
+    "options": [
+      "3.3333333333333335, bigint true false, 2n",
+      "3n, bigint true true, TypeError",
+      "3n, bigint true false, TypeError",
+      "3n, bigint true false, 2"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: BigInt has no fractions and is not silently combined with Number.",
+      "Wrong: Strict equality needs identical types.",
+      "Correct: BigInt division truncates, loose equality compares across types, and arithmetic cannot mix types.",
+      "Wrong: Mixing the two numeric types in arithmetic is not converted automatically."
+    ],
+    "explanation": "BigInt is for arbitrary-size integers. Convert explicitly before mixing with Numbers."
+  },
+  {
+    "id": "numbers-010",
+    "topic": "numbers",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(parseInt(0.0000005), parseInt(\"08\"), parseInt(\"\"));",
+    "check": "output",
+    "options": [
+      "0 8 NaN",
+      "5 8 NaN",
+      "5 0 NaN",
+      "5 8 0"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: The number is turned into text before parsing, and that text is in exponent form.",
+      "Correct: parseInt stringifies first, and a tiny number becomes \"5e-7\".",
+      "Wrong: Modern engines do not treat a leading zero as octal.",
+      "Wrong: An empty string has no digits to parse."
+    ],
+    "explanation": "parseInt is a string parser. Use Math.trunc for numbers."
+  },
+  {
+    "id": "numbers-012",
+    "topic": "numbers",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(Math.max(), Math.min(), Math.max(1, \"5\", 3), Math.max(1, NaN));",
+    "check": "output",
+    "options": [
+      "Infinity -Infinity 5 NaN",
+      "-Infinity Infinity 3 NaN",
+      "-Infinity Infinity 5 1",
+      "-Infinity Infinity 5 NaN"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: Think of the starting value needed so any argument would replace it.",
+      "Wrong: Arguments are converted to numbers.",
+      "Wrong: NaN is not skipped.",
+      "Correct: with no arguments they return the identity values, strings convert, and NaN poisons the result."
+    ],
+    "explanation": "Math.max() is -Infinity and Math.min() is Infinity. For arrays use Math.max(...arr)."
+  },
+  {
+    "id": "numbers-013",
+    "topic": "numbers",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const d = new Date(2024, 0, 31);\nd.setMonth(1);\nconsole.log(d.getMonth(), d.getDate());",
+    "check": "output",
+    "options": [
+      "1 29",
+      "1 31",
+      "2 3",
+      "2 2"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: The date is not clamped to the end of the month.",
+      "Wrong: A Date cannot hold a day that does not exist.",
+      "Wrong: Count the days in February for this particular year.",
+      "Correct: February 31 overflows into March in a leap year."
+    ],
+    "explanation": "Date setters roll over. To add months safely, set the day to 1 first or clamp, or use a date library (Temporal is the coming standard)."
+  },
+  {
+    "id": "numbers-014",
+    "topic": "numbers",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const a = new Date(2024, 0, 1);\nconst b = new Date(2024, 0, 1);\nconsole.log(a === b, a.getTime() === b.getTime(), b - a);",
+    "check": "output",
+    "options": [
+      "true true 0",
+      "false false 0",
+      "false true 0",
+      "false true NaN"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: Dates are objects, so equality operators compare identity.",
+      "Wrong: The timestamps come from identical constructor arguments.",
+      "Correct: two objects differ by identity but hold the same timestamp, and subtraction converts to numbers.",
+      "Wrong: A Date converts to its timestamp in arithmetic."
+    ],
+    "explanation": "Compare dates with getTime() or by subtracting."
+  },
+  {
+    "id": "numbers-015",
+    "topic": "numbers",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(1 / 0, -1 / 0, 0 / 0, Number.MIN_VALUE > 0, -0 + \"\");",
+    "check": "output",
+    "options": [
+      "Infinity -Infinity NaN false 0",
+      "Infinity -Infinity NaN true 0",
+      "Infinity -Infinity 0 true 0",
+      "Infinity -Infinity NaN true -0"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: MIN_VALUE is not the most negative number.",
+      "Correct: MIN_VALUE is the smallest positive number and -0 stringifies without a sign.",
+      "Wrong: Zero divided by zero has no defined value.",
+      "Wrong: Converting negative zero to a string hides the sign."
+    ],
+    "explanation": "Number.MIN_VALUE is about 5e-324. The most negative finite number is -Number.MAX_VALUE."
+  },
+  {
+    "id": "numbers-016",
+    "topic": "numbers",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(Number.isInteger(5.0), Number.isInteger(\"5\"), Number.isFinite(\"5\"), isFinite(\"5\"));",
+    "check": "output",
+    "options": [
+      "true false false true",
+      "true true true true",
+      "false false false true",
+      "true false true true"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the Number methods do not coerce, the global isFinite does.",
+      "Wrong: The Number methods reject non-number input.",
+      "Wrong: 5.0 and 5 are the same number value.",
+      "Wrong: The method version of the finite check does not convert strings."
+    ],
+    "explanation": "Number.isInteger and Number.isFinite require real numbers; the global versions coerce first."
+  },
+  {
+    "id": "numbers-017",
+    "topic": "numbers",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(new Intl.NumberFormat(\"en-IN\").format(1234567));\nconsole.log(new Intl.NumberFormat(\"en-US\").format(1234567));",
+    "check": "output",
+    "options": [
+      "12,34,567, 1,234,567",
+      "1,234,567, 1,234,567",
+      "1234567, 1234567",
+      "1,23,4567, 1,234,567"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the Indian locale groups by thousands then by pairs.",
+      "Wrong: Grouping depends on the locale.",
+      "Wrong: The formatter adds grouping separators by default.",
+      "Wrong: The last group in this locale has three digits."
+    ],
+    "explanation": "Use Intl.NumberFormat or toLocaleString for currency and grouping rather than string hacks."
+  },
+  {
+    "id": "numbers-018",
+    "topic": "numbers",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "console.log((1.005).toFixed(2), (2.5).toFixed(0), Math.round(1.005 * 100) / 100);",
+    "check": "output",
+    "options": [
+      "1.01 3 1.01",
+      "1.00 2 1.01",
+      "1.01 3 1",
+      "1.00 3 1"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: The literal is not stored exactly, so it does not round as written.",
+      "Wrong: For an exactly representable half, toFixed takes the larger digit, and scaling 1.005 still falls short.",
+      "Wrong: The two rounding approaches both see the same slightly low value.",
+      "Correct: toFixed works on the exact stored binary value, and 1.005 is stored slightly under that."
+    ],
+    "explanation": "Decimal rounding surprises come from binary representation. For money, store integer minor units."
+  },
+  {
+    "id": "numbers-019",
+    "topic": "numbers",
+    "difficulty": 3,
+    "question": "What can differ between new Date(\"2024-03-10\") and new Date(\"2024-03-10T00:00\")?",
+    "options": [
+      "Nothing, because every ISO date string without a zone is read as local time",
+      "Nothing, both are always UTC midnight",
+      "The first is read as UTC, the second as local time",
+      "The first is an invalid date because it lacks a time"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: Code that assumes this shows the previous day west of Greenwich.",
+      "Wrong: A time without an offset is not treated as UTC.",
+      "Correct: the specification treats the two ISO shapes differently.",
+      "Wrong: A date-only ISO string is valid."
+    ],
+    "explanation": "Always include an explicit offset or Z. Non-ISO strings are parsed in an implementation-defined way."
+  },
+  {
+    "id": "numbers-020",
+    "topic": "numbers",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "console.log(0.1 * 3, 9.9 % 1 === 0.9, 100 * 1.1);",
+    "check": "output",
+    "options": [
+      "0.3 true 110",
+      "0.30000000000000004 false 110.00000000000001",
+      "0.30000000000000004 true 110",
+      "0.3 false 110.00000000000001"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: These values are approximations, and the error does not cancel out.",
+      "Correct: representation error appears in multiplication and remainder too.",
+      "Wrong: The same imprecision affects the remainder and the last product.",
+      "Wrong: Tripling an inexact value keeps the inexactness visible here."
+    ],
+    "explanation": "Any non-integer arithmetic can accumulate error. Round only at presentation time."
+  },
+  {
+    "id": "numbers-021",
+    "topic": "numbers",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "console.log(1..toString(), 1.5.toFixed(1), (-7).toString(), -Math.abs(-7) === -7);",
+    "check": "output",
+    "options": [
+      "SyntaxError",
+      "1 1.5 -7 true",
+      "1. 1.5 -7 true",
+      "1 1.5 7 true"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: The double dot is valid; a single dot directly after an integer would be the problem.",
+      "Correct: the first dot of 1..toString is the decimal point and the second accesses the method.",
+      "Wrong: A trailing decimal point is not kept when converting to text.",
+      "Wrong: The parentheses make the minus part of the value being converted."
+    ],
+    "explanation": "Calling methods on number literals needs 1..toString(), (1).toString() or 1 .toString()."
+  },
+  {
+    "id": "numbers-022",
+    "topic": "numbers",
+    "difficulty": 3,
+    "question": "A backend sends the ID 9007199254740993 as a JSON number. What happens with a plain JSON.parse?",
+    "options": [
+      "It is silently rounded to a nearby number",
+      "JSON.parse returns it as a BigInt",
+      "JSON.parse throws a RangeError",
+      "It is kept exactly, since JSON numbers carry unlimited precision"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the value exceeds the safe integer range and precision is lost without any error.",
+      "Wrong: The default parser never creates BigInt values.",
+      "Wrong: Large numbers are accepted silently.",
+      "Wrong: The text may be exact but the JavaScript number holding it is a double."
+    ],
+    "explanation": "Send large IDs as strings. This is a common production bug with 64-bit database IDs."
+  }
+]

@@ -1,0 +1,182 @@
+[
+  {
+    "id": "foundry",
+    "name": "The Type Foundry",
+    "tagline": "Where values are born and coerced",
+    "boss": "Coercion Colossus",
+    "topics": [
+      {
+        "id": "types",
+        "name": "Types & Coercion"
+      },
+      {
+        "id": "operators",
+        "name": "Operators & Equality"
+      },
+      {
+        "id": "scope",
+        "name": "Scope, Hoisting & TDZ"
+      },
+      {
+        "id": "numbers",
+        "name": "Numbers, Math & Dates"
+      }
+    ]
+  },
+  {
+    "id": "citadel",
+    "name": "Function Citadel",
+    "tagline": "Closures guard the gates",
+    "boss": "The Closure Warden",
+    "topics": [
+      {
+        "id": "functions",
+        "name": "Functions & Higher-Order"
+      },
+      {
+        "id": "closures",
+        "name": "Closures"
+      },
+      {
+        "id": "this",
+        "name": "this, call, apply, bind"
+      }
+    ]
+  },
+  {
+    "id": "peaks",
+    "name": "Prototype Peaks",
+    "tagline": "Climb the chain",
+    "boss": "Prototype Hydra",
+    "topics": [
+      {
+        "id": "objects",
+        "name": "Objects, Copying & Descriptors"
+      },
+      {
+        "id": "prototypes",
+        "name": "Prototypes & Inheritance"
+      },
+      {
+        "id": "classes",
+        "name": "Classes & OOP"
+      },
+      {
+        "id": "destructuring",
+        "name": "Destructuring, Spread & Rest"
+      }
+    ]
+  },
+  {
+    "id": "vortex",
+    "name": "The Async Vortex",
+    "tagline": "Time does not flow in order here",
+    "boss": "Lord of the Event Loop",
+    "topics": [
+      {
+        "id": "eventloop",
+        "name": "Event Loop"
+      },
+      {
+        "id": "promises",
+        "name": "Promises"
+      },
+      {
+        "id": "asyncawait",
+        "name": "async / await"
+      },
+      {
+        "id": "iterators",
+        "name": "Iterators & Generators"
+      }
+    ]
+  },
+  {
+    "id": "armory",
+    "name": "Collection Armory",
+    "tagline": "Every weapon a developer carries",
+    "boss": "The Mutator",
+    "topics": [
+      {
+        "id": "arrays",
+        "name": "Array Methods"
+      },
+      {
+        "id": "strings",
+        "name": "String Methods"
+      },
+      {
+        "id": "mapset",
+        "name": "Map, Set & Weak*"
+      },
+      {
+        "id": "objectmethods",
+        "name": "Object Methods & JSON"
+      }
+    ]
+  },
+  {
+    "id": "frontier",
+    "name": "The Modern Frontier",
+    "tagline": "ES2015 to today",
+    "boss": "The Spec Keeper",
+    "topics": [
+      {
+        "id": "modern",
+        "name": "ES2020+ Features"
+      },
+      {
+        "id": "modules",
+        "name": "Modules & Tooling"
+      },
+      {
+        "id": "errors",
+        "name": "Error Handling"
+      },
+      {
+        "id": "regex",
+        "name": "Regular Expressions"
+      }
+    ]
+  },
+  {
+    "id": "realm",
+    "name": "Browser Realm",
+    "tagline": "The DOM fights back",
+    "boss": "The Reflow Titan",
+    "topics": [
+      {
+        "id": "dom",
+        "name": "DOM & Events"
+      },
+      {
+        "id": "webapis",
+        "name": "Web APIs, Storage & Network"
+      },
+      {
+        "id": "security",
+        "name": "Web Security"
+      }
+    ]
+  },
+  {
+    "id": "sanctum",
+    "name": "Architect's Sanctum",
+    "tagline": "Senior-level trials",
+    "boss": "The Final Interviewer",
+    "topics": [
+      {
+        "id": "performance",
+        "name": "Performance & Memory"
+      },
+      {
+        "id": "patterns",
+        "name": "Design Patterns & FP"
+      },
+      {
+        "id": "traps",
+        "name": "Infamous Output Traps"
+      }
+    ]
+  }
+]

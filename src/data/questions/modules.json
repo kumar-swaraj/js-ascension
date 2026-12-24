@@ -1,0 +1,470 @@
+[
+  {
+    "id": "modules-001",
+    "topic": "modules",
+    "difficulty": 1,
+    "question": "Which is a fundamental difference between ES modules and CommonJS?",
+    "options": [
+      "CommonJS loads asynchronously, while ESM always loads synchronously",
+      "ESM imports are static; `require` is a runtime function call",
+      "ESM only works in browsers, and CommonJS only works inside Node",
+      "CommonJS can export only one value, while ESM can export several"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: this is the wrong way round in spirit; think about how `require` hands back its value.",
+      "Correct: static import and export syntax lets tools know the dependency graph without running the code.",
+      "Wrong: Node has supported ES modules natively for years.",
+      "Wrong: an exports object can carry any number of properties."
+    ],
+    "explanation": "ESM syntax is top-level and static, while require can sit inside conditions and take computed strings. That difference drives tree shaking, live bindings and loading behaviour."
+  },
+  {
+    "id": "modules-002",
+    "topic": "modules",
+    "difficulty": 1,
+    "question": "In ESM, what does this print?",
+    "code": "// main.js\nconsole.log('A');\nimport './dep.js';\nconsole.log('C');\n\n// dep.js\nconsole.log('B');",
+    "options": [
+      "B, A, C",
+      "A, B, C",
+      "A, C, B",
+      "SyntaxError because an import must be the first statement"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: import declarations are hoisted and dependencies are evaluated before the importing module's body.",
+      "Wrong: this reads the import as if it ran at its line like `require` would.",
+      "Wrong: static imports are not deferred or asynchronous relative to the importer's body.",
+      "Wrong: imports must be at the top level, but they need not come first textually."
+    ],
+    "explanation": "The module graph is linked first, then modules evaluate depth-first, dependencies before dependents. The position of a static import among statements does not matter."
+  },
+  {
+    "id": "modules-003",
+    "topic": "modules",
+    "difficulty": 2,
+    "question": "The same two files in CommonJS, using `require('./dep')` on the second line. What prints?",
+    "code": "console.log('A');\nrequire('./dep');   // dep.js logs 'B'\nconsole.log('C');",
+    "options": [
+      "B, A, C",
+      "A, C, B",
+      "A, C only, because B runs when an export is used",
+      "A, B, C"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: that would need the dependency to be hoisted, which function calls are not.",
+      "Wrong: require does not schedule the module for later; it returns only after running it.",
+      "Wrong: there is no lazy evaluation; the body runs on first require.",
+      "Correct: require is a normal synchronous call that runs the module when execution reaches it."
+    ],
+    "explanation": "CommonJS loads synchronously and in statement order. The result is cached, so a second require does not run the file again."
+  },
+  {
+    "id": "modules-004",
+    "topic": "modules",
+    "difficulty": 2,
+    "question": "What does `main.mjs` log?",
+    "code": "// counter.mjs\nexport let count = 0;\nexport const inc = () => { count++; };\n\n// main.mjs\nimport { count, inc } from './counter.mjs';\ninc();\nconsole.log(count);",
+    "options": [
+      "0",
+      "undefined",
+      "1",
+      "TypeError"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: the importer does not take a snapshot of the value at import time.",
+      "Wrong: the binding is initialised before the importing code runs.",
+      "Correct: an import is a live read-only view of the exporter's variable.",
+      "Wrong: the exporting module is free to reassign its own variable; only importers cannot."
+    ],
+    "explanation": "ESM exports are live bindings. This is a classic contrast with destructuring from a CommonJS exports object."
+  },
+  {
+    "id": "modules-005",
+    "topic": "modules",
+    "difficulty": 2,
+    "question": "This mimics a CommonJS module. What does it log?",
+    "code": "function load() {\n  let count = 0;\n  const module = { exports: {} };\n  module.exports = { count, inc: () => count++ };\n  return module.exports;\n}\nconst { count, inc } = load();\ninc();\nconsole.log(count);",
+    "check": "output",
+    "options": [
+      "1",
+      "0",
+      "undefined",
+      "TypeError"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: this expects a live link, but an object property holding a primitive is just a copy.",
+      "Correct: the number was copied into the object when it was built, so later changes to the local variable are not seen.",
+      "Wrong: the property does exist on the returned object.",
+      "Wrong: `count` here is a destructured const that nothing tries to reassign."
+    ],
+    "explanation": "CommonJS hands you the value of `module.exports`, so destructured primitives do not update. Export a getter or read through the object if you need the current value."
+  },
+  {
+    "id": "modules-006",
+    "topic": "modules",
+    "difficulty": 2,
+    "question": "What happens here?",
+    "code": "import { count } from './counter.mjs';\ncount = 10;",
+    "options": [
+      "A TypeError, since imported bindings are read-only",
+      "It updates `count` for every module that imports it",
+      "It creates a new local variable that shadows the import",
+      "It silently does nothing and keeps the old exported value"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: only the exporting module can assign to the binding.",
+      "Wrong: live bindings flow one way, from exporter to importers.",
+      "Wrong: assignment does not declare a new variable, and modules are strict.",
+      "Wrong: modules are always in strict mode, where illegal assignments are not ignored."
+    ],
+    "explanation": "Imports behave like const views of someone else's variable. Mutating a property of an imported object is still allowed."
+  },
+  {
+    "id": "modules-007",
+    "topic": "modules",
+    "difficulty": 1,
+    "question": "Given `export default function f() {}` and `export const x = 1;`, which import is correct?",
+    "options": [
+      "`import { f, x } from './m.js';`",
+      "`import f, x from './m.js';`",
+      "`import { default, x } from './m.js';`",
+      "`import f, { x } from './m.js';`"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: braces look up names, and the default export is not registered under the function's name.",
+      "Wrong: a named export cannot be pulled in without braces.",
+      "Wrong: `default` is a reserved word, so it cannot be used as a local name without renaming.",
+      "Correct: the default export comes first without braces, named exports go in braces."
+    ],
+    "explanation": "A default export is a named export called \"default\" with special import syntax. Many teams prefer named exports for better refactoring and auto-import."
+  },
+  {
+    "id": "modules-008",
+    "topic": "modules",
+    "difficulty": 1,
+    "question": "When is `import()` the right tool?",
+    "options": [
+      "Importing a module synchronously from inside a regular function",
+      "Re-running a module's top-level side effects on every single call",
+      "Loading a module on demand, for example per route or behind a flag",
+      "Only inside ES modules, as CommonJS files cannot call it at all"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: it never returns the module directly.",
+      "Wrong: a module is evaluated once and cached.",
+      "Correct: it returns a promise for the namespace object, and bundlers treat it as a code-splitting point.",
+      "Wrong: CommonJS code in Node can call it too."
+    ],
+    "explanation": "Static imports load up front; dynamic `import()` loads lazily and works with computed paths. In React it underpins `React.lazy`."
+  },
+  {
+    "id": "modules-009",
+    "topic": "modules",
+    "difficulty": 2,
+    "question": "What is tree shaking?",
+    "options": [
+      "Shortening variable names and stripping whitespace from the output",
+      "Dropping the exports that nothing uses from the final production bundle",
+      "Splitting the bundle into several chunks that are loaded on demand",
+      "Removing duplicate copies of packages from the node_modules folder"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: that is minification, a separate step that often runs afterwards.",
+      "Correct: it relies mainly on the static structure of ES modules to prove which bindings are never used.",
+      "Wrong: that is code splitting; it moves code rather than dropping it.",
+      "Wrong: that is deduplication, done by the package manager."
+    ],
+    "explanation": "Dead-export elimination works best with ESM and side-effect-free packages. CommonJS is hard to analyse because exports can be computed at runtime."
+  },
+  {
+    "id": "modules-010",
+    "topic": "modules",
+    "difficulty": 3,
+    "question": "What does `\"sideEffects\": false` in a package.json tell a bundler?",
+    "options": [
+      "Files whose exports are unused can be skipped entirely",
+      "The package contains no functions that mutate their arguments or globals",
+      "The bundler must not minify or otherwise rewrite any of its files",
+      "The package is pure ESM and ships no CommonJS build alongside it"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the author promises that merely evaluating a file has no effect that matters.",
+      "Wrong: it is about module evaluation, not what functions do when you call them.",
+      "Wrong: it has nothing to do with minification.",
+      "Wrong: the module format is declared through other fields."
+    ],
+    "explanation": "Without the hint a bundler must keep modules that might patch globals or inject styles. Libraries with CSS imports usually list those files in a `sideEffects` array."
+  },
+  {
+    "id": "modules-011",
+    "topic": "modules",
+    "difficulty": 3,
+    "question": "Why can `import { debounce } from 'lodash'` bloat a bundle while `lodash-es` usually does not?",
+    "options": [
+      "Named imports always pull in the whole package, whatever its format",
+      "`lodash-es` ships minified, while `lodash` cannot be minified at all",
+      "`debounce` in `lodash` loads its helpers through dynamic imports",
+      "`lodash` is CommonJS, which bundlers struggle to tree-shake"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: with static ESM a bundler can drop what is not referenced.",
+      "Wrong: both can be minified; size differs because of what gets included.",
+      "Wrong: there are no dynamic imports involved.",
+      "Correct: `lodash-es` ships ES modules, so a bundler can prove what is unused."
+    ],
+    "explanation": "Alternatives are path imports such as `lodash/debounce` or the ESM build. Check real cost with a bundle analyser."
+  },
+  {
+    "id": "modules-012",
+    "topic": "modules",
+    "difficulty": 3,
+    "question": "In Node, `a.js` requires `b.js`, which requires `a.js` back before `a.js` has finished. What does `b.js` receive?",
+    "options": [
+      "An error, because circular require calls are not permitted",
+      "The complete exports of `a.js`, since Node finishes it first",
+      "The partly filled exports object of `a.js` so far",
+      "A second, fresh copy of `a.js` executed again from the start"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: cycles are allowed and do not throw by themselves.",
+      "Wrong: Node cannot finish `a.js` while it is paused inside the require of `b.js`.",
+      "Correct: the unfinished module is already in the cache, so the cycle returns what has been exported so far.",
+      "Wrong: the module cache prevents a second execution."
+    ],
+    "explanation": "Reassigning `module.exports` late makes this worse, since b keeps the old object. In ESM, cycles use live bindings but reading too early hits the temporal dead zone."
+  },
+  {
+    "id": "modules-013",
+    "topic": "modules",
+    "difficulty": 2,
+    "question": "In CommonJS, what does `require` return after this module runs?",
+    "code": "exports.a = 1;\nmodule.exports = { b: 2 };\nexports.c = 3;",
+    "options": [
+      "`{ a: 1, b: 2, c: 3 }`",
+      "`{ b: 2 }`",
+      "`{ a: 1, c: 3 }`",
+      "`{ b: 2, c: 3 }`"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: assigning a new object to `module.exports` does not merge anything.",
+      "Correct: require returns `module.exports`, and the old `exports` alias no longer points to it.",
+      "Wrong: the alias is not what require hands back.",
+      "Wrong: after the reassignment, the alias still refers to the original object."
+    ],
+    "explanation": "`exports` starts as a reference to `module.exports`. Reassigning either one breaks the link, a very common Node interview trap."
+  },
+  {
+    "id": "modules-014",
+    "topic": "modules",
+    "difficulty": 3,
+    "question": "Can CommonJS `require()` load an ES module in current Node (22.12+ and 24)?",
+    "options": [
+      "Yes, as long as that module graph has no top-level await",
+      "No, it always throws ERR_REQUIRE_ESM for any ES module",
+      "Yes, even with top-level await, as require blocks until it settles",
+      "Yes, but it returns a promise, exactly the way `import()` does"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: you get the namespace object (default export under `.default`); async graphs throw ERR_REQUIRE_ASYNC_MODULE.",
+      "Wrong: that was the behaviour of older releases.",
+      "Wrong: a synchronous call cannot wait on an asynchronous module.",
+      "Wrong: require stays synchronous."
+    ],
+    "explanation": "This greatly eases ESM migration for library authors. `import()` remains the portable way, and it works for async module graphs."
+  },
+  {
+    "id": "modules-015",
+    "topic": "modules",
+    "difficulty": 2,
+    "question": "How does Node decide whether a `.js` file is ESM or CommonJS?",
+    "options": [
+      "Whether the file lives somewhere inside a `node_modules` folder",
+      "It does not need to: every `.js` file is ESM since Node 20",
+      "The version range given in the package.json `engines` field",
+      "From the nearest package.json `type`, or `.mjs`/`.cjs`"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: location in node_modules does not determine the format.",
+      "Wrong: CommonJS was never switched off as a possibility.",
+      "Wrong: engines only declares supported Node versions.",
+      "Correct: \"module\" means ESM and \"commonjs\" means CommonJS, while the two special extensions override the field."
+    ],
+    "explanation": "Declare `type` explicitly. Recent Node can also detect ESM syntax when no `type` is set, but relying on that is fragile."
+  },
+  {
+    "id": "modules-016",
+    "topic": "modules",
+    "difficulty": 1,
+    "question": "Which is available in an ES module in Node without extra work?",
+    "options": [
+      "`__dirname`",
+      "`module.exports`",
+      "`import.meta.url`",
+      "Top-level `this` equal to the exports object"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: that is part of the CommonJS wrapper, which ES modules do not have.",
+      "Wrong: ESM uses the export syntax and has no module object.",
+      "Correct: it is the module's own URL; recent Node also offers `import.meta.dirname` and `filename`.",
+      "Wrong: at the top of an ES module `this` is undefined."
+    ],
+    "explanation": "ESM has no `require`, `module`, `exports`, `__filename` or `__dirname`. Use `import.meta` and `createRequire` when you need the old behaviour."
+  },
+  {
+    "id": "modules-017",
+    "topic": "modules",
+    "difficulty": 1,
+    "question": "Which is true of every ES module?",
+    "options": [
+      "It needs a `'use strict'` line at the top to be strict",
+      "Strict mode, and top-level names are not global",
+      "Its top-level `var` declarations become `window` properties",
+      "It is evaluated again each time another file imports it"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the directive is redundant in modules.",
+      "Correct: each module has its own scope and strictness is automatic.",
+      "Wrong: that happens in classic scripts, not in module scope.",
+      "Wrong: instances are cached by resolved URL, so evaluation happens once."
+    ],
+    "explanation": "Module scope, strict mode and single evaluation are the three basics. It is why a module works as a natural singleton."
+  },
+  {
+    "id": "modules-018",
+    "topic": "modules",
+    "difficulty": 1,
+    "question": "How does `<script type=\"module\">` behave compared with a classic script tag without attributes?",
+    "options": [
+      "Deferred, strict, and fetched with CORS",
+      "It blocks HTML parsing until it has run",
+      "It runs as soon as it downloads, in any order",
+      "It loads from `file://` with no restrictions"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: it executes after HTML parsing, in document order unless `async` is set.",
+      "Wrong: that is what a plain classic script does.",
+      "Wrong: that describes the `async` attribute.",
+      "Wrong: module loading is subject to origin rules, which usually fail for local files."
+    ],
+    "explanation": "Modules behave like `defer` without asking. Adding `async` makes them run when ready."
+  },
+  {
+    "id": "modules-019",
+    "topic": "modules",
+    "difficulty": 3,
+    "question": "What does a bundler such as Vite or webpack fundamentally do for a production build?",
+    "options": [
+      "Concatenates every file in the project folder in alphabetical order",
+      "Executes the whole application and keeps only the lines that ran",
+      "Only transpiles new syntax, leaving imports for the browser to resolve",
+      "Follows the import graph from entries and emits optimised chunks"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: only files reachable from the entries are included, ordered by dependencies.",
+      "Wrong: bundling is static analysis, not runtime tracing.",
+      "Wrong: that describes a transpiler on its own.",
+      "Correct: starting from the entry points, it transforms, tree-shakes and splits along the dependency graph."
+    ],
+    "explanation": "Also mention content hashing for caching, code splitting at `import()` and dev servers that serve native ESM. Vite 8 uses Rolldown, while Metro plays this role in React Native."
+  },
+  {
+    "id": "modules-020",
+    "topic": "modules",
+    "difficulty": 3,
+    "question": "What is the \"dual package hazard\"?",
+    "options": [
+      "Two different versions of Node cannot be installed side by side",
+      "A package with both default and named exports cannot be imported",
+      "One package loaded twice, once as CJS and once as ESM",
+      "Listing one package as both a dependency and a devDependency"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: this is about module formats inside one program.",
+      "Wrong: mixing export kinds is perfectly valid.",
+      "Correct: this gives two separate copies of state and classes, so instanceof checks and singletons fail.",
+      "Wrong: that is a manifest hygiene issue, unrelated to the term."
+    ],
+    "explanation": "Mitigations include shipping one format, making one build a thin wrapper around the other, and using the `exports` field carefully. require(esm) makes ESM-only publishing more practical."
+  },
+  {
+    "id": "modules-021",
+    "topic": "modules",
+    "difficulty": 3,
+    "question": "How do you import a JSON file in standard ES module syntax?",
+    "options": [
+      "`import data from './d.json';` in every environment",
+      "`import data from './d.json' with { type: 'json' };`",
+      "`import { name } from './d.json' with { type: 'json' };`",
+      "`import data from './d.json' as json;`"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: bundlers often allow this, but native ESM needs the format to be declared.",
+      "Correct: import attributes and JSON modules are standard since ES2025.",
+      "Wrong: a JSON module exposes only a default export.",
+      "Wrong: this is not valid syntax."
+    ],
+    "explanation": "The attribute stops a server from sneaking executable code in where data was expected. The older `assert` keyword was replaced by `with`."
+  },
+  {
+    "id": "modules-022",
+    "topic": "modules",
+    "difficulty": 2,
+    "question": "What is a \"barrel file\" and its usual downside?",
+    "options": [
+      "An index re-exporting many modules; it drags in unneeded code",
+      "A file holding all constants; it can never be tree-shaken at all",
+      "A bundle of all vendor code; browsers are unable to cache it",
+      "A module with only a default export; it breaks live bindings"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: importing one name may force the tool to process every re-exported module.",
+      "Wrong: constants files are a different thing and can be shaken.",
+      "Wrong: vendor chunks are usually very cacheable.",
+      "Wrong: default exports do not change how bindings work."
+    ],
+    "explanation": "Barrels give tidy import paths but cost performance, and they invite circular dependencies. Tree shaking helps production output but not dev servers or Jest."
+  },
+  {
+    "id": "modules-023",
+    "topic": "modules",
+    "difficulty": 3,
+    "question": "What does `main.mjs` log?",
+    "code": "// m.mjs\nlet count = 0;\nexport default count;\nexport { count as live };\nexport const inc = () => { count++; };\n\n// main.mjs\nimport snap, { live, inc } from './m.mjs';\ninc();\nconsole.log(snap, live);",
+    "options": [
+      "0 1",
+      "1 1",
+      "0 0",
+      "1 0"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: `export default <expression>` stores the value at that moment, while a named export list exposes the variable itself.",
+      "Wrong: the default export here was given an expression, so it is not tied to the later changes of the variable.",
+      "Wrong: an export list creates a live binding, not a copy.",
+      "Wrong: check which of the two export forms refers to the variable itself."
+    ],
+    "explanation": "`export default count` evaluates the expression once. `export { count as default }` would be live, as are default-exported function and class declarations."
+  }
+]

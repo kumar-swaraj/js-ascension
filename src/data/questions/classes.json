@@ -1,0 +1,626 @@
+[
+  {
+    "id": "classes-001",
+    "topic": "classes",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "class A { hi() {} }\nconsole.log(typeof A, typeof A.prototype.hi, Object.keys(A.prototype).length);",
+    "check": "output",
+    "options": [
+      "function function 0",
+      "class function 1",
+      "function function 1",
+      "object function 0"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: a class is a function underneath, and its methods are non-enumerable on the prototype.",
+      "Wrong: typeof has no class result.",
+      "Wrong: methods declared in a class body are not enumerable.",
+      "Wrong: a class can be constructed with new, which tells you what kind of value it is."
+    ],
+    "explanation": "Classes are special functions with methods on the prototype. Unlike manual prototype assignment, class methods are non-enumerable."
+  },
+  {
+    "id": "classes-002",
+    "topic": "classes",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "class A {}\ntry {\n  A();\n  console.log('ok');\n} catch (e) {\n  console.log(e.name);\n}",
+    "check": "output",
+    "options": [
+      "ok",
+      "ReferenceError",
+      "SyntaxError",
+      "TypeError"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: this is how old constructor functions behave, not classes.",
+      "Wrong: the binding A exists and is initialised at this point.",
+      "Wrong: the call is syntactically valid and fails only at run time.",
+      "Correct: class constructors cannot be invoked without new."
+    ],
+    "explanation": "One key difference from constructor functions: calling a class without new throws."
+  },
+  {
+    "id": "classes-003",
+    "topic": "classes",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "try {\n  const a = new A();\n  class A {}\n  console.log('ok');\n} catch (e) {\n  console.log(e.name);\n}",
+    "check": "output",
+    "options": [
+      "ok",
+      "TypeError",
+      "ReferenceError",
+      "SyntaxError"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: this is how function declarations hoist, but classes do not.",
+      "Wrong: the failure is about accessing the binding, not about what kind of value it holds.",
+      "Correct: class declarations are hoisted but stay uninitialised in the temporal dead zone.",
+      "Wrong: declaring a class inside a block is valid."
+    ],
+    "explanation": "Classes behave like let and const for hoisting. Say: declare before use."
+  },
+  {
+    "id": "classes-004",
+    "topic": "classes",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "class C {\n  static count = 0;\n  constructor() { C.count++; }\n}\nconst a = new C();\nnew C();\nconsole.log(C.count, a.count);",
+    "check": "output",
+    "options": [
+      "2 2",
+      "2 undefined",
+      "1 undefined",
+      "undefined 2"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: instances do not delegate to the class function for properties.",
+      "Correct: static members belong to the class itself and are not visible through instances.",
+      "Wrong: both constructions run the constructor.",
+      "Wrong: the static field is defined on the class and read from it correctly."
+    ],
+    "explanation": "static defines properties on the constructor, used for factories, counters and caches. Access them through the class name."
+  },
+  {
+    "id": "classes-005",
+    "topic": "classes",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "class Animal { speak() { return 'sound'; } }\nclass Dog extends Animal {\n  speak() { return super.speak() + ' woof'; }\n}\nconsole.log(new Dog().speak());",
+    "check": "output",
+    "options": [
+      "woof",
+      "sound woof",
+      "undefined woof",
+      "sound"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the parent method is explicitly invoked from inside the override.",
+      "Correct: super.speak calls the parent implementation, and the child appends to it.",
+      "Wrong: the parent method returns a value which super passes back.",
+      "Wrong: the override on the child is found first on the chain."
+    ],
+    "explanation": "Overriding shadows the parent method; super reaches it. This is the standard method-overriding answer to polymorphism questions."
+  },
+  {
+    "id": "classes-006",
+    "topic": "classes",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "class A {}\nclass B extends A {\n  constructor() {\n    this.x = 1;\n    super();\n  }\n}\ntry { new B(); console.log('ok'); }\ncatch (e) { console.log(e.name); }",
+    "check": "output",
+    "options": [
+      "ReferenceError",
+      "ok",
+      "TypeError",
+      "SyntaxError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: in a derived constructor this is uninitialised until super returns.",
+      "Wrong: the order matters in subclasses.",
+      "Wrong: think about what state this is in before the parent constructor has run.",
+      "Wrong: the parser does not reject this ordering; it fails when executed."
+    ],
+    "explanation": "A derived class must call super before touching this, because the parent is what creates the object."
+  },
+  {
+    "id": "classes-007",
+    "topic": "classes",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "class A {\n  constructor() { this.init(); }\n  init() {}\n}\nclass B extends A {\n  name = 'b';\n  init() { console.log(this.name); }\n}\nnew B();",
+    "check": "output",
+    "options": [
+      "b",
+      "ReferenceError",
+      "TypeError",
+      "undefined"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: the field initialiser has not run yet at the moment the parent calls init.",
+      "Wrong: this already exists inside the parent constructor; a missing property just reads as empty.",
+      "Wrong: the override is found on the prototype chain and is callable.",
+      "Correct: subclass fields are installed only after super returns, but the override runs during the parent constructor."
+    ],
+    "explanation": "Order is: parent fields, parent constructor, then child fields. Calling overridable methods from a constructor is a known trap."
+  },
+  {
+    "id": "classes-008",
+    "topic": "classes",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "class T {\n  n = 'T';\n  plain() { return this?.n; }\n  arrow = () => this?.n;\n}\nconst t = new T();\nconst { plain, arrow } = t;\nconsole.log(plain(), arrow());",
+    "check": "output",
+    "options": [
+      "T T",
+      "T undefined",
+      "undefined T",
+      "TypeError undefined"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: class methods are not automatically bound to the instance.",
+      "Wrong: this has the two the wrong way round.",
+      "Correct: the detached prototype method loses its receiver, while the arrow field captured the instance.",
+      "Wrong: optional chaining protects the access, so nothing throws."
+    ],
+    "explanation": "Class bodies are strict, so a detached method gets this as undefined. Fix with arrow fields or bind, noting arrow fields create one function per instance."
+  },
+  {
+    "id": "classes-009",
+    "topic": "classes",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "class A {\n  #secret = 1;\n  get() { return this.#secret; }\n}\nconst a = new A();\nconsole.log(a.get(), a['#secret'], Object.keys(a).length);",
+    "check": "output",
+    "options": [
+      "1 1 0",
+      "1 undefined 1",
+      "1 undefined 0",
+      "TypeError"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: bracket notation with that string looks for an ordinary property with a hash in its name.",
+      "Wrong: private names never show up in Object.keys.",
+      "Correct: private fields are not properties, so string access and key listing cannot see them.",
+      "Wrong: reading a normal missing property is harmless."
+    ],
+    "explanation": "#fields are hard private: only code inside the class body can access them. Contrast with the underscore convention and TypeScript private, which is compile time only."
+  },
+  {
+    "id": "classes-010",
+    "topic": "classes",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "class A {\n  #x = 1;\n  static has(o) { return #x in o; }\n}\nconsole.log(A.has(new A()), A.has({ '#x': 1 }));",
+    "check": "output",
+    "options": [
+      "true true",
+      "true false",
+      "false false",
+      "TypeError"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: a string property with a hash is unrelated to a private field.",
+      "Correct: the ergonomic brand check tests for the private field itself, not a similarly named property.",
+      "Wrong: real instances carry the private field.",
+      "Wrong: the in form of the check returns a boolean instead of throwing."
+    ],
+    "explanation": "#x in obj (ES2022) checks whether an object has the private field, without try and catch."
+  },
+  {
+    "id": "classes-011",
+    "topic": "classes",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "class Temp {\n  #c = 0;\n  get f() { return this.#c * 9 / 5 + 32; }\n  set f(v) { this.#c = (v - 32) * 5 / 9; }\n}\nconst t = new Temp();\nt.f = 212;\nconsole.log(t.f, Object.hasOwn(t, 'f'));",
+    "check": "output",
+    "options": [
+      "212 false",
+      "212 true",
+      "32 false",
+      "100 false"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the accessor pair lives on the prototype, and assigning runs the setter.",
+      "Wrong: accessors declared in a class body are defined on the prototype rather than each instance.",
+      "Wrong: the assignment does go through the setter and updates the stored value.",
+      "Wrong: reading the property converts the stored value back through the getter."
+    ],
+    "explanation": "Getters and setters give computed or validated properties with plain property syntax."
+  },
+  {
+    "id": "classes-012",
+    "topic": "classes",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "class P {\n  static create() { return new this(); }\n}\nclass Q extends P {}\nconsole.log(Q.create().constructor.name);",
+    "check": "output",
+    "options": [
+      "P",
+      "Function",
+      "TypeError",
+      "Q"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: this is not fixed to the class where the method was written.",
+      "Wrong: the constructor of the created instance is a user class.",
+      "Wrong: static methods are available on subclasses.",
+      "Correct: inside a static method this is the class it was called on, and statics are inherited."
+    ],
+    "explanation": "new this() in a static factory respects subclassing. Static members are inherited because the child class's prototype is the parent class."
+  },
+  {
+    "id": "classes-013",
+    "topic": "classes",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "class P {}\nclass Q extends P {}\nconsole.log(Object.getPrototypeOf(Q) === P, Object.getPrototypeOf(Q.prototype) === P.prototype);",
+    "check": "output",
+    "options": [
+      "false true",
+      "true false",
+      "false false",
+      "true true"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: the constructor functions themselves are linked too.",
+      "Wrong: instance methods are inherited through the prototype objects.",
+      "Wrong: extends exists precisely to create these links.",
+      "Correct: extends links two chains: one for static members and one for instance methods."
+    ],
+    "explanation": "extends sets both Q.__proto__ to P and Q.prototype.__proto__ to P.prototype."
+  },
+  {
+    "id": "classes-014",
+    "topic": "classes",
+    "difficulty": 2,
+    "question": "Which statement about class bodies is true?",
+    "options": [
+      "Methods must be separated by commas",
+      "Methods are copied onto every instance",
+      "They always run in strict mode",
+      "A class may declare several constructors with different parameters"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: class bodies are not object literals and commas are a syntax error.",
+      "Wrong: methods are placed once on the prototype.",
+      "Correct: this applies to all code inside a class, even in a sloppy script.",
+      "Wrong: only one constructor is allowed; there is no overloading."
+    ],
+    "explanation": "Strict mode is why detached class methods see undefined as this."
+  },
+  {
+    "id": "classes-015",
+    "topic": "classes",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const base = {\n  hi() { return 'base'; },\n};\nconst obj = {\n  __proto__: base,\n  hi() { return 'obj+' + super.hi(); },\n};\nconsole.log(obj.hi());",
+    "check": "output",
+    "options": [
+      "SyntaxError",
+      "obj+base",
+      "obj+obj",
+      "obj+undefined"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: super is not limited to classes; concise methods also have a home object.",
+      "Correct: super works in object literal method shorthand and refers to the object's prototype.",
+      "Wrong: super starts the lookup one level up, so it does not call itself.",
+      "Wrong: the parent method exists and returns a value."
+    ],
+    "explanation": "super is resolved from the method's home object, set for shorthand methods in classes and literals."
+  },
+  {
+    "id": "classes-016",
+    "topic": "classes",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "class A { who() { return 'A'; } call() { return this.who(); } }\nclass B extends A {\n  who() { return 'B'; }\n  call() { return super.call(); }\n}\nconsole.log(new B().call());",
+    "check": "output",
+    "options": [
+      "B",
+      "A",
+      "undefined",
+      "RangeError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: super.call runs the parent code with this still set to the B instance, so who resolves to the override.",
+      "Wrong: super changes where the method is looked up, not what this is.",
+      "Wrong: both methods return their results.",
+      "Wrong: the parent implementation of call does not call back into the child's call."
+    ],
+    "explanation": "Method dispatch on this is dynamic even inside parent code reached through super."
+  },
+  {
+    "id": "classes-017",
+    "topic": "classes",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "class A {\n  #v = 1;\n  read() { return this.#v; }\n}\nconst fake = Object.create(new A());\ntry { console.log(fake.read()); }\ncatch (e) { console.log(e.name); }",
+    "check": "output",
+    "options": [
+      "TypeError",
+      "1",
+      "undefined",
+      "ReferenceError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: private fields are not inherited through the prototype chain, so the receiver lacks the field.",
+      "Wrong: the method is found through the chain, but private access checks the receiver itself.",
+      "Wrong: accessing a missing private field throws rather than reading empty.",
+      "Wrong: the name is declared in the class; the problem is the object it is read from."
+    ],
+    "explanation": "Private fields are attached to the instance being constructed and ignore prototypes and Proxies. This is why Proxies often break classes with #fields."
+  },
+  {
+    "id": "classes-018",
+    "topic": "classes",
+    "difficulty": 2,
+    "question": "How do you make a class that cannot be instantiated directly (abstract-like) in plain JavaScript?",
+    "options": [
+      "Use the abstract keyword before class",
+      "Call Object.freeze on the class and on its prototype right after declaring it",
+      "Throw in the constructor if this instanceof AbstractClass",
+      "Throw in the constructor if new.target === AbstractClass"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: plain JavaScript has no such keyword; it is a TypeScript feature.",
+      "Wrong: freezing stops changes to those objects but does not stop construction.",
+      "Wrong: that is also true for every subclass instance, so subclasses would be blocked.",
+      "Correct: new.target is the class actually invoked with new, so subclasses pass the check."
+    ],
+    "explanation": "new.target tells a function how it was invoked. It is the idiomatic guard for abstract base classes."
+  },
+  {
+    "id": "classes-019",
+    "topic": "classes",
+    "difficulty": 1,
+    "question": "What is encapsulation best demonstrated by in modern JavaScript?",
+    "options": [
+      "Prefixing every property name with an underscore so that other code cannot touch it",
+      "Declaring all methods static",
+      "Private # fields reached only through methods",
+      "Using extends on every class"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: this is only a naming convention; outside code can still read and write them.",
+      "Wrong: static changes where a method lives, not what is hidden.",
+      "Correct: state is hidden and can only change through the class's own rules.",
+      "Wrong: that is inheritance, a different principle."
+    ],
+    "explanation": "Be ready to map the four OOP pillars: encapsulation (#fields, closures), abstraction, inheritance (extends), polymorphism (overriding)."
+  },
+  {
+    "id": "classes-020",
+    "topic": "classes",
+    "difficulty": 2,
+    "question": "When is composition usually preferred over inheritance?",
+    "options": [
+      "When you need instanceof checks against a common base",
+      "When behaviours must be mixed freely without a rigid hierarchy",
+      "When a subtype truly is a specialised kind of its parent and relies on the whole of its contract",
+      "Only when the runtime does not support classes"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: that need points toward a shared prototype chain.",
+      "Correct: objects holding or combining small parts can vary each behaviour independently.",
+      "Wrong: that is the case where a single inheritance link fits well.",
+      "Wrong: this is a design choice, unrelated to language support."
+    ],
+    "explanation": "JavaScript has single inheritance, so mixins and composition are used to combine capabilities. React favours composition for the same reason."
+  },
+  {
+    "id": "classes-021",
+    "topic": "classes",
+    "difficulty": 3,
+    "question": "Which correctly adds a reusable Serializable behaviour to different class hierarchies?",
+    "options": [
+      "class User extends Base, Serializable {}",
+      "const Serializable = (Base) => class extends Base { serialize() { return JSON.stringify(this); } };",
+      "User.prototype = Serializable.prototype; // repeated for each class that needs it",
+      "Object.assign(User, Serializable.prototype);"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: a class can extend only one expression; listing two is a syntax error.",
+      "Correct: a function returning a subclass of any base composes with extends.",
+      "Wrong: a class's prototype property is read-only, so the assignment does not replace it.",
+      "Wrong: this targets the constructor, so instances would not receive the methods, and class methods are not enumerable."
+    ],
+    "explanation": "The subclass factory (mixin) pattern is used as class User extends Serializable(Base). It keeps super working."
+  },
+  {
+    "id": "classes-022",
+    "topic": "classes",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "class MyArr extends Array {\n  sum() { return this.reduce((a, b) => a + b, 0); }\n}\nconst a = MyArr.of(1, 2, 3);\nconst b = a.map((x) => x * 2);\nconsole.log(b instanceof MyArr, b.sum(), Array.isArray(a));",
+    "check": "output",
+    "options": [
+      "true 12 true",
+      "false TypeError true",
+      "true 6 true",
+      "true 12 false"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: array methods such as map use the species constructor, and subclass instances are real arrays.",
+      "Wrong: map on a subclass builds another instance of the subclass.",
+      "Wrong: the sum is taken over the mapped values.",
+      "Wrong: extending Array produces genuine exotic array objects."
+    ],
+    "explanation": "ES2015 classes can extend built-ins properly. Symbol.species controls which constructor map and filter use."
+  },
+  {
+    "id": "classes-023",
+    "topic": "classes",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "class ValidationError extends Error {\n  constructor(msg) {\n    super(msg);\n    this.name = 'ValidationError';\n  }\n}\nconst e = new ValidationError('bad');\nconsole.log(e instanceof Error, e.name, e.message);",
+    "check": "output",
+    "options": [
+      "false ValidationError bad",
+      "true Error bad",
+      "true ValidationError undefined",
+      "true ValidationError bad"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: extends keeps Error.prototype in the chain.",
+      "Wrong: the constructor overrides the inherited name.",
+      "Wrong: super forwards the message to the Error constructor.",
+      "Correct: the subclass keeps the Error chain, sets its own name and passes the message to the parent."
+    ],
+    "explanation": "Custom errors: extend Error, call super(message), set name, and pass { cause } when wrapping another error."
+  },
+  {
+    "id": "classes-024",
+    "topic": "classes",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "class Counter {\n  count = 0;\n  inc() { this.count++; return this; }\n}\nconsole.log(new Counter().inc().inc().count);",
+    "check": "output",
+    "options": [
+      "1",
+      "0",
+      "2",
+      "TypeError"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: both increments act on one object.",
+      "Wrong: the increments happen before the property is read.",
+      "Correct: each call returns the same instance, so calls can be chained.",
+      "Wrong: inc returns the instance, so the second call has something to run on."
+    ],
+    "explanation": "Returning this enables a fluent, chainable API, a common machine-coding question (calculator chaining)."
+  },
+  {
+    "id": "classes-025",
+    "topic": "classes",
+    "difficulty": 3,
+    "question": "Which is a correct Singleton using a class?",
+    "options": [
+      "static get() { return new this(); }",
+      "constructor() { if (!this.instance) { this.instance = this; } return this.instance; }",
+      "static #it; static get() { return this.#it ??= new this(); }",
+      "#instance; get() { return this.#instance ??= this; }"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: a new object is produced on every call.",
+      "Wrong: the field is set on each new object, so nothing is shared between constructions.",
+      "Correct: the instance is cached privately on the class and created only on first request.",
+      "Wrong: the cache is per instance, so every object remembers only itself."
+    ],
+    "explanation": "In JavaScript an ES module exporting one object is already a singleton; the class form is asked in pattern questions. Note that calling get through a subclass would break with a private static."
+  },
+  {
+    "id": "classes-026",
+    "topic": "classes",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "class A {\n  static x = 1;\n  static { this.y = this.x + 1; }\n}\nconsole.log(A.y, new A().y);",
+    "check": "output",
+    "options": [
+      "2 2",
+      "2 undefined",
+      "undefined undefined",
+      "SyntaxError"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: values set in a static block live on the class, not on instances.",
+      "Correct: a static block runs once at class definition with this as the class.",
+      "Wrong: the block runs when the class is defined, without any construction.",
+      "Wrong: static initialisation blocks are standard since ES2022."
+    ],
+    "explanation": "Static blocks allow multi-statement setup of static state, including access to private members."
+  },
+  {
+    "id": "classes-027",
+    "topic": "classes",
+    "difficulty": 1,
+    "question": "What does the constructor do in a class?",
+    "options": [
+      "It initialises each new instance",
+      "It runs once, at the moment the class itself is defined",
+      "Must be declared in every class",
+      "Must return this explicitly"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: new creates the object and the constructor sets up its state.",
+      "Wrong: class definition time setup is the job of static initialisers.",
+      "Wrong: a default constructor is supplied when you omit it.",
+      "Wrong: the new object is returned automatically."
+    ],
+    "explanation": "A derived class without a constructor gets one that forwards all arguments to super."
+  },
+  {
+    "id": "classes-028",
+    "topic": "classes",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "class A { constructor(x = 1, y = 2) { this.s = x + y; } }\nclass B extends A {}\nconsole.log(new B(10, 20).s, new B(10).s);",
+    "check": "output",
+    "options": [
+      "3 3",
+      "30 NaN",
+      "TypeError",
+      "30 12"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: a subclass with no constructor does not drop the arguments.",
+      "Wrong: the missing second parameter takes its default value.",
+      "Wrong: a subclass may omit the constructor entirely.",
+      "Correct: the implicit derived constructor forwards every argument to the parent, where defaults fill the gaps."
+    ],
+    "explanation": "The default derived constructor is constructor(...args) { super(...args); }."
+  },
+  {
+    "id": "classes-029",
+    "topic": "classes",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "class A {\n  #v = 1;\n  read() { return this.#v; }\n}\nconst p = new Proxy(new A(), {});\ntry { console.log(p.read()); }\ncatch (e) { console.log(e.name); }",
+    "check": "output",
+    "options": [
+      "TypeError",
+      "1",
+      "undefined",
+      "2"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the method runs with the proxy as this, and the proxy does not carry the private field.",
+      "Wrong: a proxy forwards property access, but a private field is not a property.",
+      "Wrong: reading a private field that the object lacks does not give an empty value.",
+      "Wrong: nothing here increments or replaces the stored value."
+    ],
+    "explanation": "Private fields are tied to the exact object that was constructed and bypass Proxy traps. Calling proxy.read() sets this to the proxy, so the brand check fails. Fix by binding methods to the target inside the get trap."
+  }
+]

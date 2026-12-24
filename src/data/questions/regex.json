@@ -1,0 +1,570 @@
+[
+  {
+    "id": "regex-001",
+    "topic": "regex",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log(/cat/.test('concat'), /^cat$/.test('concat'));",
+    "check": "output",
+    "options": [
+      "false false",
+      "true false",
+      "true true",
+      "false true"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: a regex is not anchored by default.",
+      "Correct: without anchors a match anywhere counts; `^...$` requires the whole string.",
+      "Wrong: the anchors force the match to start at the beginning of the string.",
+      "Wrong: the second pattern demands that the whole string be exactly those letters."
+    ],
+    "explanation": "`test` returns a boolean. For validation, forgetting `^` and `$` is the classic bug."
+  },
+  {
+    "id": "regex-002",
+    "topic": "regex",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log('a1b2c3'.match(/\\d/g));",
+    "check": "output",
+    "options": [
+      "[ '1', '2', '3' ]",
+      "[ '1' ]",
+      "[ '123' ]",
+      "[ 'a', 'b', 'c' ]"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: with the g flag, match returns every matched substring.",
+      "Wrong: that would be the case without the global flag, and with extra details.",
+      "Wrong: the letters between the digits break them into separate matches.",
+      "Wrong: `\\d` matches digits."
+    ],
+    "explanation": "With g, `match` loses capture groups and returns just the matches, or null when there are none."
+  },
+  {
+    "id": "regex-003",
+    "topic": "regex",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const m = 'xyz'.match(/\\d/g);\nconsole.log(m, m?.length ?? 0);",
+    "check": "output",
+    "options": [
+      "[] 0",
+      "undefined 0",
+      "TypeError",
+      "null 0"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: an empty result is not represented as an array here.",
+      "Wrong: the \"no match\" value is a different nullish value.",
+      "Wrong: the optional chaining guards the length access.",
+      "Correct: match returns null, not an empty array, when nothing is found."
+    ],
+    "explanation": "Guard with `?? []`. `matchAll` is different: it always returns an iterator."
+  },
+  {
+    "id": "regex-004",
+    "topic": "regex",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const re = /a/g;\nconsole.log(re.test('a'), re.test('a'), re.test('a'));",
+    "check": "output",
+    "options": [
+      "true true true",
+      "true false false",
+      "true false true",
+      "false false false"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: the regex object is stateful when it has the g flag.",
+      "Wrong: a failed search resets lastIndex to 0.",
+      "Correct: a global regex remembers lastIndex, so the second call starts past the match, fails and resets.",
+      "Wrong: the first search starts at index 0 and finds the letter."
+    ],
+    "explanation": "`test` and `exec` with g or y use `lastIndex`. Do not reuse a global regex for validation."
+  },
+  {
+    "id": "regex-005",
+    "topic": "regex",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log('<a><b>'.match(/<.+>/)[0]);\nconsole.log('<a><b>'.match(/<.+?>/)[0]);",
+    "check": "output",
+    "options": [
+      "<a>, <a><b>",
+      "<a><b>, <a>",
+      "<a>, <a>",
+      "<a><b>, <b>"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: check which quantifier takes as much as possible and which as little.",
+      "Correct: `+` is greedy and takes as much as possible; `+?` is lazy and takes as little as possible.",
+      "Wrong: a plain quantifier keeps expanding as far as it can while still matching.",
+      "Wrong: a lazy match still begins at the leftmost possible position."
+    ],
+    "explanation": "Greedy quantifiers match the most and backtrack; lazy ones match the least and expand. A negated class such as `<[^>]+>` is often better."
+  },
+  {
+    "id": "regex-006",
+    "topic": "regex",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const m = '2026-12-24'.match(/(?<y>\\d{4})-(?<m>\\d\\d)-(?<d>\\d\\d)/);\nconsole.log(m.groups.d, m[1], m.length);",
+    "check": "output",
+    "options": [
+      "24 2026 4",
+      "24 2026-12-24 4",
+      "24 2026 3",
+      "undefined 2026 4"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: named groups are also numbered, and index 0 holds the full match.",
+      "Wrong: the full match sits at index 0, not 1.",
+      "Wrong: the array counts the whole match as well as the groups.",
+      "Wrong: named groups are exposed on the groups property."
+    ],
+    "explanation": "Named groups (ES2018) make patterns self-documenting and can be used in replacements as `$<name>`."
+  },
+  {
+    "id": "regex-007",
+    "topic": "regex",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log('John Smith'.replace(/(\\w+) (\\w+)/, '$2, $1'));",
+    "check": "output",
+    "options": [
+      "$2, $1",
+      "John, Smith",
+      "Smith, John Smith",
+      "Smith, John"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: dollar-number sequences are special in the replacement string.",
+      "Wrong: the replacement lists the second group first.",
+      "Wrong: the whole match is replaced, so nothing of the original is left over.",
+      "Correct: `$1` and `$2` insert the captured groups."
+    ],
+    "explanation": "Replacement patterns include `$1`, `$<name>`, `$&` for the match and `$$` for a dollar sign. A function can be used for logic."
+  },
+  {
+    "id": "regex-008",
+    "topic": "regex",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log('a1b22'.replace(/\\d+/g, m => '[' + m.length + ']'));",
+    "check": "output",
+    "options": [
+      "a[1]b[1][1]",
+      "a[1]b22",
+      "a[1]b[2]",
+      "[1][2]"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: `\\d+` takes consecutive digits as a single match.",
+      "Wrong: the g flag processes every match.",
+      "Correct: the function is called once per match and its return value replaces it.",
+      "Wrong: text that does not match is kept as it is."
+    ],
+    "explanation": "A replacer receives the match, groups, offset and input. It is ideal for templating and camelCase conversion."
+  },
+  {
+    "id": "regex-009",
+    "topic": "regex",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const price = 'cost: $45, qty 3';\nconsole.log(price.match(/(?<=\\$)\\d+/)[0], price.match(/\\d+(?=,)/)[0]);",
+    "check": "output",
+    "options": [
+      "$45 45,",
+      "45 45",
+      "45 3",
+      "SyntaxError"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: assertions are zero-width, so their characters are not part of the result.",
+      "Correct: lookbehind and lookahead check the surroundings without including them in the match.",
+      "Wrong: the second pattern needs a comma right after the digits.",
+      "Wrong: lookbehind is standard since ES2018."
+    ],
+    "explanation": "Lookarounds: `(?=)`, `(?!)`, `(?<=)`, `(?<!)`. They assert a position and consume nothing."
+  },
+  {
+    "id": "regex-010",
+    "topic": "regex",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const re = /^(?=.*[A-Z])(?=.*\\d).{8,}$/;\nconsole.log(re.test('abcdefgh'), re.test('Abcdefg1'), re.test('Ab1'));",
+    "check": "output",
+    "options": [
+      "false true false",
+      "true true false",
+      "false true true",
+      "false false false"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: both lookaheads must succeed from the start, and the length must be at least 8.",
+      "Wrong: the first string has neither an uppercase letter nor a digit.",
+      "Wrong: the last string is too short for the length requirement.",
+      "Wrong: lookaheads do not consume characters, so the middle string satisfies all conditions."
+    ],
+    "explanation": "Stacked lookaheads express \"must contain\" rules, a frequent password question. Modern guidance favours length over composition rules."
+  },
+  {
+    "id": "regex-011",
+    "topic": "regex",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log('a.b,c d'.split(/[.,\\s]/));\nconsole.log('a1b'.split(/(\\d)/));",
+    "check": "output",
+    "options": [
+      "[ 'a', 'b', 'c', 'd' ], [ 'a', 'b' ]",
+      "[ '', '', '', '', '', '', '', '' ], [ 'a', '1', 'b' ]",
+      "[ 'a.b', 'c', 'd' ], [ 'a', '1', 'b' ]",
+      "[ 'a', 'b', 'c', 'd' ], [ 'a', '1', 'b' ]"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: a capturing group in the separator changes what split returns.",
+      "Wrong: a dot within square brackets does not mean \"any character\".",
+      "Wrong: the class lists the dot as a separator too.",
+      "Correct: inside a class the dot is literal, and captured separators are included in the result."
+    ],
+    "explanation": "`split` accepts a regex. Use a non-capturing group `(?:)` when you do not want the separators back."
+  },
+  {
+    "id": "regex-012",
+    "topic": "regex",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const all = [...'k1=v1&k2=v2'.matchAll(/(\\w+)=(\\w+)/g)];\nconsole.log(all.length, all[1][1], all[1][2]);",
+    "check": "output",
+    "options": [
+      "2 v1 k2",
+      "4 k2 v2",
+      "2 k2 v2",
+      "TypeError"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: the first index picks the match and the second picks the group within it.",
+      "Wrong: there is one entry per match, not one per group.",
+      "Correct: matchAll yields one full match array, with groups, for each match.",
+      "Wrong: the iterator spreads fine, and the regex carries the required g flag."
+    ],
+    "explanation": "`matchAll` (ES2020) replaces the `while (re.exec())` loop and keeps capture groups. It throws if the regex lacks g."
+  },
+  {
+    "id": "regex-013",
+    "topic": "regex",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log(/a.b/.test('a\\nb'), /a.b/s.test('a\\nb'));",
+    "check": "output",
+    "options": [
+      "true true",
+      "false true",
+      "false false",
+      "true false"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: by default the dot does not match every character.",
+      "Correct: the dot skips line terminators unless the s (dotAll) flag is set.",
+      "Wrong: the s flag changes exactly this behaviour.",
+      "Wrong: check what the dot matches by default and what the s flag adds."
+    ],
+    "explanation": "The s flag arrived in ES2018. Before that people used `[\\s\\S]`."
+  },
+  {
+    "id": "regex-014",
+    "topic": "regex",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const s = 'one\\ntwo';\nconsole.log(s.match(/^\\w+$/g), s.match(/^\\w+$/gm));",
+    "check": "output",
+    "options": [
+      "null [ 'one', 'two' ]",
+      "[ 'one', 'two' ] [ 'one', 'two' ]",
+      "[ 'one' ] [ 'one', 'two' ]",
+      "null null"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: with m, the anchors match at every line boundary; without it only at the string ends.",
+      "Wrong: g alone does not make anchors line-aware.",
+      "Wrong: the first line alone cannot satisfy `$` without multiline mode.",
+      "Wrong: the m flag lets each line match on its own."
+    ],
+    "explanation": "m changes `^` and `$`; s changes the dot. They are independent."
+  },
+  {
+    "id": "regex-015",
+    "topic": "regex",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log(/\\bcat\\b/.test('concatenate'), /\\bcat\\b/.test('a cat!'));",
+    "check": "output",
+    "options": [
+      "true true",
+      "false false",
+      "true false",
+      "false true"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: inside the longer word there is no boundary around those letters.",
+      "Wrong: a space and punctuation both create boundaries.",
+      "Wrong: look at the characters on each side of the letters in both strings.",
+      "Correct: `\\b` needs a transition between a word character and a non-word character."
+    ],
+    "explanation": "`\\b` is zero-width. Word characters are A-Z, a-z, 0-9 and underscore, so accented letters can surprise you."
+  },
+  {
+    "id": "regex-016",
+    "topic": "regex",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(/a.c/.test('abc'), new RegExp('\\d+').test('123'), new RegExp('\\\\d+').test('123'));",
+    "check": "output",
+    "options": [
+      "true true true",
+      "true false false",
+      "true false true",
+      "SyntaxError"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: string escaping is processed before the regex engine sees the pattern.",
+      "Wrong: a doubled backslash in the string yields the intended digit class.",
+      "Correct: in a string, a single backslash before d is dropped, so the constructor receives just \"d+\".",
+      "Wrong: an unnecessary escape in an ordinary string is silently accepted."
+    ],
+    "explanation": "With the RegExp constructor, double your backslashes, or use `String.raw`. Use the constructor only for dynamic patterns."
+  },
+  {
+    "id": "regex-017",
+    "topic": "regex",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const q = 'a.b';\nconsole.log(new RegExp(q).test('aXb'), new RegExp(RegExp.escape(q)).test('aXb'));",
+    "check": "output",
+    "options": [
+      "false false",
+      "true false",
+      "true true",
+      "TypeError"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the constructor treats the string as a pattern, not as plain text.",
+      "Correct: unescaped, the dot is a wildcard; escaping makes it literal.",
+      "Wrong: the escaped pattern only matches a real dot.",
+      "Wrong: RegExp.escape is standard since ES2025 and present in current runtimes."
+    ],
+    "explanation": "Always escape user input before building a RegExp. `RegExp.escape` replaces the hand-written helper; polyfill it on older runtimes such as some React Native engines."
+  },
+  {
+    "id": "regex-018",
+    "topic": "regex",
+    "difficulty": 3,
+    "question": "Why is `/^(a+)+$/` dangerous on untrusted input?",
+    "options": [
+      "Nested quantifiers can cause exponential backtracking",
+      "It throws a SyntaxError once the input gets long enough",
+      "It lets text in the input be executed as code in the page",
+      "It runs on a background thread and leaks memory each time"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the engine tries every way of dividing the characters before failing.",
+      "Wrong: the pattern is syntactically valid whatever the input.",
+      "Wrong: matching never executes the input.",
+      "Wrong: regex matching runs synchronously on the calling thread."
+    ],
+    "explanation": "This is ReDoS. Avoid ambiguous nested repetition, limit input length, and never compile user-supplied patterns."
+  },
+  {
+    "id": "regex-019",
+    "topic": "regex",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log('2001'.match(/\\d{2,3}/)[0], /colou?r/.test('color'), /ab{0}c/.test('ac'));",
+    "check": "output",
+    "options": [
+      "20 true true",
+      "200 false true",
+      "2001 true true",
+      "200 true true"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: a counted quantifier takes the upper limit when it can.",
+      "Wrong: `?` allows the preceding character to be absent.",
+      "Wrong: the quantifier caps how many digits one match may take.",
+      "Correct: the range is greedy, `?` makes the u optional and `{0}` means none."
+    ],
+    "explanation": "Quantifiers: `*` zero or more, `+` one or more, `?` zero or one, `{n,m}` a range."
+  },
+  {
+    "id": "regex-020",
+    "topic": "regex",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log('gray grey groy'.match(/gr(a|e)y/g), 'xyz'.match(/[^x]/)[0]);",
+    "check": "output",
+    "options": [
+      "[ 'a', 'e' ] y",
+      "[ 'gray', 'grey' ] x",
+      "[ 'gray', 'grey' ] y",
+      "[ 'gray', 'grey', 'groy' ] y"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: with the g flag, match reports whole matches rather than group contents.",
+      "Wrong: a caret at the start of a class excludes the listed characters.",
+      "Correct: alternation picks a or e, and `^` inside a class negates it.",
+      "Wrong: the group allows only the listed alternatives."
+    ],
+    "explanation": "`^` means start anchor outside a class and negation inside one."
+  },
+  {
+    "id": "regex-021",
+    "topic": "regex",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "console.log(/^.$/.test('😀'), /^.$/u.test('😀'), '😀'.length);",
+    "check": "output",
+    "options": [
+      "true true 1",
+      "false true 2",
+      "false false 2",
+      "true true 2"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: string length counts code units, not visible symbols.",
+      "Correct: without u the dot matches one UTF-16 code unit, and the emoji is a surrogate pair.",
+      "Wrong: the u flag makes the pattern work on whole code points.",
+      "Wrong: the legacy mode cannot see the two units as one character."
+    ],
+    "explanation": "Use the u flag, or the newer v flag (ES2024), for Unicode-aware matching and `\\p{...}` classes."
+  },
+  {
+    "id": "regex-022",
+    "topic": "regex",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "console.log('héllo wörld'.match(/\\w+/g));\nconsole.log('héllo wörld'.match(/\\p{L}+/gu));",
+    "check": "output",
+    "options": [
+      "[ 'h', 'llo', 'w', 'rld' ], [ 'héllo', 'wörld' ]",
+      "[ 'héllo', 'wörld' ], [ 'héllo', 'wörld' ]",
+      "[ 'h', 'llo', 'w', 'rld' ], null",
+      "null, [ 'héllo', 'wörld' ]"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: `\\w` covers ASCII only, while `\\p{L}` matches letters of any script.",
+      "Wrong: the shorthand word class does not include accented letters.",
+      "Wrong: property escapes work when the u flag is present.",
+      "Wrong: the ASCII letters still match the first pattern."
+    ],
+    "explanation": "Internationalised validation should use Unicode property escapes (ES2018) with the u or v flag."
+  },
+  {
+    "id": "regex-023",
+    "topic": "regex",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const toCamel = s => s.replace(/-(\\w)/g, (_, c) => c.toUpperCase());\nconsole.log(toCamel('background-color-x'));",
+    "check": "output",
+    "options": [
+      "backgroundColor-x",
+      "background-Color-X",
+      "BackgroundColorX",
+      "backgroundColorX"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: the global flag applies the replacement to every hyphen.",
+      "Wrong: the hyphen is part of the match, so it is replaced as well.",
+      "Wrong: the first letter is not preceded by a hyphen, so it is untouched.",
+      "Correct: each hyphen plus following letter is replaced by the capitalised letter."
+    ],
+    "explanation": "A favourite coding warm-up. The replacer's first argument is the whole match, then the groups."
+  },
+  {
+    "id": "regex-024",
+    "topic": "regex",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const re = /foo/y;\nre.lastIndex = 3;\nconsole.log(re.test('barfoo'), re.lastIndex, /foo/y.test('barfoo'));",
+    "check": "output",
+    "options": [
+      "true 0 false",
+      "true 6 true",
+      "true 6 false",
+      "false 0 false"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: a successful sticky match moves lastIndex to the end of the match.",
+      "Wrong: the y flag does not scan forward looking for a match.",
+      "Correct: a sticky regex must match exactly at lastIndex and advances it on success.",
+      "Wrong: the text does begin at the position that was set."
+    ],
+    "explanation": "The y flag is used in tokenisers. Unlike g, it never searches ahead."
+  },
+  {
+    "id": "regex-025",
+    "topic": "regex",
+    "difficulty": 2,
+    "question": "Which is the sensible way to validate an email address in a signup form?",
+    "options": [
+      "A regex implementing the full RFC grammar, which guarantees the mailbox exists",
+      "A simple shape check, then confirm ownership by sending a verification email",
+      "Require a `.com` ending",
+      "Check that the string contains `@` and trust it as verified"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: no pattern can tell whether a mailbox exists.",
+      "Correct: only delivery proves the address works.",
+      "Wrong: this rejects a huge number of valid addresses.",
+      "Wrong: a shape check alone says nothing about ownership."
+    ],
+    "explanation": "Something like `/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/` catches typos. Server-side validation and verification are still required."
+  },
+  {
+    "id": "regex-026",
+    "topic": "regex",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "console.log(/(\\w)\\1/.test('hello'), /(\\w)\\1/.test('helo'));\nconsole.log('aabccc'.match(/(.)\\1*/g));",
+    "check": "output",
+    "options": [
+      "true false, [ 'aa', 'b', 'ccc' ]",
+      "true true, [ 'aa', 'b', 'ccc' ]",
+      "true false, [ 'aa', 'cc' ]",
+      "false false, [ 'a', 'b', 'c' ]"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: \\1 requires the same text the first group captured, and \\1* also allows a run of length one.",
+      "Wrong: a backreference repeats the captured text, not the pattern inside the group.",
+      "Wrong: the star allows zero repeats, so single characters match and long runs are taken whole.",
+      "Wrong: \\1 is a backreference to the first group, and match returns whole matches."
+    ],
+    "explanation": "Backreferences (\\1 or \\k<name>) match the same text again. The /(.)\\1*/g pattern is the usual start of run-length encoding."
+  }
+]

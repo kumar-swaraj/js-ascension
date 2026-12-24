@@ -1,0 +1,62 @@
+[
+  {
+    "id": "binary-search",
+    "title": "Binary search",
+    "difficulty": 1,
+    "topic": "arrays",
+    "prompt": "Write binarySearch(arr, target) for an array of numbers sorted in ascending order. Return the index of target, or -1 if it is missing. It must run in O(log n): do not scan the whole array.\nExample: binarySearch([1, 3, 5, 7], 5) -> 2",
+    "starter": "function binarySearch(arr, target) {\n  // your code\n}",
+    "solution": "function binarySearch(arr, target) {\n  let lo = 0;\n  let hi = arr.length - 1;\n  while (lo <= hi) {\n    const mid = lo + Math.floor((hi - lo) / 2);\n    if (arr[mid] === target) return mid;\n    if (arr[mid] < target) lo = mid + 1;\n    else hi = mid - 1;\n  }\n  return -1;\n}",
+    "hints": [
+      "Keep two bounds, lo and hi, and look at the middle element.",
+      "Move a bound past mid, otherwise the loop may never end."
+    ],
+    "explanation": "Each step halves the search range. Interviewers look for the lo <= hi condition, mid + 1 / mid - 1, the empty array, and often ask for the first or last occurrence as a follow up.",
+    "tests": "const a = [1, 3, 5, 7, 9, 11];\nfor (let i = 0; i < a.length; i++) assert(binarySearch(a, a[i]) === i, 'finds index ' + i);\nassert(binarySearch(a, 4) === -1, 'missing in the middle');\nassert(binarySearch(a, 0) === -1 && binarySearch(a, 12) === -1, 'outside the range');\nassert(binarySearch([], 1) === -1, 'empty array');\nlet reads = 0;\nconst big = new Proxy(Array.from({ length: 100000 }, (_, i) => i), { get(t, k) { if (typeof k === 'string' && /^\\d+$/.test(k)) reads++; return t[k]; } });\nassert(binarySearch(big, 99998) === 99998, 'large array');\nassert(reads < 100, 'must be O(log n)');"
+  },
+  {
+    "id": "classnames",
+    "title": "classnames",
+    "difficulty": 2,
+    "topic": "functions",
+    "prompt": "Write classnames(...args) that builds a space separated string.\n- non-empty strings and non-zero numbers are included\n- arrays are processed recursively\n- objects contribute each key whose value is truthy\n- everything else is ignored\nExample: classnames('a', ['b', { c: true, d: false }], 0, null) -> 'a b c'",
+    "starter": "function classnames(...args) {\n  // your code\n}",
+    "solution": "function classnames(...args) {\n  const out = [];\n  for (const arg of args) {\n    if (!arg) continue;\n    if (typeof arg === 'string' || typeof arg === 'number') out.push(arg);\n    else if (Array.isArray(arg)) {\n      const inner = classnames(...arg);\n      if (inner) out.push(inner);\n    } else if (typeof arg === 'object') {\n      for (const [key, value] of Object.entries(arg)) if (value) out.push(key);\n    }\n  }\n  return out.join(' ');\n}",
+    "hints": [
+      "Skip falsy arguments first.",
+      "Check Array.isArray before treating something as a plain object, and recurse for arrays."
+    ],
+    "explanation": "A short recursion plus type checks. Interviewers look for the order of the checks (arrays are objects too), no stray spaces from empty arrays, and Object.entries for the object form.",
+    "tests": "assert(classnames('a', 'b') === 'a b', 'strings');\nassert(classnames('a', false, null, undefined, 0, '', true) === 'a', 'ignores falsy values and booleans');\nassert(classnames(1, 'x') === '1 x', 'numbers');\nassert(classnames({ a: true, b: 0, c: 'yes' }) === 'a c', 'objects');\nassert(classnames('a', ['b', ['c', { d: true }]]) === 'a b c d', 'nested arrays');\nassert(classnames('a', [], [null], {}, 'b') === 'a b', 'no double spaces');\nassert(classnames() === '', 'no arguments');"
+  },
+  {
+    "id": "cancellable-promise",
+    "title": "Cancellable promise",
+    "difficulty": 2,
+    "topic": "promises",
+    "prompt": "Write makeCancellable(promise) returning { promise, cancel }.\nThe returned promise follows the original one, unless cancel() is called before it settles. In that case it rejects with an Error whose name is 'CancelError', immediately.\nExample: const c = makeCancellable(load()); c.cancel(); // c.promise rejects",
+    "starter": "function makeCancellable(promise) {\n  // your code\n}",
+    "solution": "function makeCancellable(promise) {\n  let cancel;\n  const wrapped = new Promise((resolve, reject) => {\n    cancel = () => {\n      const error = new Error('Cancelled');\n      error.name = 'CancelError';\n      reject(error);\n    };\n    Promise.resolve(promise).then(resolve, reject);\n  });\n  return { promise: wrapped, cancel };\n}",
+    "hints": [
+      "A promise settles only once, so whichever of reject or resolve comes first wins.",
+      "Keep a reference to reject outside the executor."
+    ],
+    "explanation": "Wrap the promise and expose a function that rejects the wrapper. Say clearly that this does not stop the underlying work; use AbortController for that. A common use is ignoring results after a React component unmounts.",
+    "tests": "const later = (v, ms) => new Promise((r) => setTimeout(r, ms, v));\nassert(await makeCancellable(later('ok', 5)).promise === 'ok', 'passes the value through');\nlet err = await makeCancellable(Promise.reject(new Error('boom'))).promise.catch((e) => e);\nassert(err.message === 'boom', 'passes the rejection through');\nconst c = makeCancellable(new Promise(() => {}));\nc.cancel();\nerr = await c.promise.catch((e) => e);\nassert(err instanceof Error && err.name === 'CancelError', 'cancel rejects at once');\nconst d = makeCancellable(later('late', 5));\nd.cancel();\nawait later(null, 20);\nassert((await d.promise.catch((e) => e.name)) === 'CancelError', 'late value is ignored');\nconst e = makeCancellable(Promise.resolve(1));\nawait later(null, 5);\ne.cancel();\nassert(await e.promise === 1, 'cancel after settling does nothing');"
+  },
+  {
+    "id": "virtual-dom-to-object",
+    "title": "Render a virtual DOM tree",
+    "difficulty": 3,
+    "topic": "patterns",
+    "prompt": "A virtual node is a string, a number, or { type, props, children }. type is a tag name or a function component. Write render(vnode) that returns plain data, without touching any DOM:\n- strings and numbers become strings\n- null, undefined and booleans become null and are removed from children lists\n- a function type is called with { ...props, children } and its result is rendered\n- a tag becomes { tag, props, children } with props defaulting to {} and children a flat array\nExample: render({ type: 'p', children: ['hi', 1] }) -> { tag: 'p', props: {}, children: ['hi', '1'] }",
+    "starter": "function render(vnode) {\n  // your code\n}",
+    "solution": "function render(vnode) {\n  if (vnode === null || vnode === undefined || typeof vnode === 'boolean') return null;\n  if (typeof vnode === 'string' || typeof vnode === 'number') return String(vnode);\n  const { type, props, children = [] } = vnode;\n  if (typeof type === 'function') return render(type({ ...props, children }));\n  return {\n    tag: type,\n    props: { ...props },\n    children: [children].flat(Infinity).map(render).filter((child) => child !== null),\n  };\n}",
+    "hints": [
+      "Handle the empty values and text values before reading type.",
+      "Children may be nested arrays: flatten them before rendering each one."
+    ],
+    "explanation": "This is the core of React rendering: recurse over the tree and expand components until only host elements remain. Interviewers look for the base cases, component calls, flattening and dropping false/null (but keeping 0).",
+    "tests": "const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);\nassert(render('a') === 'a' && render(0) === '0', 'text');\nassert(render(null) === null && render(false) === null, 'empty values');\nassert(same(render({ type: 'p', children: ['hi', 1] }), { tag: 'p', props: {}, children: ['hi', '1'] }), 'basic tag');\nassert(same(render({ type: 'ul', props: { id: 'x' }, children: [false, [{ type: 'li', children: [0] }, null]] }), { tag: 'ul', props: { id: 'x' }, children: [{ tag: 'li', props: {}, children: ['0'] }] }), 'nested arrays and falsy children');\nconst Hello = ({ name, children }) => ({ type: 'b', children: ['Hi ', name, children] });\nassert(same(render({ type: Hello, props: { name: 'Ana' }, children: ['!'] }), { tag: 'b', props: {}, children: ['Hi ', 'Ana', '!'] }), 'function component');\nassert(render({ type: () => null }) === null, 'component returning nothing');"
+  }
+]

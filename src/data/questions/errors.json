@@ -1,0 +1,558 @@
+[
+  {
+    "id": "errors-001",
+    "topic": "errors",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "try {\n  console.log('try');\n  throw new Error('boom');\n} catch (e) {\n  console.log('catch', e.message);\n} finally {\n  console.log('finally');\n}",
+    "check": "output",
+    "options": [
+      "try, catch boom",
+      "try, catch boom, finally",
+      "try, finally, catch boom",
+      "catch boom, finally"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: finally runs after a handled error too, not only on success.",
+      "Correct: the throw jumps to catch, and finally always runs afterwards.",
+      "Wrong: the handler runs before the cleanup block.",
+      "Wrong: statements before the throw have already executed."
+    ],
+    "explanation": "finally runs whether the try block succeeds, throws or returns. Use it for cleanup such as hiding spinners."
+  },
+  {
+    "id": "errors-002",
+    "topic": "errors",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "function f() {\n  try { return 'try'; }\n  finally { console.log('finally'); }\n}\nconsole.log(f());",
+    "check": "output",
+    "options": [
+      "finally, try",
+      "try, finally",
+      "try",
+      "finally, undefined"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the return value is held, finally runs, then the function returns.",
+      "Wrong: the caller cannot receive the value before finally has completed.",
+      "Wrong: a return inside try does not skip the finally block.",
+      "Wrong: a finally block without its own return leaves the pending value intact."
+    ],
+    "explanation": "finally executes before control leaves the try statement, even on return, break or continue."
+  },
+  {
+    "id": "errors-003",
+    "topic": "errors",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "function f() {\n  try { throw new Error('x'); }\n  finally { return 'done'; }\n}\nconsole.log(f());",
+    "check": "output",
+    "options": [
+      "Error",
+      "undefined",
+      "done, Error",
+      "done"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: the exception was in flight, but an abrupt completion in finally replaces it.",
+      "Wrong: the finally block returns an explicit value.",
+      "Wrong: the discarded exception is not reported later.",
+      "Correct: a return in finally overrides the pending exception, which is silently discarded."
+    ],
+    "explanation": "Never return or throw from finally unless you mean to swallow the original outcome. Linters flag it as `no-unsafe-finally`."
+  },
+  {
+    "id": "errors-004",
+    "topic": "errors",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "function f() {\n  let x = 1;\n  try { return x; }\n  finally { x = 2; }\n}\nconsole.log(f());",
+    "check": "output",
+    "options": [
+      "2",
+      "undefined",
+      "1",
+      "1, 2"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: reassigning the variable afterwards does not change the value already captured for return.",
+      "Wrong: the try block's return is still honoured.",
+      "Correct: the return expression was evaluated before finally ran.",
+      "Wrong: only one value is returned and logged."
+    ],
+    "explanation": "`return x` evaluates x immediately. Mutating an object in finally would be visible, but rebinding the variable is not."
+  },
+  {
+    "id": "errors-005",
+    "topic": "errors",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "try {\n  setTimeout(() => { throw new Error('late'); }, 0);\n  console.log('scheduled');\n} catch (e) {\n  console.log('caught');\n}",
+    "check": "output",
+    "options": [
+      "scheduled, caught",
+      "scheduled, Error",
+      "caught",
+      "scheduled"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: try/catch only covers code on the current call stack, not callbacks run later.",
+      "Correct: the callback runs after the try block has exited, so the error is uncaught.",
+      "Wrong: nothing throws while the try block is executing.",
+      "Wrong: the callback does run and its throw does not vanish."
+    ],
+    "explanation": "Put the try/catch inside the callback, or wrap the work in a promise. The same applies to event handlers."
+  },
+  {
+    "id": "errors-006",
+    "topic": "errors",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "async function main() {\n  try {\n    return Promise.reject(new Error('x'));\n  } catch {\n    console.log('inner');\n  }\n}\nmain().catch(() => console.log('outer'));",
+    "check": "output",
+    "options": [
+      "outer",
+      "inner",
+      "inner, outer",
+      "Error"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: returning a promise without await leaves the try block before the rejection happens.",
+      "Wrong: the catch can only see a rejection that is awaited inside the try.",
+      "Wrong: the local handler never runs here.",
+      "Wrong: the caller attached a handler, so nothing goes unhandled."
+    ],
+    "explanation": "Use `return await` inside try/catch so the rejection is raised within the block. This is one place where `return await` is not redundant."
+  },
+  {
+    "id": "errors-007",
+    "topic": "errors",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "async function load() { throw new Error('fail'); }\ntry {\n  load().catch(() => console.log('promise'));\n} catch {\n  console.log('sync');\n}\nconsole.log('end');",
+    "check": "output",
+    "options": [
+      "sync, end",
+      "promise, end",
+      "end",
+      "end, promise"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: a throw inside an async function is converted into a rejection.",
+      "Wrong: the rejection handler is a microtask that waits for the current script.",
+      "Wrong: a handler is attached to the returned promise and will run.",
+      "Correct: an async function never throws synchronously; it returns a rejected promise handled later."
+    ],
+    "explanation": "Synchronous try/catch cannot catch rejections unless you await. Handle them with await inside try, or `.catch()`."
+  },
+  {
+    "id": "errors-008",
+    "topic": "errors",
+    "difficulty": 1,
+    "question": "Which error type does reading a property of `undefined` throw?",
+    "options": [
+      "ReferenceError",
+      "SyntaxError",
+      "TypeError",
+      "RangeError"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: that is for an identifier that cannot be resolved, or is used in its dead zone.",
+      "Wrong: that is raised while parsing, before code runs.",
+      "Correct: the operation is not valid for a value of that type.",
+      "Wrong: that is for a value outside the allowed set or range."
+    ],
+    "explanation": "Know the common ones: TypeError, ReferenceError, SyntaxError, RangeError, URIError and AggregateError."
+  },
+  {
+    "id": "errors-009",
+    "topic": "errors",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const tests = [() => missing, () => null.x, () => new Array(-1), () => JSON.parse('{')];\nfor (const t of tests) {\n  try { t(); } catch (e) { console.log(e.name); }\n}",
+    "check": "output",
+    "options": [
+      "TypeError, TypeError, RangeError, SyntaxError",
+      "ReferenceError, TypeError, RangeError, SyntaxError",
+      "ReferenceError, ReferenceError, RangeError, SyntaxError",
+      "ReferenceError, TypeError, TypeError, TypeError"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: a name that was never declared fails differently from a bad value.",
+      "Correct: undeclared name, access on null, invalid length and malformed JSON respectively.",
+      "Wrong: null is a value that resolves fine; the failure is what you do with it.",
+      "Wrong: array length and JSON parsing each have their own error class."
+    ],
+    "explanation": "JSON.parse throws SyntaxError at runtime, so it can be caught. A SyntaxError in your own source cannot be caught by that same script."
+  },
+  {
+    "id": "errors-010",
+    "topic": "errors",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "class ApiError extends Error {\n  constructor(msg, status) {\n    super(msg);\n    this.status = status;\n  }\n}\nconst e = new ApiError('nope', 404);\nconsole.log(e.name, e instanceof ApiError, e instanceof Error, e.status);",
+    "check": "output",
+    "options": [
+      "Error true true 404",
+      "ApiError true true 404",
+      "Error true false 404",
+      "TypeError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: name is inherited from Error.prototype unless you set it.",
+      "Wrong: the class name is not copied into the `name` property automatically.",
+      "Wrong: a subclass instance has Error.prototype on its chain.",
+      "Wrong: the constructor calls super before using `this`, so it is valid."
+    ],
+    "explanation": "Set `this.name = 'ApiError'` in the constructor, or define it on the prototype. Custom classes let callers branch with instanceof."
+  },
+  {
+    "id": "errors-011",
+    "topic": "errors",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "class E extends Error {\n  constructor(m) { this.m = m; super(m); }\n}\ntry { new E('x'); } catch (e) { console.log(e.name); }",
+    "check": "output",
+    "options": [
+      "E",
+      "TypeError",
+      "SyntaxError",
+      "ReferenceError"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: construction never gets far enough to produce an instance of the subclass.",
+      "Wrong: the failure is about accessing an uninitialised `this`, which has a different error class.",
+      "Wrong: the code parses; the problem appears when the constructor runs.",
+      "Correct: in a derived class, `this` does not exist until super() has run."
+    ],
+    "explanation": "Call super() before touching `this` in any derived constructor."
+  },
+  {
+    "id": "errors-012",
+    "topic": "errors",
+    "difficulty": 2,
+    "question": "Why should you `throw new Error('msg')` rather than `throw 'msg'`?",
+    "options": [
+      "Throwing a plain string is a SyntaxError in modern JavaScript",
+      "A thrown string cannot be received by any catch block",
+      "Error objects carry a stack, a name and instanceof support",
+      "Strings are thrown asynchronously, so they can escape the try"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: JavaScript allows any value to be thrown.",
+      "Wrong: catch receives whatever value was thrown.",
+      "Correct: a thrown string has none of that diagnostic information.",
+      "Wrong: the type of the thrown value has no effect on timing."
+    ],
+    "explanation": "Because anything can be thrown, robust catch blocks check the value. With TypeScript, the catch variable should be treated as unknown."
+  },
+  {
+    "id": "errors-013",
+    "topic": "errors",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "try {\n  JSON.parse('{bad');\n} catch {\n  console.log('invalid');\n}\nconsole.log('next');",
+    "check": "output",
+    "options": [
+      "SyntaxError",
+      "invalid, next",
+      "invalid",
+      "next"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: omitting `(e)` is legal, and the parse error is caught.",
+      "Correct: the catch binding is optional since ES2019, and execution continues after the statement.",
+      "Wrong: a handled error does not stop the script.",
+      "Wrong: the parse does throw, so the handler runs."
+    ],
+    "explanation": "Use optional catch binding only when the error really is irrelevant. Swallowing errors silently is a common review complaint."
+  },
+  {
+    "id": "errors-014",
+    "topic": "errors",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "Promise.any([Promise.reject(1), Promise.reject(2)])\n  .catch(e => console.log(e.name, e.errors));",
+    "check": "output",
+    "options": [
+      "AggregateError [ 1, 2 ]",
+      "Error 1",
+      "AggregateError 2",
+      "TypeError [ 1, 2 ]"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: when every input rejects, any() rejects with all reasons collected.",
+      "Wrong: any() does not reject with just the first failure.",
+      "Wrong: the errors property holds the whole list, not the last reason.",
+      "Wrong: there is a dedicated error class for multiple failures."
+    ],
+    "explanation": "AggregateError (ES2021) bundles several errors. any() resolves with the first fulfilment and rejects only if all fail."
+  },
+  {
+    "id": "errors-015",
+    "topic": "errors",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "async function fail(ms, m) {\n  await new Promise(r => setTimeout(r, ms));\n  throw new Error(m);\n}\nPromise.all([fail(20, 'slow'), fail(5, 'fast')])\n  .catch(e => console.log(e.message));",
+    "check": "output",
+    "options": [
+      "slow",
+      "slow, fast",
+      "Error",
+      "fast"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: array position does not decide which rejection wins.",
+      "Wrong: a promise rejects once, so the handler runs once.",
+      "Wrong: all() subscribes to every input, so the later rejection is not reported as unhandled.",
+      "Correct: all() rejects with the first rejection in time, not the first in array order."
+    ],
+    "explanation": "Promise.all fails fast but does not cancel the other work. Use allSettled to see every outcome, or AbortController to cancel."
+  },
+  {
+    "id": "errors-016",
+    "topic": "errors",
+    "difficulty": 3,
+    "question": "Which events catch otherwise unhandled promise rejections globally?",
+    "options": [
+      "`window.onerror` and a `try/catch` around the Node entry file",
+      "`rejectionhandled`, in both the browser and the Node process",
+      "`unhandledrejection` in browsers, `unhandledRejection` in Node",
+      "None exists: such rejections are always ignored without notice"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: neither sees a rejected promise that nobody handled.",
+      "Wrong: that signals a handler being attached late, after a rejection was already reported.",
+      "Correct: the window event and the process event are the last-resort hooks, mainly for logging.",
+      "Wrong: runtimes do track them."
+    ],
+    "explanation": "Since Node 15 an unhandled rejection crashes the process by default. Global hooks are for reporting, not a substitute for local handling."
+  },
+  {
+    "id": "errors-017",
+    "topic": "errors",
+    "difficulty": 3,
+    "question": "Why is `Error.isError(value)` (ES2026) preferable to `value instanceof Error` in some cases?",
+    "options": [
+      "It also returns true for any object with a `message` string",
+      "It also correctly recognises errors made in another realm",
+      "It catches the thrown error as well as testing what it is",
+      "It is the only way to detect custom subclasses of `Error`"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: duck-typed objects are exactly what it rejects.",
+      "Correct: it checks the internal error brand, so iframe or vm errors pass and imitation objects do not.",
+      "Wrong: it is a pure predicate with no control-flow effect.",
+      "Wrong: instanceof handles subclasses within the same realm."
+    ],
+    "explanation": "Each realm has its own Error constructor, so instanceof can return false across them. Error.isError mirrors Array.isArray."
+  },
+  {
+    "id": "errors-018",
+    "topic": "errors",
+    "difficulty": 2,
+    "question": "`fetch` receives a 404 response. What happens?",
+    "options": [
+      "It fulfils, so you must check `response.ok` yourself",
+      "It rejects with a TypeError naming the 404 status",
+      "It rejects with an HTTPError carrying the response",
+      "It stays pending until a retry finally succeeds"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: fetch rejects for network-level failures and aborts, not for HTTP status codes.",
+      "Wrong: that happens when no response is obtained at all.",
+      "Wrong: there is no such built-in error.",
+      "Wrong: fetch does not retry."
+    ],
+    "explanation": "A common bug is catching only rejections and parsing an error page as data. Check `ok`, then throw your own error. Axios differs by rejecting on non-2xx by default."
+  },
+  {
+    "id": "errors-019",
+    "topic": "errors",
+    "difficulty": 2,
+    "question": "What is true about React error boundaries?",
+    "options": [
+      "They catch every error in the app, including timer callbacks",
+      "A boundary catches errors thrown by its own render method too",
+      "They are written with a built-in `useErrorBoundary` hook",
+      "They catch errors thrown while rendering their child tree"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: callbacks outside React's render cycle are not routed to them.",
+      "Wrong: it protects its subtree; its own failure goes to a parent boundary.",
+      "Wrong: the built-in mechanism is still class methods, or a library wrapping them.",
+      "Correct: rendering and lifecycle errors are caught, but event handlers and plain async callbacks are not."
+    ],
+    "explanation": "Implement with `getDerivedStateFromError` and `componentDidCatch`. Crucial in React Native to avoid a whole-screen crash."
+  },
+  {
+    "id": "errors-020",
+    "topic": "errors",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "try {\n  try { throw new Error('a'); }\n  catch (e) { throw new Error('b', { cause: e }); }\n  finally { console.log('f'); }\n} catch (e) {\n  console.log(e.message, e.cause.message);\n}",
+    "check": "output",
+    "options": [
+      "b a, f",
+      "f, a a",
+      "f, b a",
+      "Error"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: control cannot leave the inner statement without running its finally first.",
+      "Wrong: the outer handler receives the newly thrown error, not the original.",
+      "Correct: the inner finally runs before the rethrown error reaches the outer handler.",
+      "Wrong: the rethrow is inside an outer try, so it is caught."
+    ],
+    "explanation": "Rethrow with `cause` to add context without losing the original stack."
+  },
+  {
+    "id": "errors-021",
+    "topic": "errors",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "async function retry(fn, times) {\n  for (let i = 1; i <= times; i++) {\n    try { return await fn(i); }\n    catch (e) { console.log('fail', i); }\n  }\n  return 'gave up';\n}\nretry(async i => { if (i < 3) throw 1; return 'ok'; }, 5).then(console.log);",
+    "check": "output",
+    "options": [
+      "ok",
+      "fail 1, fail 2, ok",
+      "fail 1, fail 2, ok, fail 4, fail 5",
+      "fail 1, gave up"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the first two attempts do reject and are logged.",
+      "Correct: each rejection is caught by the awaiting loop, and the first success returns out of it.",
+      "Wrong: return leaves the function, so no further iterations run.",
+      "Wrong: a caught error does not end the loop."
+    ],
+    "explanation": "`return await` matters here: without await the rejection would escape the try. Real retries add backoff and retry only transient errors."
+  },
+  {
+    "id": "errors-022",
+    "topic": "errors",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "Promise.resolve()\n  .then(() => { throw new Error('x'); })\n  .then(() => console.log('A'))\n  .catch(() => console.log('B'))\n  .then(() => console.log('C'));",
+    "check": "output",
+    "options": [
+      "B, C",
+      "A, B, C",
+      "B",
+      "Error"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the rejection skips the success handler, is handled by catch, and the chain then continues fulfilled.",
+      "Wrong: a success handler is skipped while the chain is rejected.",
+      "Wrong: catch returns a fulfilled promise, so later then handlers still run.",
+      "Wrong: there is a catch further down the chain."
+    ],
+    "explanation": "catch is recovery: after it returns normally the chain is fulfilled. Rethrow inside catch to keep it rejected."
+  },
+  {
+    "id": "errors-023",
+    "topic": "errors",
+    "difficulty": 1,
+    "question": "What is the best practice for a catch block that cannot actually handle the error?",
+    "options": [
+      "Leave the block empty so the app keeps running",
+      "Return null everywhere and never mention the error",
+      "Call `location.reload()`",
+      "Add context or log it, then rethrow"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: this hides failures and leaves state inconsistent.",
+      "Wrong: it turns a clear failure into a confusing one later.",
+      "Wrong: reloading is not error handling and loses user state.",
+      "Correct: callers still learn that the operation failed."
+    ],
+    "explanation": "Handle errors where you can do something meaningful; otherwise let them propagate. Silent fallbacks mask bad data."
+  },
+  {
+    "id": "errors-024",
+    "topic": "errors",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const err = new TypeError('bad');\nconsole.log(String(err), JSON.stringify(err));",
+    "check": "output",
+    "options": [
+      "TypeError: bad {\"message\":\"bad\"}",
+      "bad {}",
+      "TypeError: bad {}",
+      "[object Error] {\"name\":\"TypeError\",\"message\":\"bad\"}"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: the message property is non-enumerable.",
+      "Wrong: the string form includes the error's name.",
+      "Correct: toString joins name and message, but those are not enumerable own properties, so JSON sees nothing.",
+      "Wrong: errors override toString, and name lives on the prototype."
+    ],
+    "explanation": "When sending errors to a logger or API, copy name, message and stack explicitly."
+  },
+  {
+    "id": "errors-025",
+    "topic": "errors",
+    "difficulty": 3,
+    "question": "How do you cancel a fetch that takes longer than 5 seconds in modern runtimes, and recognise that case?",
+    "options": [
+      "Pass `{ timeout: 5000 }` to fetch; expect a `response.status` of 408",
+      "Pass `AbortSignal.timeout(5000)`; expect a `TimeoutError`",
+      "Race fetch against a timer; the race aborts the request for you",
+      "Call `response.cancel()` before awaiting; expect `CancelError`"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: fetch has no timeout option, and no server response is produced by a client-side limit.",
+      "Correct: the fetch rejects with that DOMException when the timer fires.",
+      "Wrong: race only stops waiting, the request keeps going.",
+      "Wrong: there is no response object until the promise fulfils."
+    ],
+    "explanation": "A manual `AbortController.abort()` rejects with `AbortError` instead. `AbortSignal.any` combines user cancel with a timeout. Note React Native support for these statics can lag, so check your runtime."
+  },
+  {
+    "id": "errors-026",
+    "topic": "errors",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "new Promise(() => { throw new Error('sync'); })\n  .catch((e) => console.log('caught', e.message));\nnew Promise((resolve) => {\n  resolve('ok');\n  throw new Error('late');\n}).then((v) => console.log(v), () => console.log('rejected'));",
+    "check": "output",
+    "options": [
+      "caught sync, ok",
+      "caught sync, rejected",
+      "Error",
+      "ok, caught sync"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: a synchronous throw rejects the promise, but it is ignored once the promise is already resolved.",
+      "Wrong: a promise that has been resolved cannot be rejected afterwards.",
+      "Wrong: the executor catches synchronous throws, so nothing escapes.",
+      "Wrong: the first promise is already rejected when its handler is attached, so its reaction is queued first."
+    ],
+    "explanation": "The Promise constructor wraps the executor in an implicit try/catch. Only synchronous throws are captured, and only the first settlement counts."
+  }
+]

@@ -1,0 +1,706 @@
+[
+  {
+    "id": "objectmethods-001",
+    "topic": "objectmethods",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const o = { a: 1, b: 2 };\nconsole.log(Object.keys(o), Object.values(o), Object.entries(o));",
+    "check": "output",
+    "options": [
+      "[ 'a', 'b' ] [ 1, 2 ] [ 'a', 1, 'b', 2 ]",
+      "[ 1, 2 ] [ 'a', 'b' ] [ [ 'a', 1 ], [ 'b', 2 ] ]",
+      "[ 'a', 'b' ] [ 1, 2 ] [ { a: 1 }, { b: 2 } ]",
+      "[ 'a', 'b' ] [ 1, 2 ] [ [ 'a', 1 ], [ 'b', 2 ] ]"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: entries returns nested pairs, not a flat list.",
+      "Wrong: keys are the property names and values are their contents.",
+      "Wrong: each entry is a two-item array, not an object.",
+      "Correct: the three methods give names, values and pairs of own enumerable string properties."
+    ],
+    "explanation": "These are the standard ways to iterate an object."
+  },
+  {
+    "id": "objectmethods-002",
+    "topic": "objectmethods",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(Object.keys({ b: 1, 10: 1, 2: 1, a: 1 }));",
+    "check": "output",
+    "options": [
+      "[ 'b', '10', '2', 'a' ]",
+      "[ '10', '2', 'b', 'a' ]",
+      "[ '2', '10', 'b', 'a' ]",
+      "[ '2', '10', 'a', 'b' ]"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: integer-like keys do not keep their insertion position.",
+      "Wrong: integer keys are ordered numerically, not as text.",
+      "Correct: integer-like keys come first in ascending order, then other strings in insertion order.",
+      "Wrong: the other string keys are not sorted alphabetically."
+    ],
+    "explanation": "Property order: array indexes ascending, strings by insertion, then symbols."
+  },
+  {
+    "id": "objectmethods-003",
+    "topic": "objectmethods",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const t = { a: 1 };\nconst r = Object.assign(t, { b: 2 }, { a: 3 });\nconsole.log(r === t, t);",
+    "check": "output",
+    "options": [
+      "false { a: 1 }",
+      "true { a: 3, b: 2 }",
+      "true { a: 1, b: 2 }",
+      "true { b: 2, a: 3 }"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the first argument is mutated, not copied.",
+      "Correct: assign writes into the target and returns it, and later sources win.",
+      "Wrong: a later source overwrites an existing property.",
+      "Wrong: overwriting a property keeps its original position."
+    ],
+    "explanation": "Use Object.assign({}, a, b) or { ...a, ...b } to avoid mutating."
+  },
+  {
+    "id": "objectmethods-004",
+    "topic": "objectmethods",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const src = { inner: { n: 1 } };\nconst copy = Object.assign({}, src);\ncopy.inner.n = 2;\nconsole.log(src.inner.n, copy === src);",
+    "check": "output",
+    "options": [
+      "2 false",
+      "1 false",
+      "2 true",
+      "1 true"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the copy is shallow, so both objects share the nested one.",
+      "Wrong: nested objects are not cloned by assign.",
+      "Wrong: the outer object is a new one.",
+      "Wrong: both the identity and the nested sharing are the opposite of this."
+    ],
+    "explanation": "For deep copies use structuredClone."
+  },
+  {
+    "id": "objectmethods-005",
+    "topic": "objectmethods",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const o = Object.freeze({ a: 1, n: { b: 1 } });\no.a = 2;\no.n.b = 2;\nconsole.log(o.a, o.n.b, Object.isFrozen(o), Object.isFrozen(o.n));",
+    "check": "output",
+    "options": [
+      "1 2 true false",
+      "1 1 true true",
+      "2 2 false false",
+      "TypeError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: freeze is shallow: the top level is locked but the nested object is not.",
+      "Wrong: freeze does not recurse into nested objects.",
+      "Wrong: writes to the frozen level are ignored in sloppy mode.",
+      "Wrong: outside strict mode the failed write is silent."
+    ],
+    "explanation": "In strict mode or modules, writing to a frozen property throws. Deep freeze needs recursion."
+  },
+  {
+    "id": "objectmethods-006",
+    "topic": "objectmethods",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const o = Object.seal({ a: 1 });\no.a = 2;\no.b = 3;\ndelete o.a;\nconsole.log(o, Object.isSealed(o), Object.isFrozen(o));",
+    "check": "output",
+    "options": [
+      "{ a: 1 } true true",
+      "{ a: 2, b: 3 } true false",
+      "{} true false",
+      "{ a: 2 } true false"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: seal still allows writing to existing writable properties.",
+      "Wrong: new properties cannot be added to a sealed object.",
+      "Wrong: delete fails on a sealed object.",
+      "Correct: sealed objects allow changing existing values but not adding or deleting."
+    ],
+    "explanation": "preventExtensions blocks adding; seal also blocks deleting; freeze also blocks writing."
+  },
+  {
+    "id": "objectmethods-007",
+    "topic": "objectmethods",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const o = { a: 1 };\nObject.preventExtensions(o);\no.b = 2;\ndelete o.a;\nconsole.log(o, Object.isExtensible(o), Object.isSealed(o));",
+    "check": "output",
+    "options": [
+      "{ a: 1 } false true",
+      "{ b: 2 } false false",
+      "{} false true",
+      "{} false false"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: preventExtensions does not block delete.",
+      "Wrong: new properties cannot be added.",
+      "Correct: deletion is allowed, and an empty non-extensible object counts as sealed.",
+      "Wrong: with no properties left, there is nothing configurable, which satisfies the sealed test."
+    ],
+    "explanation": "isSealed is true when the object is non-extensible and every own property is non-configurable, vacuously true when empty."
+  },
+  {
+    "id": "objectmethods-008",
+    "topic": "objectmethods",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const o = {};\nObject.defineProperty(o, 'x', { value: 1 });\no.x = 2;\nconsole.log(o.x, Object.keys(o), o);",
+    "check": "output",
+    "options": [
+      "2 [ 'x' ] { x: 2 }",
+      "1 [] {}",
+      "1 [ 'x' ] { x: 1 }",
+      "2 [] {}"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: defineProperty does not use the defaults of a normal assignment.",
+      "Correct: omitted flags default to false: not writable, not enumerable, not configurable.",
+      "Wrong: a non-enumerable property is left out of keys and of the printed object.",
+      "Wrong: a non-writable property ignores assignment."
+    ],
+    "explanation": "Know the descriptor flags: writable, enumerable, configurable, or get and set for accessors."
+  },
+  {
+    "id": "objectmethods-009",
+    "topic": "objectmethods",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const o = Object.defineProperties({}, {\n  a: { value: 1, enumerable: true },\n  b: { get() { return this.a + 1; } }\n});\nconsole.log(Object.keys(o), o.b);",
+    "check": "output",
+    "options": [
+      "[ 'a', 'b' ] 2",
+      "[ 'a' ] 2",
+      "[ 'a' ] undefined",
+      "[] 2"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: b did not set enumerable, so it defaults to false.",
+      "Correct: only the enumerable property is listed, but the getter still works.",
+      "Wrong: non-enumerable properties can still be read directly.",
+      "Wrong: a was explicitly marked enumerable."
+    ],
+    "explanation": "defineProperties sets several descriptors at once."
+  },
+  {
+    "id": "objectmethods-010",
+    "topic": "objectmethods",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const d = Object.getOwnPropertyDescriptor({ a: 1 }, 'a');\nconsole.log(d);",
+    "check": "output",
+    "options": [
+      "{ value: 1, writable: true, enumerable: true, configurable: true }",
+      "{ value: 1, writable: false, enumerable: false, configurable: false }",
+      "1",
+      "{ value: 1 }"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: literal properties have all flags on.",
+      "Wrong: those are the defaults of defineProperty, not of object literals.",
+      "Wrong: the method returns a descriptor object, not the value.",
+      "Wrong: the descriptor always includes the three flags for data properties."
+    ],
+    "explanation": "getOwnPropertyDescriptors (plural) lets you copy getters correctly, which assign cannot."
+  },
+  {
+    "id": "objectmethods-011",
+    "topic": "objectmethods",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const src = { get now() { return 'x'; } };\nconst a = Object.assign({}, src);\nconst b = Object.defineProperties({}, Object.getOwnPropertyDescriptors(src));\nconsole.log(Object.getOwnPropertyDescriptor(a, 'now').value, typeof Object.getOwnPropertyDescriptor(b, 'now').get);",
+    "check": "output",
+    "options": [
+      "undefined function",
+      "x undefined",
+      "undefined undefined",
+      "x function"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: assign reads the getter and stores a plain value.",
+      "Wrong: copying descriptors keeps the getter function.",
+      "Wrong: both copies do contain the property in some form.",
+      "Correct: assign calls the getter and copies the result, while descriptors preserve the accessor."
+    ],
+    "explanation": "This is the classic reason getOwnPropertyDescriptors was added in ES2017."
+  },
+  {
+    "id": "objectmethods-012",
+    "topic": "objectmethods",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const s = Symbol('s');\nconst o = { a: 1, [s]: 2 };\nObject.defineProperty(o, 'h', { value: 3 });\nconsole.log(Object.keys(o), Object.getOwnPropertyNames(o), Object.getOwnPropertySymbols(o));",
+    "check": "output",
+    "options": [
+      "[ 'a', 'h' ] [ 'a', 'h' ] [ Symbol(s) ]",
+      "[ 'a' ] [ 'a', 'h', Symbol(s) ] [ Symbol(s) ]",
+      "[ 'a' ] [ 'a', 'h' ] [ Symbol(s) ]",
+      "[ 'a', Symbol(s) ] [ 'a', 'h' ] [ Symbol(s) ]"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: keys hides non-enumerable properties.",
+      "Wrong: the names method returns string keys only.",
+      "Correct: keys skips symbols and non-enumerables, getOwnPropertyNames includes non-enumerable strings, and symbols need their own method.",
+      "Wrong: Object.keys never reports symbol keys."
+    ],
+    "explanation": "Reflect.ownKeys returns all own keys, strings and symbols."
+  },
+  {
+    "id": "objectmethods-013",
+    "topic": "objectmethods",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const proto = { hi() { return 'hi'; } };\nconst o = Object.create(proto);\no.x = 1;\nconsole.log(o.hi(), Object.keys(o), Object.getPrototypeOf(o) === proto, 'hi' in o);",
+    "check": "output",
+    "options": [
+      "hi [ 'x', 'hi' ] true true",
+      "hi [ 'x' ] true false",
+      "hi [ 'x' ] true true",
+      "hi [ 'x' ] false true"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: keys lists own properties only.",
+      "Wrong: the in operator searches the prototype chain.",
+      "Correct: the method is inherited: found by in and calls, but not an own key.",
+      "Wrong: Object.create sets the given object as the prototype."
+    ],
+    "explanation": "Object.create(proto) is the purest form of prototypal inheritance."
+  },
+  {
+    "id": "objectmethods-014",
+    "topic": "objectmethods",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const d = Object.create(null);\nd.a = 1;\nconsole.log(typeof d.toString, Object.getPrototypeOf(d), Object.hasOwn(d, 'a'));",
+    "check": "output",
+    "options": [
+      "function null true",
+      "undefined null true",
+      "undefined {} true",
+      "undefined null false"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: with no prototype there is nothing to inherit toString from.",
+      "Correct: the object has no prototype, so no inherited methods, but static helpers still work.",
+      "Wrong: the prototype really is null.",
+      "Wrong: the property was assigned directly on the object."
+    ],
+    "explanation": "Null-prototype objects make safe dictionaries. Use Object.hasOwn since d.hasOwnProperty does not exist."
+  },
+  {
+    "id": "objectmethods-015",
+    "topic": "objectmethods",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const p = { inherited: 1 };\nconst o = Object.setPrototypeOf({ own: 2 }, p);\nconsole.log(Object.hasOwn(o, 'own'), o.hasOwnProperty('inherited'), o.inherited, p.isPrototypeOf(o));",
+    "check": "output",
+    "options": [
+      "true false 1 true",
+      "true true 1 true",
+      "true false undefined true",
+      "true false 1 false"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: inherited properties are readable but not own, and p is on the chain.",
+      "Wrong: hasOwnProperty ignores the prototype chain.",
+      "Wrong: reading a property does search the prototype.",
+      "Wrong: isPrototypeOf checks whether the object is in the chain of the argument."
+    ],
+    "explanation": "Object.hasOwn (ES2022) is the preferred own-property check. setPrototypeOf is slow in hot code."
+  },
+  {
+    "id": "objectmethods-016",
+    "topic": "objectmethods",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const o = Object.defineProperty({ a: 1 }, 'b', { value: 2 });\nconsole.log(o.propertyIsEnumerable('a'), o.propertyIsEnumerable('b'), o.propertyIsEnumerable('toString'));",
+    "check": "output",
+    "options": [
+      "true true false",
+      "true false true",
+      "false false false",
+      "true false false"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: a property defined without enumerable is not enumerable.",
+      "Wrong: inherited properties are not considered.",
+      "Wrong: literal properties are enumerable.",
+      "Correct: only own enumerable properties report true."
+    ],
+    "explanation": "propertyIsEnumerable checks own and enumerable together."
+  },
+  {
+    "id": "objectmethods-017",
+    "topic": "objectmethods",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log(({}).toString(), String([1, 2]), Object.prototype.toString.call([]), Object.prototype.toString.call(null));",
+    "check": "output",
+    "options": [
+      "{} 1,2 [object Array] [object Null]",
+      "[object Object] [1,2] [object Object] [object Null]",
+      "[object Object] 1,2 [object Array] TypeError",
+      "[object Object] 1,2 [object Array] [object Null]"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: the default toString does not print braces.",
+      "Wrong: arrays stringify without brackets and are tagged as Array.",
+      "Wrong: call with null is allowed for this particular method.",
+      "Correct: objects and arrays override toString differently, and the prototype version reveals the internal tag."
+    ],
+    "explanation": "Object.prototype.toString.call(v) is the classic precise type check."
+  },
+  {
+    "id": "objectmethods-018",
+    "topic": "objectmethods",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const money = { valueOf() { return 5; }, toString() { return 'five'; } };\nconsole.log(money + 1, `${money}`, money * 2);",
+    "check": "output",
+    "options": [
+      "five1 five 10",
+      "6 5 10",
+      "6 five 10",
+      "6 five NaN"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: the + operator uses the default hint, which tries valueOf first.",
+      "Wrong: template literals request a string conversion.",
+      "Correct: arithmetic and + prefer valueOf, template literals prefer toString.",
+      "Wrong: multiplication converts with valueOf successfully."
+    ],
+    "explanation": "Symbol.toPrimitive overrides both."
+  },
+  {
+    "id": "objectmethods-019",
+    "topic": "objectmethods",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(Object.is(NaN, NaN), Object.is(0, -0), NaN === NaN, 0 === -0);",
+    "check": "output",
+    "options": [
+      "true true false true",
+      "true false false true",
+      "false false false true",
+      "true false true true"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: Object.is distinguishes the two zeros.",
+      "Correct: Object.is differs from === only for NaN and signed zero.",
+      "Wrong: Object.is considers NaN equal to itself.",
+      "Wrong: strict equality never matches NaN with NaN."
+    ],
+    "explanation": "React uses Object.is to compare state and hook dependencies."
+  },
+  {
+    "id": "objectmethods-020",
+    "topic": "objectmethods",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const o = { a: 1, b: 2 };\nconsole.log(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v * 10])));",
+    "check": "output",
+    "options": [
+      "{ a: 10, b: 20 }",
+      "[ [ 'a', 10 ], [ 'b', 20 ] ]",
+      "{ a: 1, b: 2 }",
+      "{ 0: 10, 1: 20 }"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: entries, map and fromEntries transform the values while keeping the keys.",
+      "Wrong: fromEntries turns the pairs back into an object.",
+      "Wrong: the new object is built from the mapped pairs.",
+      "Wrong: the first item of each pair becomes the key."
+    ],
+    "explanation": "This trio is the standard \"map over an object\" answer."
+  },
+  {
+    "id": "objectmethods-021",
+    "topic": "objectmethods",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const g = Object.groupBy([1, 2, 3, 4, 5], n => n % 2 ? 'odd' : 'even');\nconsole.log(g.odd, g.even, Object.getPrototypeOf(g));",
+    "check": "output",
+    "options": [
+      "[ 1, 3, 5 ] [ 2, 4 ] null",
+      "[ 1, 3, 5 ] [ 2, 4 ] {}",
+      "[ 2, 4 ] [ 1, 3, 5 ] null",
+      "undefined undefined null"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the result is a null-prototype object whose arrays keep the original order.",
+      "Wrong: the grouping result deliberately has no prototype.",
+      "Wrong: a remainder of 1 is truthy and labels the value as odd.",
+      "Wrong: the callback return values become property names."
+    ],
+    "explanation": "Object.groupBy (ES2024) replaces the reduce grouping idiom. It is a static method, not an array method."
+  },
+  {
+    "id": "objectmethods-022",
+    "topic": "objectmethods",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log(JSON.stringify({ a: undefined, b: () => 1, c: Symbol('x'), d: null, e: NaN }));",
+    "check": "output",
+    "options": [
+      "{\"a\":null,\"b\":null,\"c\":null,\"d\":null,\"e\":null}",
+      "{\"d\":null,\"e\":NaN}",
+      "TypeError",
+      "{\"d\":null,\"e\":null}"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: unsupported values are omitted from objects rather than nulled.",
+      "Wrong: NaN is not valid JSON.",
+      "Wrong: none of these values cause an error.",
+      "Correct: undefined, functions and symbols are dropped from objects, and NaN becomes null."
+    ],
+    "explanation": "Infinity also becomes null. This explains data lost after a round trip."
+  },
+  {
+    "id": "objectmethods-023",
+    "topic": "objectmethods",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(JSON.stringify([undefined, () => 1, Symbol('x'), Infinity]), JSON.stringify(undefined));",
+    "check": "output",
+    "options": [
+      "[] undefined",
+      "[null,null,null,null] null",
+      "[null,null,null,null] undefined",
+      "[null,null,null,Infinity] undefined"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: array length is preserved.",
+      "Wrong: a bare undefined has no JSON form at all, so it does not turn into null at the top level.",
+      "Correct: inside arrays unsupported values become null to keep positions, and a bare undefined gives no string.",
+      "Wrong: Infinity has no JSON form."
+    ],
+    "explanation": "Objects and arrays treat unsupported values differently."
+  },
+  {
+    "id": "objectmethods-024",
+    "topic": "objectmethods",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const o = { d: new Date(0), toJSON: undefined };\nconst r = JSON.parse(JSON.stringify(o));\nconsole.log(typeof r.d, r.d);",
+    "check": "output",
+    "options": [
+      "object 1970-01-01T00:00:00.000Z",
+      "string 1970-01-01T00:00:00.000Z",
+      "number 0",
+      "undefined undefined"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: JSON has no date type.",
+      "Correct: Date has a toJSON that gives an ISO string, and parse does not turn it back into a Date.",
+      "Wrong: dates serialise as ISO text, not timestamps.",
+      "Wrong: a toJSON set to undefined is not a function, so the outer object serialises normally."
+    ],
+    "explanation": "Revive dates with the reviver argument of JSON.parse."
+  },
+  {
+    "id": "objectmethods-025",
+    "topic": "objectmethods",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const s = JSON.stringify({ a: 1, b: 'x', n: { a: 2 } }, ['a', 'n']);\nconsole.log(s);",
+    "check": "output",
+    "options": [
+      "{\"a\":1,\"n\":{}}",
+      "{\"a\":1,\"n\":{\"a\":2}}",
+      "[\"a\",\"n\"]",
+      "{\"b\":\"x\"}"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the list applies to nested keys, and the nested \"a\" is on it.",
+      "Correct: an array replacer is an allow list of keys applied at every level.",
+      "Wrong: the second argument filters properties and is not the output.",
+      "Wrong: the listed keys are kept, not removed."
+    ],
+    "explanation": "The replacer can be an array of keys or a function; useful for redacting secrets."
+  },
+  {
+    "id": "objectmethods-026",
+    "topic": "objectmethods",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(JSON.stringify({ a: 1, p: 'secret' }, (k, v) => k === 'p' ? undefined : v));\nconsole.log(JSON.parse('{\"a\":\"1\"}', (k, v) => k === 'a' ? Number(v) : v));",
+    "check": "output",
+    "options": [
+      "{\"a\":1}, { a: 1 }",
+      "{\"a\":1,\"p\":null}, { a: 1 }",
+      "{\"a\":1}, { a: NaN }",
+      "{}, { a: 1 }"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: returning undefined removes a key, and the reviver replaces values while parsing.",
+      "Wrong: an undefined returned for an object key omits it.",
+      "Wrong: the reviver converts a string that holds a valid number.",
+      "Wrong: other values are passed through unchanged."
+    ],
+    "explanation": "Both functions are called for every key, and last for the root with key \"\"."
+  },
+  {
+    "id": "objectmethods-027",
+    "topic": "objectmethods",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(JSON.stringify({ a: [1] }, null, 2).split('\\n').length);",
+    "check": "output",
+    "options": [
+      "1",
+      "3",
+      "2",
+      "5"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: the third argument turns on pretty printing.",
+      "Wrong: the nested array is also expanded onto several lines.",
+      "Wrong: the number 2 is the indent width, not the line count.",
+      "Correct: with indentation each brace, bracket and element gets its own line."
+    ],
+    "explanation": "The third argument sets indentation and is used for readable logs and files."
+  },
+  {
+    "id": "objectmethods-028",
+    "topic": "objectmethods",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const o = { x: 1, toJSON() { return { y: this.x + 1 }; } };\nconsole.log(JSON.stringify({ o }));",
+    "check": "output",
+    "options": [
+      "{\"o\":{\"x\":1}}",
+      "{\"y\":2}",
+      "{\"o\":{\"y\":2}}",
+      "{\"o\":{\"x\":1,\"y\":2}}"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: a toJSON method takes precedence over own properties.",
+      "Wrong: the wrapper object around it is still serialised.",
+      "Correct: stringify serialises whatever toJSON returns.",
+      "Wrong: the returned value replaces the object instead of merging."
+    ],
+    "explanation": "toJSON customises serialisation; Date uses it."
+  },
+  {
+    "id": "objectmethods-029",
+    "topic": "objectmethods",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const a = {};\na.self = a;\ntry { JSON.stringify(a); } catch (e) { console.log(e.name); }\ntry { JSON.stringify({ n: 1n }); } catch (e) { console.log(e.name); }",
+    "check": "output",
+    "options": [
+      "RangeError, TypeError",
+      "TypeError",
+      "TypeError, TypeError",
+      "SyntaxError, TypeError"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: cycles are detected and reported rather than overflowing the stack.",
+      "Wrong: BigInt has no default JSON form, so the second call also throws.",
+      "Correct: both circular structures and BigInt values cannot be serialised.",
+      "Wrong: SyntaxError belongs to parsing, not serialising."
+    ],
+    "explanation": "Handle cycles with a WeakSet in a replacer and BigInt by converting to string."
+  },
+  {
+    "id": "objectmethods-030",
+    "topic": "objectmethods",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "try {\n  JSON.parse(\"{'a': 1}\");\n} catch (e) {\n  console.log(e.name);\n}\nconsole.log(JSON.parse('\"hi\"'), JSON.parse('null'));",
+    "check": "output",
+    "options": [
+      "hi null",
+      "SyntaxError, hi null",
+      "TypeError, hi null",
+      "SyntaxError, hi undefined"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: single-quoted keys are not valid JSON.",
+      "Correct: JSON requires double quotes, and any JSON value may be at the top level.",
+      "Wrong: malformed text is reported as a syntax problem.",
+      "Wrong: the text \"null\" is valid JSON with its own value."
+    ],
+    "explanation": "Always wrap JSON.parse of external data in try/catch. Trailing commas and comments are invalid too."
+  },
+  {
+    "id": "objectmethods-031",
+    "topic": "objectmethods",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const o = { d: new Date(0), m: new Map([[1, 2]]), u: undefined };\nconst c = structuredClone(o);\nconsole.log(c.d instanceof Date, c.m.get(1), 'u' in c);\nstructuredClone({ f() {} });",
+    "check": "output",
+    "options": [
+      "true 2 true, DataCloneError",
+      "false undefined false, DataCloneError",
+      "true 2 true",
+      "true 2 false, DataCloneError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: structuredClone keeps dates, maps and undefined, but cannot clone functions.",
+      "Wrong: that describes a JSON round trip, not a structured clone.",
+      "Wrong: functions are not cloneable.",
+      "Wrong: a property holding undefined is preserved."
+    ],
+    "explanation": "Compare structuredClone with JSON.parse(JSON.stringify()) in deep-copy questions."
+  },
+  {
+    "id": "objectmethods-032",
+    "topic": "objectmethods",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(Object.keys('hi'), Object.entries([7]), { ...null, ...'ab' });",
+    "check": "output",
+    "options": [
+      "[ '0', '1' ] [ [ '0', 7 ] ] { '0': 'a', '1': 'b' }",
+      "[] [ [ 0, 7 ] ] { '0': 'a', '1': 'b' }",
+      "[ '0', '1' ] [ [ '0', 7 ] ] {}",
+      "TypeError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: strings and arrays expose their indexes as string keys, and spreading null adds nothing.",
+      "Wrong: a string has own index properties, and property keys are never numbers.",
+      "Wrong: a string spread into an object copies its indexed characters.",
+      "Wrong: object spread ignores null instead of throwing."
+    ],
+    "explanation": "Object.keys and friends coerce primitives to objects (only null and undefined throw there). Object spread silently skips null and undefined."
+  }
+]

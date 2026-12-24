@@ -1,0 +1,622 @@
+[
+  {
+    "id": "prototypes-001",
+    "topic": "prototypes",
+    "difficulty": 1,
+    "question": "What happens when you read a property that an object does not have itself?",
+    "options": [
+      "The prototype chain is searched until found or null is reached",
+      "A ReferenceError is thrown",
+      "Only Object.prototype is checked, then undefined is returned",
+      "The property is copied from the prototype onto the object, and later reads use that copy"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: lookup walks the chain of prototypes and yields undefined only after the chain ends.",
+      "Wrong: missing properties never throw; ReferenceError is for unresolved identifiers.",
+      "Wrong: every link in the chain is searched, not just the root.",
+      "Wrong: reading never creates or copies properties."
+    ],
+    "explanation": "Prototypal inheritance is delegation: objects link to other objects and lookups follow those links. Say the chain normally ends at Object.prototype, whose prototype is null."
+  },
+  {
+    "id": "prototypes-002",
+    "topic": "prototypes",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const animal = { eats: true };\nconst dog = Object.create(animal);\nconsole.log(dog.eats, Object.hasOwn(dog, 'eats'));",
+    "check": "output",
+    "options": [
+      "true true",
+      "undefined false",
+      "false false",
+      "true false"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: Object.create links to the object; it does not copy its properties.",
+      "Wrong: property reads do search the prototype.",
+      "Wrong: the inherited value keeps whatever the prototype holds.",
+      "Correct: the value is found through the prototype, so it is readable but not an own property."
+    ],
+    "explanation": "Object.create(proto) makes an empty object whose internal prototype is proto. Distinguish own from inherited properties."
+  },
+  {
+    "id": "prototypes-003",
+    "topic": "prototypes",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "function User(n) { this.n = n; }\nUser.prototype.hi = function () { return 'hi ' + this.n; };\nconst a = new User('A');\nconst b = new User('B');\nconsole.log(a.hi === b.hi, a.hi());",
+    "check": "output",
+    "options": [
+      "false hi A",
+      "true hi undefined",
+      "true hi A",
+      "false hi B"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: prototype methods are not re-created for each instance.",
+      "Wrong: the method is called on a, so this refers to that instance.",
+      "Correct: both instances find the same function on User.prototype, and this is the instance it was called on.",
+      "Wrong: calling through a never picks up data from another instance."
+    ],
+    "explanation": "Methods on the prototype are shared by all instances, which saves memory compared with assigning them in the constructor."
+  },
+  {
+    "id": "prototypes-004",
+    "topic": "prototypes",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "function F() {}\nconst f = new F();\nconsole.log(Object.getPrototypeOf(f) === F.prototype, f.prototype);",
+    "check": "output",
+    "options": [
+      "true {}",
+      "true undefined",
+      "false undefined",
+      "false F {}"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the instance does not get its own prototype property.",
+      "Correct: new links the instance to F.prototype, and ordinary objects have no property named prototype.",
+      "Wrong: new sets the internal prototype of the instance to exactly that object.",
+      "Wrong: reading a missing property does not produce an object."
+    ],
+    "explanation": "prototype is a property of constructor functions; [[Prototype]] is the internal link every object has, read with Object.getPrototypeOf. Interviewers love this distinction."
+  },
+  {
+    "id": "prototypes-005",
+    "topic": "prototypes",
+    "difficulty": 2,
+    "question": "What is the difference between __proto__ and prototype?",
+    "options": [
+      "They are two names for one property, and every object, including plain functions, keeps the same value in both",
+      "__proto__ exposes an object's own link; prototype is what new instances receive",
+      "prototype exists on every object and __proto__ only on functions",
+      "__proto__ holds only static methods and prototype only instance fields"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: for a function they point to different objects.",
+      "Correct: one describes where this object inherits from, the other what future instances will inherit from.",
+      "Wrong: this has the two the wrong way round.",
+      "Wrong: neither is divided by member kind."
+    ],
+    "explanation": "__proto__ is a legacy accessor on Object.prototype; prefer Object.getPrototypeOf and setPrototypeOf. Say that Fn.prototype becomes the [[Prototype]] of new Fn()."
+  },
+  {
+    "id": "prototypes-006",
+    "topic": "prototypes",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(typeof Function.prototype, Object.getPrototypeOf(Object.prototype));\nconsole.log(Object.getPrototypeOf(Function) === Function.prototype);",
+    "check": "output",
+    "options": [
+      "function null, true",
+      "object null, true",
+      "function undefined, true",
+      "function null, false"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: Function.prototype is itself callable, Object.prototype ends the chain, and Function is its own kind of instance.",
+      "Wrong: Function.prototype is a special case that is itself a function.",
+      "Wrong: the end of a prototype chain is reported with a different empty value.",
+      "Wrong: Function is a function, so it inherits from the same place as every other function."
+    ],
+    "explanation": "Object.prototype is the top of ordinary chains and its prototype is null. Functions, including Function itself, delegate to Function.prototype."
+  },
+  {
+    "id": "prototypes-007",
+    "topic": "prototypes",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const proto = { list: [], count: 0 };\nconst a = Object.create(proto);\nconst b = Object.create(proto);\na.list.push(1);\na.count++;\nconsole.log(b.list.length, b.count);",
+    "check": "output",
+    "options": [
+      "0 0",
+      "1 1",
+      "0 1",
+      "1 0"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: the array is not copied per object, so mutation is visible to siblings.",
+      "Wrong: assigning through a child does not write to the prototype's property.",
+      "Wrong: this has mutation and assignment the wrong way round.",
+      "Correct: push mutates the shared inherited array, while the increment creates an own property on a."
+    ],
+    "explanation": "Reading goes up the chain but assignment writes on the receiver. Shared mutable state on a prototype is a classic bug."
+  },
+  {
+    "id": "prototypes-008",
+    "topic": "prototypes",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "function P() {}\nconst a = new P();\nP.prototype = { x: 2 };\nconst b = new P();\nconsole.log(a.x, b.x, a instanceof P);",
+    "check": "output",
+    "options": [
+      "2 2 true",
+      "undefined 2 true",
+      "undefined 2 false",
+      "2 2 false"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: replacing the property does not relink instances that already exist.",
+      "Wrong: instanceof looks for the constructor's current prototype object in the chain.",
+      "Correct: the old instance keeps its original prototype object, which is no longer P.prototype.",
+      "Wrong: the earlier object does not see properties of the replacement."
+    ],
+    "explanation": "Instances link to a specific object, not to the constructor. Mutating that object affects them; replacing the property does not."
+  },
+  {
+    "id": "prototypes-009",
+    "topic": "prototypes",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "function P() {}\nconst a = new P();\nP.prototype.x = 5;\nconsole.log(a.x);",
+    "check": "output",
+    "options": [
+      "undefined",
+      "TypeError",
+      "5",
+      "null"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: instances do not take a snapshot of the prototype when created.",
+      "Wrong: adding to a prototype after construction is allowed.",
+      "Correct: lookup happens at access time on the live prototype object, so later additions are visible.",
+      "Wrong: a found property returns its value."
+    ],
+    "explanation": "The prototype chain is live. Contrast this with reassigning the whole prototype object, which existing instances do not see."
+  },
+  {
+    "id": "prototypes-010",
+    "topic": "prototypes",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "function P() {}\nP.prototype = { greet() {} };\nconst p = new P();\nconsole.log(p.constructor === P, p.constructor === Object);",
+    "check": "output",
+    "options": [
+      "true false",
+      "false true",
+      "false false",
+      "true true"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the constructor back-reference lived on the original prototype object, which was thrown away.",
+      "Correct: the replacement literal has no own constructor, so the lookup reaches Object.prototype.",
+      "Wrong: some constructor property is still found further up the chain.",
+      "Wrong: one value cannot be identical to two different functions."
+    ],
+    "explanation": "constructor is just a property on the default prototype object. When replacing a prototype, restore it with a non-enumerable defineProperty."
+  },
+  {
+    "id": "prototypes-011",
+    "topic": "prototypes",
+    "difficulty": 1,
+    "question": "What does the instanceof operator actually check?",
+    "options": [
+      "Whether C.prototype is somewhere in the object's prototype chain",
+      "Whether the object was literally created earlier by calling that exact constructor with new",
+      "Whether the object has all the methods of the constructor",
+      "Whether typeof the object equals the constructor name"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: it walks the chain comparing object identity, unless Symbol.hasInstance customises it.",
+      "Wrong: no creation record is kept; objects can pass without the constructor ever running.",
+      "Wrong: JavaScript does no structural type check here.",
+      "Wrong: typeof returns a small fixed set of strings and is unrelated."
+    ],
+    "explanation": "instanceof is a prototype chain test. Mention that it fails across realms such as iframes, which is why Array.isArray exists."
+  },
+  {
+    "id": "prototypes-012",
+    "topic": "prototypes",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log([] instanceof Array, [] instanceof Object, typeof []);",
+    "check": "output",
+    "options": [
+      "true false object",
+      "true true array",
+      "false true object",
+      "true true object"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: the chain of an array continues past Array.prototype.",
+      "Wrong: typeof has no array result.",
+      "Wrong: Array.prototype is the direct prototype of a literal array.",
+      "Correct: an array inherits from Array.prototype and then Object.prototype, and typeof reports objects generically."
+    ],
+    "explanation": "Use Array.isArray to detect arrays. An array's chain is Array.prototype, Object.prototype, null."
+  },
+  {
+    "id": "prototypes-013",
+    "topic": "prototypes",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log('a' instanceof String, typeof 'a', 'a'.constructor === String);",
+    "check": "output",
+    "options": [
+      "true string true",
+      "false object true",
+      "false string false",
+      "false string true"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: instanceof returns false for any primitive.",
+      "Wrong: a string literal is a primitive, not a wrapper object.",
+      "Wrong: the temporary wrapper delegates to String.prototype.",
+      "Correct: a primitive has no prototype chain for instanceof, but property access boxes it temporarily."
+    ],
+    "explanation": "Primitives borrow methods through temporary wrapper objects. Avoid new String and friends."
+  },
+  {
+    "id": "prototypes-014",
+    "topic": "prototypes",
+    "difficulty": 1,
+    "question": "Which of these creates an object with no prototype at all?",
+    "options": [
+      "{}",
+      "new Object()",
+      "Object.create(null)",
+      "Object.create({})"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: an object literal inherits from Object.prototype.",
+      "Wrong: this also links to Object.prototype.",
+      "Correct: it sets the internal prototype to null, so nothing such as toString is inherited.",
+      "Wrong: the new object inherits from the empty literal, which has its own prototype."
+    ],
+    "explanation": "Null-prototype objects are useful as safe dictionaries. Note that template interpolation on them throws because there is no toString."
+  },
+  {
+    "id": "prototypes-015",
+    "topic": "prototypes",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const base = { greet() { return 'hi ' + this.name; } };\nconst u = Object.create(base);\nu.name = 'Z';\nconst { greet } = u;\nconsole.log(u.greet(), typeof greet);\nconsole.log(greet.call({ name: 'Q' }));",
+    "check": "output",
+    "options": [
+      "hi undefined function, hi Q",
+      "hi Z function, hi Q",
+      "hi Z undefined, hi Q",
+      "hi Z function, hi Z"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: calling through u makes u the receiver even though the method is inherited.",
+      "Correct: this is decided by how a method is called, not by where it was found.",
+      "Wrong: destructuring does read inherited properties.",
+      "Wrong: call supplies the receiver explicitly, overriding where the function came from."
+    ],
+    "explanation": "Inherited methods run with this set to the receiver. Say: this is bound at call time, not at definition time, for normal functions."
+  },
+  {
+    "id": "prototypes-016",
+    "topic": "prototypes",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const p = { a: 1 };\nconst c = Object.create(p);\nc.b = 2;\nconst keys = [];\nfor (const k in c) keys.push(k);\nconsole.log(keys.join(), Object.keys(c).join(), JSON.stringify(c));",
+    "check": "output",
+    "options": [
+      "b,a b {\"b\":2}",
+      "b b {\"b\":2}",
+      "b,a b,a {\"b\":2,\"a\":1}",
+      "a b {\"b\":2}"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: for...in includes enumerable inherited keys, while Object.keys and JSON.stringify use own keys only.",
+      "Wrong: for...in does climb the prototype chain.",
+      "Wrong: the other two tools never look at the prototype.",
+      "Wrong: the loop includes the object's own keys as well."
+    ],
+    "explanation": "Filter for...in with Object.hasOwn, or use Object.keys or entries instead."
+  },
+  {
+    "id": "prototypes-017",
+    "topic": "prototypes",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const p = {};\nObject.defineProperty(p, 'v', { value: 1, writable: false });\nconst c = Object.create(p);\nc.v = 2;\nconsole.log(c.v, Object.hasOwn(c, 'v'));",
+    "check": "output",
+    "options": [
+      "1 false",
+      "2 true",
+      "1 true",
+      "TypeError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: an inherited non-writable property blocks assignment on the child, silently in sloppy mode.",
+      "Wrong: assignment does not always create an own property; the inherited descriptor is consulted first.",
+      "Wrong: the failed write does not leave any property behind on the child.",
+      "Wrong: without strict mode the rejected assignment is ignored."
+    ],
+    "explanation": "This is the override mistake: a read-only property on the prototype prevents shadowing by assignment. defineProperty on the child still works."
+  },
+  {
+    "id": "prototypes-018",
+    "topic": "prototypes",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const p = {\n  set v(x) { this._v = x * 2; },\n  get v() { return this._v; },\n};\nconst c = Object.create(p);\nc.v = 5;\nconsole.log(c.v, Object.hasOwn(c, 'v'), Object.hasOwn(c, '_v'));",
+    "check": "output",
+    "options": [
+      "5 true false",
+      "10 true true",
+      "10 false false",
+      "10 false true"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: assignment calls an inherited setter instead of creating a data property.",
+      "Wrong: no property named after the accessor is added to the child.",
+      "Wrong: this inside the setter is the receiver, not the prototype.",
+      "Correct: the inherited setter runs with the child as this, so only the backing field is created on it."
+    ],
+    "explanation": "Inherited accessors are invoked with the receiver as this. Assignment only creates an own property when the chain has no setter or read-only property for that name."
+  },
+  {
+    "id": "prototypes-019",
+    "topic": "prototypes",
+    "difficulty": 3,
+    "question": "Which is a correct polyfill of the new operator for a normal constructor function F?",
+    "options": [
+      "const o = {}; F.apply(o, args); return o;",
+      "const o = Object.create(F); F.apply(o, args); return o;",
+      "const o = Object.create(F.prototype); const r = F.apply(o, args); return r !== null && (typeof r === 'object' || typeof r === 'function') ? r : o;",
+      "const o = Object.create(F.prototype); return F.apply(o, args);"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: the new object is never linked to the constructor's prototype.",
+      "Wrong: the object is linked to the function itself instead of the object meant for instances.",
+      "Correct: it links the prototype, runs the constructor with the new object as this, and honours a returned object.",
+      "Wrong: a constructor normally returns nothing, so this would yield undefined."
+    ],
+    "explanation": "new does four things: create, link, call with this, and return the object unless the constructor returned another object. This is a very common coding question."
+  },
+  {
+    "id": "prototypes-020",
+    "topic": "prototypes",
+    "difficulty": 3,
+    "question": "Which is a correct implementation of instanceof(obj, C) ignoring Symbol.hasInstance?",
+    "options": [
+      "return Object.getPrototypeOf(obj) === C.prototype;",
+      "let p = Object.getPrototypeOf(obj); while (p !== null) { if (p === C.prototype) return true; p = Object.getPrototypeOf(p); } return false;",
+      "return obj.constructor === C;",
+      "let p = obj; while (p) { if (p === C) return true; p = p.prototype; } return false;"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: only the first link is checked, so subclasses would fail.",
+      "Correct: it walks each link and compares identity until the chain ends.",
+      "Wrong: constructor is an ordinary property that can be overwritten or inherited from elsewhere.",
+      "Wrong: instances have no prototype property, and the target of the comparison is wrong."
+    ],
+    "explanation": "Implementing instanceof by hand shows you understand the chain. Add a guard returning false for primitives."
+  },
+  {
+    "id": "prototypes-021",
+    "topic": "prototypes",
+    "difficulty": 2,
+    "question": "Which sets up classic pre-ES6 inheritance correctly for Dog extending Animal?",
+    "options": [
+      "Dog.prototype = Animal.prototype",
+      "Animal.call(this) in Dog, plus Dog.prototype = Object.create(Animal.prototype)",
+      "Dog.prototype = Animal",
+      "Only call Animal.call(this, name) inside Dog, since that brings over every field and every method automatically"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: both constructors would share one object, so adding Dog methods changes Animal.",
+      "Correct: instance fields come from borrowing the parent constructor, methods from linking the prototypes.",
+      "Wrong: this links to the constructor function, not to the methods meant for instances.",
+      "Wrong: that runs the parent initialisation on the new object but leaves the two prototype chains unconnected."
+    ],
+    "explanation": "Borrow the parent constructor for instance fields, link Dog.prototype to Object.create(Animal.prototype) for methods, then restore constructor. This is what class extends and super do for you (plus static inheritance). Object.create is better than new Animal(), which would run the parent constructor without arguments."
+  },
+  {
+    "id": "prototypes-022",
+    "topic": "prototypes",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "Object.prototype.hack = 'h';\nconst a = {};\nconst b = Object.create(null);\nconsole.log(a.hack, b.hack, Object.keys(a).length);",
+    "check": "output",
+    "options": [
+      "h undefined 0",
+      "h h 0",
+      "h undefined 1",
+      "undefined undefined 0"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the addition is inherited by ordinary objects but not by null-prototype ones, and it is not an own key.",
+      "Wrong: an object created with a null prototype inherits nothing.",
+      "Wrong: inherited properties are not counted as own keys.",
+      "Wrong: lookups on ordinary literals do reach the root prototype."
+    ],
+    "explanation": "Modifying Object.prototype affects nearly every object, which is why monkey patching built-ins is avoided and prototype pollution is dangerous."
+  },
+  {
+    "id": "prototypes-023",
+    "topic": "prototypes",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "function Foo() {}\nFoo.prototype.x = 'proto';\nFoo.x = 'static';\nconst f = new Foo();\nconsole.log(f.x, Foo.x, f.__proto__.x);",
+    "check": "output",
+    "options": [
+      "static static proto",
+      "proto proto proto",
+      "undefined static proto",
+      "proto static proto"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: properties placed on the function itself are not visible to instances.",
+      "Wrong: reading from the function object finds its own property first.",
+      "Wrong: the instance inherits everything on Foo.prototype.",
+      "Correct: instances delegate to Foo.prototype, not to the Foo function object."
+    ],
+    "explanation": "A function object and its prototype property are separate objects. Properties on the function are the equivalent of static members."
+  },
+  {
+    "id": "prototypes-024",
+    "topic": "prototypes",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const a = [1, 2];\nconsole.log(a.hasOwnProperty('push'), 'push' in a, a.hasOwnProperty('length'));",
+    "check": "output",
+    "options": [
+      "true true true",
+      "false true false",
+      "false true true",
+      "false false true"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: array methods are shared through the prototype rather than stored on each array.",
+      "Wrong: each array keeps its own length.",
+      "Correct: push lives on Array.prototype, while length is an own property of each array.",
+      "Wrong: the in operator does search the prototype chain."
+    ],
+    "explanation": "in checks the whole chain; hasOwnProperty and Object.hasOwn check only the object itself."
+  },
+  {
+    "id": "prototypes-025",
+    "topic": "prototypes",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "Array.prototype.last = function () {\n  return this[this.length - 1];\n};\nconsole.log([1, 2, 3].last(), typeof ({ length: 0 }).last);",
+    "check": "output",
+    "options": [
+      "3 function",
+      "undefined undefined",
+      "3 undefined",
+      "TypeError"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: having a length property does not put an object in the array chain.",
+      "Wrong: this is the array the method was called on, so indexing works.",
+      "Correct: only objects with Array.prototype in their chain receive the method.",
+      "Wrong: extending built-in prototypes is allowed, though discouraged."
+    ],
+    "explanation": "Interviewers often ask you to add a method to Array.prototype or polyfill map. Use a normal function so this is the array, and mention the risk of clashing with future standards."
+  },
+  {
+    "id": "prototypes-026",
+    "topic": "prototypes",
+    "difficulty": 3,
+    "question": "Why is Object.setPrototypeOf on existing objects in hot code discouraged?",
+    "options": [
+      "It is not part of the ECMAScript standard",
+      "It defeats engine optimisations based on object shapes",
+      "It deep copies the entire prototype chain onto the object every time it is called",
+      "It can only be applied once per object"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: it was standardised in ES2015.",
+      "Correct: engines cache property lookups based on the chain, and mutation forces them to give up those caches.",
+      "Wrong: it only replaces one internal link.",
+      "Wrong: it can be called repeatedly on extensible objects."
+    ],
+    "explanation": "Prefer creating objects with the right prototype up front using Object.create or class. setPrototypeOf also throws if it would create a cycle."
+  },
+  {
+    "id": "prototypes-027",
+    "topic": "prototypes",
+    "difficulty": 1,
+    "question": "Why is JavaScript called prototype-based rather than class-based?",
+    "options": [
+      "Objects inherit straight from other objects, even with class",
+      "Because it has no class keyword",
+      "Because every new object is created as a full deep copy of its prototype object",
+      "Because only functions can have properties"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: there is no separate compile-time class that instances are stamped from.",
+      "Wrong: the class keyword has existed since ES2015.",
+      "Wrong: inheritance is by live link, not copying.",
+      "Wrong: all objects hold properties."
+    ],
+    "explanation": "Say: class is mostly syntax over prototypes, with extra rules such as mandatory new, strict mode, private fields and non-enumerable methods."
+  },
+  {
+    "id": "prototypes-028",
+    "topic": "prototypes",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const x = { a: 1, __proto__: { b: 2 } };\nconsole.log(x.b, Object.keys(x).join(), Object.hasOwn(x, '__proto__'));",
+    "check": "output",
+    "options": [
+      "2 a,__proto__ true",
+      "undefined a false",
+      "2 a,b false",
+      "2 a false"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: in literal syntax this particular key is special and is not stored.",
+      "Wrong: the literal really does link the two objects.",
+      "Wrong: inherited keys are not listed by Object.keys.",
+      "Correct: __proto__ written in a literal sets the prototype instead of creating a property."
+    ],
+    "explanation": "The __proto__ key in an object literal is standard syntax for setting the prototype. A computed key ['__proto__'] creates a normal property instead."
+  },
+  {
+    "id": "prototypes-029",
+    "topic": "prototypes",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const Even = {\n  [Symbol.hasInstance]: (n) => n % 2 === 0\n};\nconsole.log(2 instanceof Even, 10 instanceof Even);",
+    "check": "output",
+    "options": [
+      "false false",
+      "true true",
+      "true false",
+      "TypeError"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: instanceof can be customised by the right-hand side, so the prototype chain is not always consulted.",
+      "Correct: Symbol.hasInstance replaces the default chain walk, even for primitives.",
+      "Wrong: the custom method receives primitives as well as objects.",
+      "Wrong: an object with this well-known symbol method is a valid right-hand side."
+    ],
+    "explanation": "x instanceof C first looks for C[Symbol.hasInstance] and calls it; only the default one (inherited from Function.prototype) walks the prototype chain. So the right-hand side need not even be a function."
+  }
+]

@@ -1,0 +1,624 @@
+[
+  {
+    "id": "webapis-001",
+    "topic": "webapis",
+    "difficulty": 1,
+    "question": "fetch() receives an HTTP 404 response. What happens to the returned promise?",
+    "options": [
+      "It fulfills with a Response whose ok is false",
+      "It rejects with an HTTPError that carries the status code",
+      "It fulfills with null",
+      "It stays pending until you read the body"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: The request completed, so you must inspect ok or status yourself.",
+      "Wrong: fetch has no such automatic error for status codes.",
+      "Wrong: You always get a response object when the server answered.",
+      "Wrong: The promise settles once the status and headers arrive."
+    ],
+    "explanation": "fetch rejects on network failures, CORS blocks and aborts, not on HTTP error statuses. Always show the res.ok check in code."
+  },
+  {
+    "id": "webapis-002",
+    "topic": "webapis",
+    "difficulty": 2,
+    "question": "How do you cancel an in-flight fetch?",
+    "options": [
+      "Call cancel() on the promise that fetch returned to you earlier",
+      "Set a timeout property in the fetch options",
+      "Call response.abort() once the response arrives",
+      "Pass controller.signal to fetch and call controller.abort()"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: Promises have no cancel method.",
+      "Wrong: fetch has no such option, so it is silently ignored.",
+      "Wrong: Response has no abort method, and you need to act before it arrives.",
+      "Correct: The promise rejects with an AbortError."
+    ],
+    "explanation": "AbortController is the standard cancellation tool; AbortSignal.timeout(ms) covers timeouts. Mention using it in effect cleanup to avoid stale responses."
+  },
+  {
+    "id": "webapis-003",
+    "topic": "webapis",
+    "difficulty": 2,
+    "question": "Why does the second read throw here?",
+    "code": "const res = await fetch(url);\nconst data = await res.json();\nconst raw = await res.text();",
+    "options": [
+      "text() can only be called before json()",
+      "json() closes the network connection, so the headers are gone too",
+      "A response body is a stream that can be consumed only once",
+      "text() is not available on Response objects"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: The order is irrelevant; either method consumes the body.",
+      "Wrong: Headers and status remain readable after the body is read.",
+      "Correct: Use res.clone() before reading if two consumers need it.",
+      "Wrong: It is a standard body method."
+    ],
+    "explanation": "Body methods consume the stream and set bodyUsed. Clone the response when a cache and the caller both need it, a common service worker detail."
+  },
+  {
+    "id": "webapis-004",
+    "topic": "webapis",
+    "difficulty": 1,
+    "question": "What is CORS?",
+    "options": [
+      "A server firewall that blocks requests coming from unknown clients",
+      "Server headers that let other origins read its responses",
+      "A protocol that encrypts cross-domain traffic",
+      "A frontend library setting that disables the same-origin policy"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: Non-browser clients ignore it entirely, so it cannot act as a firewall.",
+      "Correct: It relaxes the same-origin policy in a controlled way.",
+      "Wrong: Encryption is the job of TLS.",
+      "Wrong: Page code cannot grant itself this permission."
+    ],
+    "explanation": "The browser enforces same-origin policy; the server opts in with Access-Control-Allow-Origin. So CORS errors are fixed on the server or with a proxy."
+  },
+  {
+    "id": "webapis-005",
+    "topic": "webapis",
+    "difficulty": 1,
+    "question": "Which URL has the same origin as https://shop.com/cart?",
+    "options": [
+      "http://shop.com/cart",
+      "https://shop.com:443/account",
+      "https://api.shop.com/cart",
+      "https://shop.com:8080/cart"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: The scheme is part of the origin and it differs.",
+      "Correct: Scheme, host and port match; 443 is the https default and the path is irrelevant.",
+      "Wrong: A subdomain is a different host.",
+      "Wrong: The port is part of the origin and it differs."
+    ],
+    "explanation": "Origin is scheme plus host plus port. Contrast it with site, which is based on the registrable domain and is what SameSite cookies use."
+  },
+  {
+    "id": "webapis-006",
+    "topic": "webapis",
+    "difficulty": 2,
+    "question": "Which cross-origin request triggers a CORS preflight?",
+    "options": [
+      "A POST with Content-Type: application/json",
+      "A GET with no custom headers",
+      "A POST with Content-Type: application/x-www-form-urlencoded",
+      "A HEAD request with only an Accept header"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: That content type is not in the safelisted set, so the browser sends OPTIONS first.",
+      "Wrong: This is a simple request and goes out directly.",
+      "Wrong: HTML forms could always send this, so it is safelisted.",
+      "Wrong: Both the method and header are safelisted."
+    ],
+    "explanation": "Non-safelisted methods, headers or content types cause an OPTIONS preflight. Access-Control-Max-Age caches the result."
+  },
+  {
+    "id": "webapis-007",
+    "topic": "webapis",
+    "difficulty": 3,
+    "question": "A cross-origin fetch must send cookies. What is required?",
+    "options": [
+      "Only setting credentials: 'include' on the fetch call in the client code",
+      "Only Access-Control-Allow-Origin: * in the server response",
+      "mode: 'no-cors' on the client",
+      "Client credentials: 'include' and server opt-in for that origin"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: The browser will hide the response unless the server also opts in.",
+      "Wrong: A wildcard is not accepted when credentials are involved.",
+      "Wrong: That yields an opaque response you cannot read and does not solve cookie permission.",
+      "Correct: A wildcard origin is rejected for credentialed requests, and the cookie itself must also permit the context."
+    ],
+    "explanation": "Credentialed CORS needs both sides to agree, and SameSite=None; Secure for cross-site cookies. Third-party cookie restrictions can still block them."
+  },
+  {
+    "id": "webapis-008",
+    "topic": "webapis",
+    "difficulty": 1,
+    "question": "How do localStorage, sessionStorage and cookies differ?",
+    "options": [
+      "All three are sent to the server with every single request",
+      "sessionStorage is shared across all tabs, localStorage is per tab",
+      "Persistent, per tab session, and sent with HTTP requests",
+      "Cookies hold several megabytes while web storage holds about 4 KB"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: Web storage is never attached to requests automatically.",
+      "Wrong: The word session is the clue to scope: think about what one browsing session in one tab can see.",
+      "Correct: Lifetime and automatic transmission are the key distinctions.",
+      "Wrong: Consider that cookies travel on every matching request, which puts a tight limit on how big they can be."
+    ],
+    "explanation": "Cookies are about 4 KB each and travel with requests; web storage is a few MB per origin, synchronous and string only."
+  },
+  {
+    "id": "webapis-009",
+    "topic": "webapis",
+    "difficulty": 2,
+    "question": "What does this log in a browser?",
+    "code": "localStorage.setItem('k', { a: 1 });\nconsole.log(localStorage.getItem('k'));",
+    "options": [
+      "{\"a\":1}",
+      "1",
+      "[object Object]",
+      "null"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: Web storage does not serialise to JSON for you.",
+      "Wrong: There is no property access here; the whole stored value is printed.",
+      "Correct: setItem converts the value to a string before storing.",
+      "Wrong: The key was just written, so it exists."
+    ],
+    "explanation": "Web storage stores strings only. Use JSON.stringify and JSON.parse, and guard parse against corrupt values."
+  },
+  {
+    "id": "webapis-010",
+    "topic": "webapis",
+    "difficulty": 2,
+    "question": "When does the window storage event fire for a localStorage change?",
+    "options": [
+      "Only in the tab that made the change, right after the write completes",
+      "In other same-origin tabs or windows, not the one that made the change",
+      "In every tab of every origin",
+      "Only when the storage quota is exceeded"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: The writer already knows what it wrote and is not notified.",
+      "Correct: This makes it a simple cross-tab sync channel.",
+      "Wrong: Storage is isolated by origin.",
+      "Wrong: Exceeding quota throws from setItem instead."
+    ],
+    "explanation": "Use the storage event or BroadcastChannel to sync logout across tabs."
+  },
+  {
+    "id": "webapis-011",
+    "topic": "webapis",
+    "difficulty": 2,
+    "question": "When is IndexedDB a better choice than localStorage?",
+    "options": [
+      "For large or structured data that needs indexes and asynchronous access",
+      "For small flags that must be read synchronously before first render happens",
+      "For values the server must receive with each request",
+      "For secrets that page scripts must not be able to read"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: It is a transactional object database that does not block the main thread like web storage does.",
+      "Wrong: It is asynchronous, so it cannot satisfy a synchronous read.",
+      "Wrong: No browser database is attached to requests.",
+      "Wrong: Any script on the origin can open it."
+    ],
+    "explanation": "IndexedDB stores structured-cloneable values, including blobs, with large quotas and worker access. It underpins most offline apps."
+  },
+  {
+    "id": "webapis-012",
+    "topic": "webapis",
+    "difficulty": 1,
+    "question": "What does the HttpOnly cookie flag do?",
+    "options": [
+      "Sends the cookie only over plain HTTP",
+      "Restricts the cookie so it is only ever sent over HTTPS connections",
+      "Deletes the cookie when the tab closes",
+      "Hides the cookie from JavaScript such as document.cookie"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: No cookie flag forces unencrypted transport. Think about who besides the server can read a cookie.",
+      "Wrong: That is the job of a different flag.",
+      "Wrong: Lifetime is controlled by Expires and Max-Age.",
+      "Correct: The browser still attaches it to requests."
+    ],
+    "explanation": "HttpOnly limits theft via XSS, Secure limits transport to HTTPS, SameSite limits cross-site sending. Recite all three."
+  },
+  {
+    "id": "webapis-013",
+    "topic": "webapis",
+    "difficulty": 2,
+    "question": "What is the difference between Cache-Control: no-cache and no-store?",
+    "options": [
+      "no-cache keeps no copy; no-store revalidates before reuse",
+      "They are synonyms",
+      "no-cache applies to browsers only and no-store to CDNs only",
+      "no-cache revalidates before reuse; no-store keeps no copy"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: The names are misleading: read no-cache as a rule about reusing a copy, and check whether it really bans keeping one.",
+      "Wrong: They differ in whether a copy may be kept at all.",
+      "Wrong: Both are honoured by private and shared caches.",
+      "Correct: Revalidation can return 304 and save bandwidth."
+    ],
+    "explanation": "Use no-store for sensitive data, no-cache with ETag for HTML, and long max-age with immutable for hashed assets."
+  },
+  {
+    "id": "webapis-014",
+    "topic": "webapis",
+    "difficulty": 2,
+    "question": "What does a 304 Not Modified response mean?",
+    "options": [
+      "The resource moved permanently, so the client should use the URL in Location",
+      "The server refused to update the resource",
+      "The client validator still matches, so it should use its cached copy",
+      "The request was not authenticated"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: Redirects use different 3xx codes with a Location header.",
+      "Wrong: This is a response to a conditional read, not a failed write.",
+      "Correct: No body is sent, saving bandwidth.",
+      "Wrong: Missing authentication has its own 4xx code."
+    ],
+    "explanation": "Conditional requests use If-None-Match with ETag or If-Modified-Since. A matching validator yields 304."
+  },
+  {
+    "id": "webapis-015",
+    "topic": "webapis",
+    "difficulty": 1,
+    "question": "What is the difference between 401 and 403?",
+    "options": [
+      "401: request refused; 403: not authenticated",
+      "401: not authenticated; 403: request refused",
+      "401 is a server error and 403 is a client error",
+      "401 means not found and 403 means rate limited"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: This swaps the two. Ask which of these responses a login screen could actually fix.",
+      "Correct: Logging in can fix the former, not usually the latter.",
+      "Wrong: Both are in the 4xx client range.",
+      "Wrong: Those conditions have other status codes."
+    ],
+    "explanation": "Also know 200/201/204, 301/302/304, 400/404/409/422/429 and 500/502/503. 401 should carry WWW-Authenticate."
+  },
+  {
+    "id": "webapis-016",
+    "topic": "webapis",
+    "difficulty": 2,
+    "question": "Which HTTP method is NOT idempotent by definition?",
+    "options": [
+      "POST",
+      "PUT",
+      "DELETE",
+      "GET"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: Repeating it may create the resource again, which is why idempotency keys exist.",
+      "Wrong: Replacing a resource with the same representation twice leaves the same state.",
+      "Wrong: After the first call the resource is gone, and further calls do not change state.",
+      "Wrong: It is safe, and safe methods are also idempotent."
+    ],
+    "explanation": "Idempotent means repeating has the same intended effect. Relevant for retries; PATCH is also not guaranteed idempotent."
+  },
+  {
+    "id": "webapis-017",
+    "topic": "webapis",
+    "difficulty": 2,
+    "question": "What is a Web Worker?",
+    "options": [
+      "A separate thread that uses messages and has no DOM",
+      "A background thread that can update the DOM directly",
+      "A server process that renders pages for the browser",
+      "A scheduler that splits a long loop into microtasks on the main thread"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: It keeps heavy computation from blocking the UI.",
+      "Wrong: Workers have no document object.",
+      "Wrong: It runs inside the browser, not on a server.",
+      "Wrong: Microtasks still block the main thread."
+    ],
+    "explanation": "Workers talk through postMessage using structured clone; transferables move memory without copying."
+  },
+  {
+    "id": "webapis-018",
+    "topic": "webapis",
+    "difficulty": 3,
+    "question": "Which value can NOT be sent through postMessage to a worker?",
+    "options": [
+      "A Map",
+      "A Date",
+      "An object with a circular reference",
+      "A function"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: Structured clone supports it.",
+      "Wrong: It is cloned and remains a Date.",
+      "Wrong: Unlike JSON, structured clone handles cycles.",
+      "Correct: Structured clone cannot copy functions and throws DataCloneError."
+    ],
+    "explanation": "Structured clone handles most built-ins and cycles, but not functions or DOM nodes, and it drops class prototypes."
+  },
+  {
+    "id": "webapis-019",
+    "topic": "webapis",
+    "difficulty": 2,
+    "question": "What does a service worker enable?",
+    "options": [
+      "A persistent thread that keeps variables in memory forever",
+      "Direct DOM manipulation from the background",
+      "A programmable network proxy for offline use and push",
+      "Running on any plain HTTP website"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: The browser stops it when idle, so state must be persisted.",
+      "Wrong: It has no access to the document.",
+      "Correct: It is event-driven and can run without an open page.",
+      "Wrong: It requires a secure context, with localhost as the development exception."
+    ],
+    "explanation": "Lifecycle is register, install, activate, then fetch events. Know the Cache API and strategies like cache-first and stale-while-revalidate."
+  },
+  {
+    "id": "webapis-020",
+    "topic": "webapis",
+    "difficulty": 3,
+    "question": "You deploy an updated service worker but users still get the old one while tabs are open. Why?",
+    "options": [
+      "Browsers never update a registered service worker",
+      "The new worker waits until old clients are gone",
+      "A normal reload always activates the new worker immediately",
+      "The new script must use a different filename"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: They check for byte changes on navigation and periodically.",
+      "Correct: This avoids two versions serving one page session.",
+      "Wrong: The page being reloaded keeps the old worker in control during the swap.",
+      "Wrong: Changing the URL is unnecessary and often harmful."
+    ],
+    "explanation": "Waiting is the default; skipWaiting plus clients.claim forces takeover but risks mixed assets. Delete old caches in activate."
+  },
+  {
+    "id": "webapis-021",
+    "topic": "webapis",
+    "difficulty": 2,
+    "question": "What is IntersectionObserver typically used for?",
+    "options": [
+      "Watching for added or removed child nodes",
+      "Detecting when elements enter the viewport",
+      "Reacting to an element changing size",
+      "Measuring network request timing"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: DOM tree changes are the job of a different observer.",
+      "Correct: It reports asynchronously without scroll handlers calling layout reads.",
+      "Wrong: Size changes have their own dedicated observer.",
+      "Wrong: That is covered by the Performance APIs."
+    ],
+    "explanation": "Know the trio: IntersectionObserver (visibility), MutationObserver (tree changes), ResizeObserver (size)."
+  },
+  {
+    "id": "webapis-022",
+    "topic": "webapis",
+    "difficulty": 3,
+    "question": "When do MutationObserver callbacks run?",
+    "options": [
+      "As a microtask, with the recorded changes batched",
+      "Synchronously, inside each call that mutates an observed node",
+      "As a macrotask after the next paint",
+      "Only when takeRecords is called"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: Several synchronous mutations arrive in one callback.",
+      "Wrong: Synchronous delivery was the problem with the old mutation events.",
+      "Wrong: They are delivered sooner, before rendering.",
+      "Wrong: That method merely drains pending records early."
+    ],
+    "explanation": "MutationObserver replaced slow synchronous mutation events. Call disconnect to stop it."
+  },
+  {
+    "id": "webapis-023",
+    "topic": "webapis",
+    "difficulty": 2,
+    "question": "How do WebSockets differ from Server-Sent Events?",
+    "options": [
+      "SSE is full duplex and WebSockets are one way",
+      "WebSockets poll the server every few seconds",
+      "SSE can push binary frames natively while WebSockets are limited to UTF-8 text",
+      "WebSockets are two-way; SSE only streams server to client"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: Look at the name Server-Sent Events and ask who is doing the sending.",
+      "Wrong: They keep one connection open rather than polling.",
+      "Wrong: Server-Sent Events use the text/event-stream format, so think about what that implies for payload types.",
+      "Correct: SSE also reconnects automatically through EventSource."
+    ],
+    "explanation": "Use WebSockets for chat and games, SSE for feeds and token streaming, long polling as a fallback."
+  },
+  {
+    "id": "webapis-024",
+    "topic": "webapis",
+    "difficulty": 1,
+    "question": "How does a WebSocket connection start?",
+    "options": [
+      "A UDP broadcast from the browser",
+      "A CORS preflight, answered with 200 OK, that keeps the socket open afterwards",
+      "An HTTP request to upgrade, answered with 101 Switching Protocols",
+      "A DNS record that pushes messages to the client"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: It runs on a reliable stream transport, not datagrams.",
+      "Wrong: WebSockets do not use preflight; servers should check the Origin header themselves.",
+      "Correct: After the handshake both sides exchange frames on the same connection.",
+      "Wrong: DNS only resolves names."
+    ],
+    "explanation": "Over HTTP/1.1 the client sends Upgrade: websocket and the server answers 101 (HTTP/2 has its own extended CONNECT variant). Mention wss for TLS, heartbeats and reconnect with backoff."
+  },
+  {
+    "id": "webapis-025",
+    "topic": "webapis",
+    "difficulty": 3,
+    "question": "What problem does HTTP/2 multiplexing solve compared with HTTP/1.1?",
+    "options": [
+      "It removes the need to use TLS at all",
+      "It makes every response cacheable by default",
+      "Concurrent requests share one connection",
+      "It eliminates packet loss on the network"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: Browsers use HTTP/2 over TLS in practice.",
+      "Wrong: Caching rules are unchanged.",
+      "Correct: TCP-level head-of-line blocking remains, which HTTP/3 over QUIC addresses.",
+      "Wrong: Networks still lose packets whatever the protocol."
+    ],
+    "explanation": "This makes HTTP/1 hacks like domain sharding and sprite sheets much less useful."
+  },
+  {
+    "id": "webapis-026",
+    "topic": "webapis",
+    "difficulty": 3,
+    "question": "Which is best for sending an analytics ping as the page is being closed?",
+    "options": [
+      "A normal fetch inside the unload handler",
+      "sendBeacon or keepalive fetch on visibilitychange",
+      "A synchronous XMLHttpRequest sent from inside beforeunload",
+      "setTimeout scheduled in the unload handler"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: Ordinary requests can be cancelled during teardown and unload is unreliable.",
+      "Correct: The browser queues the request to finish even after the page goes away.",
+      "Wrong: It blocks the user and is restricted by browsers.",
+      "Wrong: Timers do not survive page teardown."
+    ],
+    "explanation": "Listen for visibilitychange to hidden, especially on mobile, and use sendBeacon or keepalive."
+  },
+  {
+    "id": "webapis-027",
+    "topic": "webapis",
+    "difficulty": 1,
+    "question": "What is the difference between PUT and PATCH?",
+    "options": [
+      "PUT replaces the whole resource; PATCH applies a partial change",
+      "PUT creates only and PATCH deletes only",
+      "PATCH replaces the whole stored resource, while PUT applies only a partial change",
+      "PUT sends data in the URL while PATCH uses the body"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: PUT semantics mean omitted fields are not preserved.",
+      "Wrong: Neither is restricted to those operations.",
+      "Wrong: A patch in everyday language mends part of something, so reconsider which verb would overwrite everything.",
+      "Wrong: Both send a request body."
+    ],
+    "explanation": "Tie it to REST and idempotency: PUT is idempotent, PATCH need not be."
+  },
+  {
+    "id": "webapis-028",
+    "topic": "webapis",
+    "difficulty": 3,
+    "question": "A search box fires a request per keystroke and old results sometimes overwrite new ones. Best fix?",
+    "options": [
+      "Only debounce the input by about 300 ms",
+      "Add await in front of fetch",
+      "Switch to XMLHttpRequest, which delivers responses in request order",
+      "Abort or ignore stale requests, and debounce"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: Two requests can still be in flight and finish out of order.",
+      "Wrong: Each handler call is independent, so awaiting does not order separate calls.",
+      "Wrong: Network completion order is not guaranteed with any request API.",
+      "Correct: Cancellation fixes correctness; debouncing reduces load."
+    ],
+    "explanation": "Name the race condition, then AbortController or a request id, plus debounce. This is a very common practical round question."
+  },
+  {
+    "id": "webapis-029",
+    "topic": "webapis",
+    "difficulty": 2,
+    "question": "How does a single page app change the URL without a full page reload?",
+    "options": [
+      "Assigning location.href to the new path and cancelling the load event",
+      "history.pushState, handling popstate for Back and Forward",
+      "Calling location.replace, which swaps the URL and keeps the page alive",
+      "Writing to document.URL and then dispatching a popstate event yourself"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: Setting href starts a real navigation, and the load event cannot cancel it.",
+      "Correct: pushState adds a history entry without fetching anything, and popstate fires when the user moves through entries.",
+      "Wrong: replace navigates to the new document; it only avoids adding a history entry.",
+      "Wrong: document.URL is read-only."
+    ],
+    "explanation": "Routers call pushState or replaceState and listen for popstate. pushState itself does not fire popstate, and the server must still serve the app for deep links."
+  },
+  {
+    "id": "webapis-030",
+    "topic": "webapis",
+    "difficulty": 2,
+    "question": "What happens with setTimeout(fn, 0)?",
+    "options": [
+      "fn runs immediately, before the line that follows the call",
+      "fn runs as a microtask ahead of any pending promise callbacks",
+      "fn is queued to run later, after current code and microtasks",
+      "fn runs after exactly 0 ms, interrupting whatever is executing"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: Timer callbacks never run synchronously.",
+      "Wrong: Timers are tasks, and all microtasks are drained first.",
+      "Correct: The delay is a minimum; nested timers are also clamped to at least 4 ms after several levels.",
+      "Wrong: JavaScript runs to completion, so nothing is interrupted."
+    ],
+    "explanation": "The delay is the earliest time, not a promise. Background tabs throttle timers further, so never use them for precise clocks."
+  },
+  {
+    "id": "webapis-031",
+    "topic": "webapis",
+    "difficulty": 3,
+    "question": "What does Cache-Control: max-age=60, stale-while-revalidate=300 allow?",
+    "options": [
+      "Keeping the response fresh for 360 seconds with no checks at all",
+      "Forcing a revalidation before every reuse during the first 60 seconds",
+      "Deleting the cached copy after 60 seconds so it is fetched again",
+      "Serving a slightly old copy while refreshing it in the background"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: Freshness lasts only 60 seconds; after that a refresh is triggered.",
+      "Wrong: Within max-age the copy is fresh and reused directly.",
+      "Wrong: A stale entry is still usable and is not removed at that point.",
+      "Correct: For 300 seconds after it goes stale, the cache may answer at once and update itself for next time."
+    ],
+    "explanation": "It trades a little freshness for latency. The same idea appears in SWR and React Query."
+  }
+]

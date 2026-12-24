@@ -1,0 +1,434 @@
+[
+  {
+    "id": "iterators-001",
+    "topic": "iterators",
+    "difficulty": 1,
+    "question": "What makes an object iterable?",
+    "options": [
+      "A numeric length property alongside indexed keys starting at 0",
+      "A next() method, even without any other special method",
+      "At least one own enumerable key that a loop can visit",
+      "It has a [Symbol.iterator] method that returns an iterator object"
+    ],
+    "answer": 3,
+    "why": [
+      "Array-likes have length but are not necessarily usable with for...of.",
+      "That describes an iterator, which is not automatically iterable.",
+      "Enumerable keys matter for for...in, not for the iteration protocol.",
+      "Correct: for...of, spread and destructuring all call that method."
+    ],
+    "explanation": "Iterable: has Symbol.iterator. Iterator: has next() returning { value, done }."
+  },
+  {
+    "id": "iterators-002",
+    "topic": "iterators",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "function* gen() {\n  console.log('A');\n  yield 1;\n  console.log('B');\n}\nconst it = gen();\nconsole.log('C');\nit.next();",
+    "check": "output",
+    "options": [
+      "A, C",
+      "A, C, B",
+      "C, A",
+      "C, A, B"
+    ],
+    "answer": 2,
+    "why": [
+      "The body does not run when the generator function is called.",
+      "Execution stops at yield until next() is called again.",
+      "Correct: calling a generator only creates the object; the body starts on the first next().",
+      "One next() call runs only up to the first yield."
+    ],
+    "explanation": "Generators are lazy and pausable."
+  },
+  {
+    "id": "iterators-003",
+    "topic": "iterators",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "function* g() {\n  yield 'a';\n  return 'b';\n}\nconst it = g();\nconsole.log(it.next());\nconsole.log(it.next());\nconsole.log(it.next());",
+    "check": "output",
+    "options": [
+      "{ value: 'a', done: false }, { value: 'b', done: false }, { value: undefined, done: true }",
+      "{ value: 'a', done: false }, { value: 'b', done: true }, { value: undefined, done: true }",
+      "{ value: 'a', done: false }, { value: 'b', done: true }, { value: 'b', done: true }",
+      "{ value: 'a', done: true }, { value: 'b', done: true }, { value: undefined, done: true }"
+    ],
+    "answer": 1,
+    "why": [
+      "A return statement finishes the generator in the same step.",
+      "Correct: the return value appears once with done true, then the generator is finished.",
+      "A finished generator does not repeat its last value.",
+      "A yield pauses the generator without completing it."
+    ],
+    "explanation": "yield gives done false, return gives done true."
+  },
+  {
+    "id": "iterators-004",
+    "topic": "iterators",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "function* g() {\n  yield 1;\n  yield 2;\n  return 3;\n}\nconsole.log([...g()]);",
+    "check": "output",
+    "options": [
+      "[ 1, 2 ]",
+      "[ 1, 2, 3 ]",
+      "[ 1 ]",
+      "TypeError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: spread stops when done is true and ignores that result value.",
+      "The value from return comes with done true, which iteration consumers skip.",
+      "Spread keeps calling next() until the generator finishes.",
+      "A generator object is iterable, so spreading it is valid."
+    ],
+    "explanation": "for...of, spread and Array.from all ignore the return value."
+  },
+  {
+    "id": "iterators-005",
+    "topic": "iterators",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const s = 'hi';\nfor (const k in s) console.log(k);\nfor (const v of s) console.log(v);",
+    "check": "output",
+    "options": [
+      "0, 1, h, i",
+      "h, i, 0, 1",
+      "h, i, h, i",
+      "0, 1, TypeError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: for...in gives property keys, for...of gives iterated values.",
+      "Wrong: check what each loop form reads from a string: property keys or iterated values.",
+      "for...in does not give the characters themselves.",
+      "Strings are iterable, so the second loop works."
+    ],
+    "explanation": "Use for...of for values and for...in only for object keys."
+  },
+  {
+    "id": "iterators-006",
+    "topic": "iterators",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "try {\n  for (const v of { a: 1 }) console.log(v);\n} catch (e) {\n  console.log(e.name);\n}",
+    "check": "output",
+    "options": [
+      "1",
+      "a",
+      "undefined",
+      "TypeError"
+    ],
+    "answer": 3,
+    "why": [
+      "for...of does not walk object property values.",
+      "Listing keys is what for...in does, not for...of.",
+      "The loop fails instead of running with an empty value.",
+      "Correct: plain objects have no Symbol.iterator."
+    ],
+    "explanation": "Use Object.entries(obj) to iterate a plain object."
+  },
+  {
+    "id": "iterators-007",
+    "topic": "iterators",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "function* g() {\n  const x = yield 1;\n  console.log('got', x);\n  const y = yield x + 1;\n  console.log('got', y);\n}\nconst it = g();\nconsole.log(it.next(10).value);\nconsole.log(it.next(20).value);\nit.next(30);",
+    "check": "output",
+    "options": [
+      "1, got 10, 11, got 20",
+      "10, got 20, 21, got 30",
+      "1, got 20, 21, got 30",
+      "1, got undefined, NaN, got undefined"
+    ],
+    "answer": 2,
+    "why": [
+      "The first argument has no waiting yield to receive it.",
+      "The argument to next() does not replace what the generator yields.",
+      "Correct: the value passed to next() becomes the result of the paused yield; the first one is discarded.",
+      "Later arguments are delivered to the generator."
+    ],
+    "explanation": "Generators allow two way communication. This is asked very often."
+  },
+  {
+    "id": "iterators-008",
+    "topic": "iterators",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "function* inner() {\n  yield 2;\n  return 'r';\n}\nfunction* outer() {\n  yield 1;\n  const r = yield* inner();\n  console.log(r);\n  yield 3;\n}\nfor (const v of outer()) console.log(v);",
+    "check": "output",
+    "options": [
+      "1, 2, 3",
+      "1, 2, r, 3",
+      "1, r, 3",
+      "1, 2, 3, r"
+    ],
+    "answer": 1,
+    "why": [
+      "The inner return value is stored in r and then printed.",
+      "Correct: yield* forwards yielded values and evaluates to the inner return value.",
+      "The values yielded by the inner generator are passed through to the loop.",
+      "The log sits before the last yield, so it happens earlier."
+    ],
+    "explanation": "yield* delegates to any iterable."
+  },
+  {
+    "id": "iterators-009",
+    "topic": "iterators",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const range = {\n  from: 1, to: 3,\n  [Symbol.iterator]() {\n    let c = this.from;\n    const end = this.to;\n    return { next: () => c <= end ? { value: c++, done: false } : { done: true } };\n  },\n};\nconsole.log([...range], Math.max(...range));",
+    "check": "output",
+    "options": [
+      "[ 1, 2, 3 ] -Infinity",
+      "[ 1, 2, 3 ] 3",
+      "[ 1, 2 ] 2",
+      "TypeError"
+    ],
+    "answer": 1,
+    "why": [
+      "The second spread gets a new iterator starting from the beginning.",
+      "Correct: each spread asks for a fresh iterator, so the object can be consumed twice.",
+      "The comparison includes the end value.",
+      "The object implements the iteration protocol correctly."
+    ],
+    "explanation": "\"Make this object iterable\" is a standard interview task."
+  },
+  {
+    "id": "iterators-010",
+    "topic": "iterators",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "function* g() {\n  yield 1;\n  yield 2;\n}\nconst it = g();\nconsole.log([...it]);\nconsole.log([...it]);",
+    "check": "output",
+    "options": [
+      "[ 1, 2 ], []",
+      "[ 1, 2 ], [ 1, 2 ]",
+      "[ 1, 2 ], TypeError",
+      "[ 1, 2 ], [ undefined ]"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: a generator object is exhausted after one pass.",
+      "Spreading again does not restart the same generator object.",
+      "Iterating a finished generator is allowed.",
+      "A finished iterator reports done immediately and contributes nothing."
+    ],
+    "explanation": "Call the generator function again to get a new iterator."
+  },
+  {
+    "id": "iterators-011",
+    "topic": "iterators",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "function* ids() {\n  let i = 1;\n  while (true) yield i++;\n}\nconst [a, b] = ids();\nconsole.log(a, b);",
+    "check": "output",
+    "options": [
+      "undefined undefined",
+      "1 1",
+      "RangeError",
+      "1 2"
+    ],
+    "answer": 3,
+    "why": [
+      "Array destructuring works with any iterable, not only arrays.",
+      "The counter advances between the two pulls.",
+      "The infinite loop pauses at each yield, so nothing overflows.",
+      "Correct: destructuring pulls only as many values as it needs and then closes the iterator."
+    ],
+    "explanation": "Infinite generators are safe as long as the consumer stops."
+  },
+  {
+    "id": "iterators-012",
+    "topic": "iterators",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "function* g() {\n  try {\n    yield 1;\n    yield 2;\n  } finally {\n    console.log('closed');\n  }\n}\nfor (const v of g()) {\n  console.log(v);\n  break;\n}",
+    "check": "output",
+    "options": [
+      "1",
+      "1, 2, closed",
+      "1, closed",
+      "closed, 1"
+    ],
+    "answer": 2,
+    "why": [
+      "Leaving the loop early does notify the generator.",
+      "break stops the loop before a second value is requested.",
+      "Correct: break calls the iterator return() method, which runs finally.",
+      "The cleanup happens on exit, after the loop body has logged."
+    ],
+    "explanation": "return() lets generators release resources."
+  },
+  {
+    "id": "iterators-013",
+    "topic": "iterators",
+    "difficulty": 2,
+    "question": "When is a generator preferable to building an array?",
+    "options": [
+      "When you need fast random access to any item by its index",
+      "When you need to read the same data through many times over",
+      "When values can be produced lazily, one at a time",
+      "When you want the work for each item to run in parallel"
+    ],
+    "answer": 2,
+    "why": [
+      "A generator can only be consumed in order.",
+      "A generator object is single use.",
+      "Correct: nothing is computed until requested.",
+      "Generators run on the same thread and do not add parallelism."
+    ],
+    "explanation": "Laziness saves memory. ES2025 iterator helpers add map, filter and take on iterators."
+  },
+  {
+    "id": "iterators-014",
+    "topic": "iterators",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const it = [1, 2, 3, 4][Symbol.iterator]();\nconsole.log(it.next().value);\nfor (const v of it) console.log(v);\nconsole.log(it.next().done);",
+    "check": "output",
+    "options": [
+      "1, 1, 2, 3, 4, true",
+      "1, 2, 3, 4, true",
+      "1, 2, 3, 4, false",
+      "1, TypeError"
+    ],
+    "answer": 1,
+    "why": [
+      "The loop does not rewind an iterator that already advanced.",
+      "Correct: built-in iterators are themselves iterable and keep their position.",
+      "The loop consumed every remaining value.",
+      "Array iterators can be used directly in for...of."
+    ],
+    "explanation": "An iterator that returns itself from Symbol.iterator resumes where it is."
+  },
+  {
+    "id": "iterators-015",
+    "topic": "iterators",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "function* g() {\n  try {\n    yield 1;\n  } catch (e) {\n    console.log('caught', e);\n    yield 2;\n  }\n  yield 3;\n}\nconst it = g();\nconsole.log(it.next().value);\nconsole.log(it.throw('boom').value);\nconsole.log(it.next().value);",
+    "check": "output",
+    "options": [
+      "1, caught boom, 2, 3",
+      "1, caught boom, undefined, 2",
+      "1, boom",
+      "1, caught boom, 3, undefined"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: throw() raises the error at the paused yield, and the generator continues to the next yield.",
+      "throw() resumes execution and returns the next yielded value.",
+      "The generator has a handler around the paused yield.",
+      "The yield inside the catch block also pauses."
+    ],
+    "explanation": "throw() is how async/await style libraries deliver rejections into generators."
+  },
+  {
+    "id": "iterators-016",
+    "topic": "iterators",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "function* g() {\n  yield 1;\n  yield 2;\n}\nconst it = g();\nconsole.log(it.next());\nconsole.log(it.return(9));\nconsole.log(it.next());",
+    "check": "output",
+    "options": [
+      "{ value: 1, done: false }, { value: 9, done: false }, { value: 2, done: false }",
+      "{ value: 1, done: false }, { value: 2, done: true }, { value: undefined, done: true }",
+      "{ value: 1, done: false }, { value: 9, done: true }, { value: 2, done: false }",
+      "{ value: 1, done: false }, { value: 9, done: true }, { value: undefined, done: true }"
+    ],
+    "answer": 3,
+    "why": [
+      "return() is not an extra yield; it ends the generator.",
+      "The reported value is the argument, not the next planned yield.",
+      "A completed generator cannot resume.",
+      "Correct: return() finishes the generator with the given value."
+    ],
+    "explanation": "next, throw and return are the three generator controls."
+  },
+  {
+    "id": "iterators-017",
+    "topic": "iterators",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "async function* g() {\n  yield 1;\n  yield 2;\n}\nasync function main() {\n  for await (const v of g()) console.log(v);\n}\nmain();\nconsole.log('sync');",
+    "check": "output",
+    "options": [
+      "1, 2, sync",
+      "1, sync, 2",
+      "sync, TypeError",
+      "sync, 1, 2"
+    ],
+    "answer": 3,
+    "why": [
+      "for await always suspends before delivering values.",
+      "Even the first value needs a resolved promise before the body runs.",
+      "for await...of is the matching way to consume an async generator.",
+      "Correct: each value arrives through a promise, so the loop body runs asynchronously."
+    ],
+    "explanation": "Async iteration fits paginated APIs and streams."
+  },
+  {
+    "id": "iterators-018",
+    "topic": "iterators",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "function* fib() {\n  let [a, b] = [0, 1];\n  for (;;) {\n    yield a;\n    [a, b] = [b, a + b];\n  }\n}\nfunction* take(n, it) {\n  for (const v of it) {\n    if (n-- <= 0) return;\n    yield v;\n  }\n}\nconsole.log([...take(6, fib())]);",
+    "check": "output",
+    "options": [
+      "[ 1, 1, 2, 3, 5, 8 ]",
+      "[ 0, 1, 1, 2, 3 ]",
+      "[ 0, 1, 1, 2, 3, 5 ]",
+      "[ 0, 1, 1, 2, 3, 5, 8 ]"
+    ],
+    "answer": 2,
+    "why": [
+      "The first yielded value is the initial a, before any update.",
+      "The counter allows six values through before returning.",
+      "Correct: take yields exactly six values from the infinite sequence.",
+      "The check stops the seventh value before it is yielded."
+    ],
+    "explanation": "Composing lazy generators is a common senior exercise."
+  },
+  {
+    "id": "iterators-019",
+    "topic": "iterators",
+    "difficulty": 3,
+    "question": "Which generator correctly flattens arbitrarily nested arrays?",
+    "options": [
+      "function* flat(a) { for (const x of a) Array.isArray(x) ? yield flat(x) : yield x; }",
+      "function* flat(a) { for (const x of a) Array.isArray(x) ? yield* flat(x) : yield x; }",
+      "function* flat(a) { for (const x of a) Array.isArray(x) ? flat(x) : yield x; }",
+      "function* flat(a) { a.forEach((x) => Array.isArray(x) ? yield* flat(x) : yield x); }"
+    ],
+    "answer": 1,
+    "why": [
+      "This yields a generator object for each nested array instead of its contents.",
+      "Correct: nested arrays are delegated recursively and other values are yielded.",
+      "Calling a generator function without consuming it runs nothing, so nested items vanish.",
+      "yield cannot be used inside a regular or arrow callback; this is a syntax error."
+    ],
+    "explanation": "yield* is the key to recursive generators."
+  },
+  {
+    "id": "iterators-020",
+    "topic": "iterators",
+    "difficulty": 3,
+    "question": "How are generators related to async/await?",
+    "options": [
+      "await works like yield, with a runner resuming it on settlement",
+      "async/await runs each generator on a separate background thread",
+      "Generators are syntax sugar built on top of async/await functions",
+      "They are unrelated, as generators cannot receive values back in"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: transpilers and libraries such as co emulate async functions with a generator that yields promises.",
+      "No threading is involved in either feature.",
+      "Generators were standardised first, in ES2015.",
+      "next(value) sends values into a paused generator."
+    ],
+    "explanation": "Being able to write the small runner (spawn) is a senior level question."
+  }
+]

@@ -1,0 +1,575 @@
+{
+  "id": "string",
+  "name": "String",
+  "methods": [
+    {
+      "name": "length",
+      "signature": "str.length",
+      "summary": "Number of UTF-16 code units.",
+      "returns": "number",
+      "mutates": false,
+      "example": "console.log('abc'.length);\nconsole.log('😀'.length);\nconsole.log([...'😀'].length);",
+      "output": [
+        "3",
+        "2",
+        "1"
+      ],
+      "gotcha": "It counts code units, not visible characters, so emoji count as 2 or more.",
+      "category": "Properties"
+    },
+    {
+      "name": "at",
+      "signature": "str.at(index)",
+      "summary": "Code unit at an index; negatives count from the end.",
+      "returns": "one-unit string, or undefined",
+      "mutates": false,
+      "example": "console.log('hello'.at(-1));\nconsole.log('hello'[-1]);\nconsole.log('hello'.at(10));",
+      "output": [
+        "o",
+        "undefined",
+        "undefined"
+      ],
+      "gotcha": "str[-1] is undefined, and at() still splits surrogate pairs.",
+      "category": "Access"
+    },
+    {
+      "name": "charAt",
+      "signature": "str.charAt(index)",
+      "summary": "Code unit at an index.",
+      "returns": "one-unit string, or \"\"",
+      "mutates": false,
+      "example": "console.log('abc'.charAt(1));\nconsole.log('abc'.charAt(9) === '');\nconsole.log('abc'[9]);",
+      "output": [
+        "b",
+        "true",
+        "undefined"
+      ],
+      "gotcha": "Out of range gives \"\" from charAt but undefined from brackets.",
+      "category": "Access"
+    },
+    {
+      "name": "charCodeAt",
+      "signature": "str.charCodeAt(index)",
+      "summary": "UTF-16 code unit value.",
+      "returns": "number 0-65535, or NaN",
+      "mutates": false,
+      "example": "console.log('A'.charCodeAt(0));\nconsole.log('😀'.charCodeAt(0));\nconsole.log('A'.charCodeAt(5));",
+      "output": [
+        "65",
+        "55357",
+        "NaN"
+      ],
+      "gotcha": "For emoji it returns only half of a surrogate pair.",
+      "category": "Unicode"
+    },
+    {
+      "name": "codePointAt",
+      "signature": "str.codePointAt(index)",
+      "summary": "Full Unicode code point starting at an index.",
+      "returns": "number, or undefined",
+      "mutates": false,
+      "example": "console.log('😀'.codePointAt(0));\nconsole.log('😀'.codePointAt(1));\nconsole.log('a'.codePointAt(5));",
+      "output": [
+        "128512",
+        "56832",
+        "undefined"
+      ],
+      "gotcha": "The index is still in code units, so index 1 of an emoji lands in the middle of it.",
+      "category": "Unicode"
+    },
+    {
+      "name": "indexOf",
+      "signature": "str.indexOf(search, position?)",
+      "summary": "First position of a substring.",
+      "returns": "index or -1",
+      "mutates": false,
+      "example": "console.log('banana'.indexOf('na'));\nconsole.log('banana'.indexOf('na', 3));\nconsole.log('banana'.indexOf('x'));\nconsole.log('banana'.indexOf(''));",
+      "output": [
+        "2",
+        "4",
+        "-1",
+        "0"
+      ],
+      "gotcha": "0 is a valid match but falsy, so compare against -1.",
+      "category": "Search"
+    },
+    {
+      "name": "lastIndexOf",
+      "signature": "str.lastIndexOf(search, position?)",
+      "summary": "Last position of a substring.",
+      "returns": "index or -1",
+      "mutates": false,
+      "example": "console.log('banana'.lastIndexOf('na'));\nconsole.log('banana'.lastIndexOf('na', 3));",
+      "output": [
+        "4",
+        "2"
+      ],
+      "gotcha": "position is the latest index where a match may start, searching backwards.",
+      "category": "Search"
+    },
+    {
+      "name": "includes",
+      "signature": "str.includes(search, position?)",
+      "summary": "Whether a substring occurs.",
+      "returns": "boolean",
+      "mutates": false,
+      "example": "console.log('Hello'.includes('ell'));\nconsole.log('Hello'.includes('hello'));\n'Hello'.includes(/ell/);",
+      "output": [
+        "true",
+        "false",
+        "TypeError"
+      ],
+      "gotcha": "It is case sensitive and throws TypeError for a regular expression.",
+      "category": "Search"
+    },
+    {
+      "name": "startsWith",
+      "signature": "str.startsWith(search, position?)",
+      "summary": "Whether the string begins with a substring.",
+      "returns": "boolean",
+      "mutates": false,
+      "example": "console.log('JavaScript'.startsWith('Java'));\nconsole.log('JavaScript'.startsWith('Script', 4));",
+      "output": [
+        "true",
+        "true"
+      ],
+      "gotcha": "The second argument is where to start checking.",
+      "category": "Search"
+    },
+    {
+      "name": "endsWith",
+      "signature": "str.endsWith(search, endPosition?)",
+      "summary": "Whether the string ends with a substring.",
+      "returns": "boolean",
+      "mutates": false,
+      "example": "console.log('app.js'.endsWith('.js'));\nconsole.log('app.js'.endsWith('app', 3));",
+      "output": [
+        "true",
+        "true"
+      ],
+      "gotcha": "The second argument is the length to treat the string as, not a start index.",
+      "category": "Search"
+    },
+    {
+      "name": "search",
+      "signature": "str.search(regexp)",
+      "summary": "Index of the first regex match.",
+      "returns": "index or -1",
+      "mutates": false,
+      "example": "console.log('abc123'.search(/\\d/));\nconsole.log('a.b'.search('.'));\nconsole.log('a.b'.search(/\\./));",
+      "output": [
+        "3",
+        "0",
+        "1"
+      ],
+      "gotcha": "A string argument is turned into a regex, so \".\" matches any character.",
+      "category": "Regex"
+    },
+    {
+      "name": "match",
+      "signature": "str.match(regexp)",
+      "summary": "Matches against a regex.",
+      "returns": "match array, all matches with g, or null",
+      "mutates": false,
+      "example": "console.log('a1b2'.match(/\\d/g));\nconsole.log('a1b2'.match(/\\d/).index);\nconsole.log('abc'.match(/\\d/g));",
+      "output": [
+        "[ '1', '2' ]",
+        "1",
+        "null"
+      ],
+      "gotcha": "With no match it returns null, not [], and the g flag drops capture groups and index.",
+      "category": "Regex"
+    },
+    {
+      "name": "matchAll",
+      "signature": "str.matchAll(regexp)",
+      "summary": "Iterator over every match with groups.",
+      "returns": "iterator of match arrays",
+      "mutates": false,
+      "example": "const m = [...'a1b2'.matchAll(/[a-z](\\d)/g)];\nconsole.log(m.map(x => x[1]));\nconsole.log(m[1].index);\n'a'.matchAll(/a/);",
+      "output": [
+        "[ '1', '2' ]",
+        "2",
+        "TypeError"
+      ],
+      "gotcha": "A regex without the g flag throws TypeError, and the iterator is single use.",
+      "category": "Regex"
+    },
+    {
+      "name": "slice",
+      "signature": "str.slice(start?, end?)",
+      "summary": "Extracts a section; negatives count from the end.",
+      "returns": "new string",
+      "mutates": false,
+      "example": "const s = 'JavaScript';\nconsole.log(s.slice(0, 4));\nconsole.log(s.slice(-6));\nconsole.log(s.slice(4, 0) === '');\nconsole.log(s);",
+      "output": [
+        "Java",
+        "Script",
+        "true",
+        "JavaScript"
+      ],
+      "gotcha": "Unlike substring, it never swaps arguments: start after end gives \"\".",
+      "category": "Transform"
+    },
+    {
+      "name": "substring",
+      "signature": "str.substring(start, end?)",
+      "summary": "Extracts between two indexes.",
+      "returns": "new string",
+      "mutates": false,
+      "example": "const s = 'JavaScript';\nconsole.log(s.substring(4, 0));\nconsole.log(s.substring(-3, 4));",
+      "output": [
+        "Java",
+        "Java"
+      ],
+      "gotcha": "Negative values become 0 and reversed arguments are swapped.",
+      "category": "Transform"
+    },
+    {
+      "name": "split",
+      "signature": "str.split(separator, limit?)",
+      "summary": "Splits into an array.",
+      "returns": "array of strings",
+      "mutates": false,
+      "example": "console.log('a,b,c'.split(',', 2));\nconsole.log('abc'.split(''));\nconsole.log('abc'.split());\nconsole.log('a1b2c'.split(/(\\d)/));",
+      "output": [
+        "[ 'a', 'b' ]",
+        "[ 'a', 'b', 'c' ]",
+        "[ 'abc' ]",
+        "[ 'a', '1', 'b', '2', 'c' ]"
+      ],
+      "gotcha": "split(\"\") breaks emoji apart, \"\".split(\",\") gives [\"\"], and regex capture groups are kept in the result.",
+      "category": "Transform"
+    },
+    {
+      "name": "concat",
+      "signature": "str.concat(...strings)",
+      "summary": "Joins strings.",
+      "returns": "new string",
+      "mutates": false,
+      "example": "const s = 'a';\nconsole.log(s.concat('b', 1, null));\nconsole.log(s);",
+      "output": [
+        "ab1null",
+        "a"
+      ],
+      "gotcha": "Arguments are coerced to strings; template literals or + are preferred.",
+      "category": "Transform"
+    },
+    {
+      "name": "repeat",
+      "signature": "str.repeat(count)",
+      "summary": "Repeats the string.",
+      "returns": "new string",
+      "mutates": false,
+      "example": "console.log('ab'.repeat(3));\nconsole.log('ab'.repeat(0) === '');\n'ab'.repeat(-1);",
+      "output": [
+        "ababab",
+        "true",
+        "RangeError"
+      ],
+      "gotcha": "A negative or infinite count throws RangeError.",
+      "category": "Transform"
+    },
+    {
+      "name": "padStart",
+      "signature": "str.padStart(targetLength, pad = \" \")",
+      "summary": "Pads at the beginning.",
+      "returns": "new string",
+      "mutates": false,
+      "example": "console.log('5'.padStart(3, '0'));\nconsole.log('1234'.padStart(2, '0'));\nconsole.log('1'.padStart(6, 'abc'));",
+      "output": [
+        "005",
+        "1234",
+        "abcab1"
+      ],
+      "gotcha": "The first argument is the final length, and longer strings are never truncated.",
+      "category": "Transform"
+    },
+    {
+      "name": "padEnd",
+      "signature": "str.padEnd(targetLength, pad = \" \")",
+      "summary": "Pads at the end.",
+      "returns": "new string",
+      "mutates": false,
+      "example": "console.log('a'.padEnd(4, '.') + '|');\nconsole.log('abc'.padEnd(2));",
+      "output": [
+        "a...|",
+        "abc"
+      ],
+      "gotcha": "The filler is cut off to fit the exact target length.",
+      "category": "Transform"
+    },
+    {
+      "name": "trim",
+      "signature": "str.trim()",
+      "summary": "Removes whitespace from both ends.",
+      "returns": "new string",
+      "mutates": false,
+      "example": "const s = '  a b \\n';\nconsole.log('[' + s.trim() + ']');\nconsole.log(s.length);",
+      "output": [
+        "[a b]",
+        "7"
+      ],
+      "gotcha": "Inner whitespace stays, and the original string is unchanged.",
+      "category": "Transform"
+    },
+    {
+      "name": "trimStart",
+      "signature": "str.trimStart()",
+      "summary": "Removes leading whitespace.",
+      "returns": "new string",
+      "mutates": false,
+      "example": "console.log('[' + '  x  '.trimStart() + ']');",
+      "output": [
+        "[x  ]"
+      ],
+      "gotcha": "trimLeft is a legacy alias; use trimStart.",
+      "category": "Transform"
+    },
+    {
+      "name": "trimEnd",
+      "signature": "str.trimEnd()",
+      "summary": "Removes trailing whitespace.",
+      "returns": "new string",
+      "mutates": false,
+      "example": "console.log('[' + '  x  '.trimEnd() + ']');",
+      "output": [
+        "[  x]"
+      ],
+      "gotcha": "trimRight is a legacy alias; use trimEnd.",
+      "category": "Transform"
+    },
+    {
+      "name": "replace",
+      "signature": "str.replace(pattern, replacement)",
+      "summary": "Replaces the first match, or all with a g regex.",
+      "returns": "new string",
+      "mutates": false,
+      "example": "console.log('a-b-c'.replace('-', '+'));\nconsole.log('a-b-c'.replace(/-/g, '+'));\nconsole.log('john smith'.replace(/(\\w+) (\\w+)/, '$2, $1'));\nconsole.log('abc'.replace('b', '[$&]'));",
+      "output": [
+        "a+b-c",
+        "a+b+c",
+        "smith, john",
+        "a[b]c"
+      ],
+      "gotcha": "A string pattern replaces only the first occurrence, and $ sequences in the replacement are special.",
+      "category": "Regex"
+    },
+    {
+      "name": "replaceAll",
+      "signature": "str.replaceAll(pattern, replacement)",
+      "summary": "Replaces every match (ES2021).",
+      "returns": "new string",
+      "mutates": false,
+      "example": "console.log('a.b.c'.replaceAll('.', '-'));\nconsole.log('aaa'.replaceAll('a', (m, i) => i));\n'aaa'.replaceAll(/a/, 'b');",
+      "output": [
+        "a-b-c",
+        "012",
+        "TypeError"
+      ],
+      "gotcha": "A regex argument must have the g flag or it throws TypeError.",
+      "category": "Regex"
+    },
+    {
+      "name": "toUpperCase",
+      "signature": "str.toUpperCase()",
+      "summary": "Upper case copy.",
+      "returns": "new string",
+      "mutates": false,
+      "example": "const s = 'straße';\nconsole.log(s.toUpperCase());\nconsole.log(s.toUpperCase().length, s.length);",
+      "output": [
+        "STRASSE",
+        "7 6"
+      ],
+      "gotcha": "The length can change (ß becomes SS).",
+      "category": "Case"
+    },
+    {
+      "name": "toLowerCase",
+      "signature": "str.toLowerCase()",
+      "summary": "Lower case copy.",
+      "returns": "new string",
+      "mutates": false,
+      "example": "const s = 'HeLLo';\nconsole.log(s.toLowerCase());\nconsole.log(s);",
+      "output": [
+        "hello",
+        "HeLLo"
+      ],
+      "gotcha": "Strings are immutable: calling it without using the result does nothing.",
+      "category": "Case"
+    },
+    {
+      "name": "toLocaleUpperCase",
+      "signature": "str.toLocaleUpperCase(locales?)",
+      "summary": "Locale aware upper casing.",
+      "returns": "new string",
+      "mutates": false,
+      "example": "console.log('i'.toLocaleUpperCase('tr'));\nconsole.log('i'.toLocaleUpperCase('en-US'));",
+      "output": [
+        "İ",
+        "I"
+      ],
+      "gotcha": "In Turkish the dotted i maps to İ, which breaks naive comparisons.",
+      "category": "Case"
+    },
+    {
+      "name": "toLocaleLowerCase",
+      "signature": "str.toLocaleLowerCase(locales?)",
+      "summary": "Locale aware lower casing.",
+      "returns": "new string",
+      "mutates": false,
+      "example": "console.log('I'.toLocaleLowerCase('tr'));\nconsole.log('I'.toLocaleLowerCase('en-US'));",
+      "output": [
+        "ı",
+        "i"
+      ],
+      "gotcha": "Use the locale free toLowerCase for protocol keys and identifiers.",
+      "category": "Case"
+    },
+    {
+      "name": "localeCompare",
+      "signature": "str.localeCompare(other, locales?, options?)",
+      "summary": "Compares by language rules.",
+      "returns": "negative, 0 or positive number",
+      "mutates": false,
+      "example": "console.log(['b', 'a', 'C'].sort());\nconsole.log(['b', 'a', 'C'].sort((x, y) => x.localeCompare(y)));\nconsole.log('a'.localeCompare('A', 'en', { sensitivity: 'base' }));\nconsole.log('10'.localeCompare('9', 'en', { numeric: true }));",
+      "output": [
+        "[ 'C', 'a', 'b' ]",
+        "[ 'a', 'b', 'C' ]",
+        "0",
+        "1"
+      ],
+      "gotcha": "Only rely on the sign, not on the value being exactly -1 or 1.",
+      "category": "Search"
+    },
+    {
+      "name": "normalize",
+      "signature": "str.normalize(form = \"NFC\")",
+      "summary": "Unicode normalization.",
+      "returns": "new string",
+      "mutates": false,
+      "example": "const a = '\\u00e9', b = 'e\\u0301';\nconsole.log(a === b);\nconsole.log(a === b.normalize());\nconsole.log(a.normalize('NFD').length);",
+      "output": [
+        "false",
+        "true",
+        "2"
+      ],
+      "gotcha": "Two strings that look identical can be unequal until normalized.",
+      "category": "Unicode"
+    },
+    {
+      "name": "isWellFormed",
+      "signature": "str.isWellFormed()",
+      "summary": "Whether there are no lone surrogates (ES2024).",
+      "returns": "boolean",
+      "mutates": false,
+      "example": "console.log('😀'.isWellFormed());\nconsole.log('😀'.slice(0, 1).isWellFormed());",
+      "output": [
+        "true",
+        "false"
+      ],
+      "gotcha": "Slicing an emoji can create a lone surrogate that makes encodeURI throw.",
+      "category": "Unicode"
+    },
+    {
+      "name": "toWellFormed",
+      "signature": "str.toWellFormed()",
+      "summary": "Replaces lone surrogates with U+FFFD (ES2024).",
+      "returns": "new string",
+      "mutates": false,
+      "example": "const s = 'a\\uD800';\nconsole.log(s.toWellFormed() === 'a\\uFFFD');\nconsole.log(s.isWellFormed());",
+      "output": [
+        "true",
+        "false"
+      ],
+      "gotcha": "It fixes a copy; the lost half of the character cannot be recovered.",
+      "category": "Unicode"
+    },
+    {
+      "name": "[Symbol.iterator]",
+      "signature": "str[Symbol.iterator]()",
+      "summary": "Iterates by code point.",
+      "returns": "a String Iterator",
+      "mutates": false,
+      "example": "for (const ch of 'a😀') console.log(ch);\nconsole.log('a😀'.split('').length, Array.from('a😀').length);",
+      "output": [
+        "a",
+        "😀",
+        "3 2"
+      ],
+      "gotcha": "for...of and spread respect code points, but still split combined emoji sequences.",
+      "category": "Iterate"
+    },
+    {
+      "name": "toString",
+      "signature": "str.toString()",
+      "summary": "The primitive string of a string or String object.",
+      "returns": "string",
+      "mutates": false,
+      "example": "const o = new String('hi');\nconsole.log(typeof o, typeof o.toString());\nconsole.log(o === 'hi', o.toString() === 'hi');",
+      "output": [
+        "object string",
+        "false true"
+      ],
+      "gotcha": "new String() creates an object, which is truthy even when empty.",
+      "category": "Transform"
+    },
+    {
+      "name": "valueOf",
+      "signature": "str.valueOf()",
+      "summary": "Primitive value of a String object.",
+      "returns": "string",
+      "mutates": false,
+      "example": "const o = new String('');\nconsole.log(Boolean(o), Boolean(o.valueOf()));\nconsole.log(o + 'x');",
+      "output": [
+        "true false",
+        "x"
+      ],
+      "gotcha": "Never use new String(); it breaks === and truthiness.",
+      "category": "Transform"
+    },
+    {
+      "name": "String.fromCharCode",
+      "signature": "String.fromCharCode(...codes)",
+      "summary": "String from UTF-16 code units.",
+      "returns": "string",
+      "mutates": false,
+      "example": "console.log(String.fromCharCode(72, 105));\nconsole.log(String.fromCharCode('a'.charCodeAt(0) + 1));",
+      "output": [
+        "Hi",
+        "b"
+      ],
+      "gotcha": "Values above 0xFFFF are truncated; use fromCodePoint for those.",
+      "category": "Static"
+    },
+    {
+      "name": "String.fromCodePoint",
+      "signature": "String.fromCodePoint(...codePoints)",
+      "summary": "String from Unicode code points.",
+      "returns": "string",
+      "mutates": false,
+      "example": "console.log(String.fromCodePoint(128512, 65));\nString.fromCodePoint(-1);",
+      "output": [
+        "😀A",
+        "RangeError"
+      ],
+      "gotcha": "Invalid code points throw RangeError.",
+      "category": "Static"
+    },
+    {
+      "name": "String.raw",
+      "signature": "String.raw`template`",
+      "summary": "Template tag that keeps escapes unprocessed.",
+      "returns": "string",
+      "mutates": false,
+      "example": "console.log(String.raw`a\\nb`);\nconsole.log(String.raw`a\\nb`.length, `a\\nb`.length);\nconsole.log(String.raw`${1 + 1}\\t`);",
+      "output": [
+        "a\\nb",
+        "4 3",
+        "2\\t"
+      ],
+      "gotcha": "Escapes stay literal but ${} substitutions are still evaluated.",
+      "category": "Static"
+    }
+  ]
+}

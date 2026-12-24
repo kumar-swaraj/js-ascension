@@ -1,0 +1,770 @@
+[
+  {
+    "id": "strings-001",
+    "topic": "strings",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const s = 'abc';\ns[0] = 'z';\nconsole.log(s, s.toUpperCase(), s);",
+    "check": "output",
+    "options": [
+      "zbc ZBC zbc",
+      "abc ABC ABC",
+      "TypeError",
+      "abc ABC abc"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: individual characters of a string cannot be overwritten.",
+      "Wrong: toUpperCase does not modify the string it is called on.",
+      "Wrong: in sloppy mode the failed write is silently ignored; it would throw only in strict mode.",
+      "Correct: strings are immutable: the index write is ignored and methods return new strings."
+    ],
+    "explanation": "Strings are primitives and immutable. Every string method returns a new value, so you must reassign to keep the result."
+  },
+  {
+    "id": "strings-002",
+    "topic": "strings",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const s = 'Mozilla';\nconsole.log(s.slice(-3), s.substring(-3), s.substr(-3, 2));",
+    "check": "output",
+    "options": [
+      "lla lla ll",
+      "lla Mozilla lla",
+      "lla Mozilla ll",
+      "Moz Mozilla ll"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: substring does not count negative numbers from the end.",
+      "Wrong: the second argument of substr is a length.",
+      "Correct: slice and substr accept negative starts, while substring treats a negative as 0.",
+      "Wrong: a negative start in slice counts from the end, so it does not take the beginning."
+    ],
+    "explanation": "slice is the one to use. substring clamps negatives to 0, and substr is a legacy Annex B method."
+  },
+  {
+    "id": "strings-003",
+    "topic": "strings",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log('hello'.slice(3, 1) === '', 'hello'.substring(3, 1));",
+    "check": "output",
+    "options": [
+      "false el",
+      "true el",
+      "true le",
+      "true lo"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: slice never swaps its arguments.",
+      "Correct: slice returns empty when start exceeds end, while substring swaps the two arguments.",
+      "Wrong: the characters keep their original order; nothing is reversed.",
+      "Wrong: substring does not read from the larger index to the end."
+    ],
+    "explanation": "substring(a, b) swaps if a > b. slice does not. This is the most asked difference between them."
+  },
+  {
+    "id": "strings-004",
+    "topic": "strings",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log('a-b-c'.split('-'), 'abc'.split(''), 'abc'.split());",
+    "check": "output",
+    "options": [
+      "[ 'a', 'b', 'c' ] [ 'a', 'b', 'c' ] [ 'abc' ]",
+      "[ 'a', 'b', 'c' ] [ 'a', 'b', 'c' ] [ 'a', 'b', 'c' ]",
+      "[ 'a', 'b', 'c' ] [ 'abc' ] [ 'abc' ]",
+      "[ 'a-b-c' ] [ 'a', 'b', 'c' ] []"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: splitting on an empty string yields characters, and with no separator the whole string is the only element.",
+      "Wrong: calling split with no argument does not split into characters.",
+      "Wrong: an empty string separator does split between every code unit.",
+      "Wrong: the separator is found and used, and split never returns an empty array here."
+    ],
+    "explanation": "split() with no separator returns [str]. split(\"\") breaks surrogate pairs, so prefer [...str] for user text."
+  },
+  {
+    "id": "strings-005",
+    "topic": "strings",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(''.split(','), 'a,b,'.split(','), 'abc'.split('', 2));",
+    "check": "output",
+    "options": [
+      "[ '' ] [ 'a', 'b', '' ] [ 'a', 'b' ]",
+      "[] [ 'a', 'b' ] [ 'a', 'b' ]",
+      "[ '' ] [ 'a', 'b' ] [ 'a', 'b' ]",
+      "[ '' ] [ 'a', 'b', '' ] [ 'ab', 'c' ]"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: an empty input gives one empty string, a trailing separator gives a trailing empty string, and the second argument caps the count.",
+      "Wrong: empty pieces are kept; split does not trim them away.",
+      "Wrong: the text after the final comma is still a piece, even if empty.",
+      "Wrong: the second argument limits how many pieces are returned, not their size."
+    ],
+    "explanation": "\"\".split(\",\") is [\"\"] with length 1, a common bug when counting items. Filter out empties if needed."
+  },
+  {
+    "id": "strings-006",
+    "topic": "strings",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log('aaa'.replace('a', 'b'), 'aaa'.replaceAll('a', 'b'));",
+    "check": "output",
+    "options": [
+      "bbb bbb",
+      "baa baa",
+      "aaa bbb",
+      "baa bbb"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: replace with a string pattern does not behave globally.",
+      "Wrong: replaceAll keeps going after the first match.",
+      "Wrong: replace does return a new string with the first change applied.",
+      "Correct: a string pattern in replace changes only the first match, replaceAll changes every match."
+    ],
+    "explanation": "replaceAll arrived in ES2021. Before that you used a /g regex. With a regex argument, replaceAll requires the g flag."
+  },
+  {
+    "id": "strings-007",
+    "topic": "strings",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log('a.b.c'.replaceAll('.', '-'), 'a.b.c'.replace(/./g, '-'));",
+    "check": "output",
+    "options": [
+      "a-b-c a-b-c",
+      "----- -----",
+      "a-b-c -----",
+      "a-b.c a-b-c"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: the dot inside a regex is a wildcard unless escaped.",
+      "Wrong: replaceAll with a string does not interpret it as a regex.",
+      "Correct: a string pattern is literal, while an unescaped dot in a regex matches any character.",
+      "Wrong: both calls process every match, not only the first."
+    ],
+    "explanation": "Escape dots in regexes (/\\./g). RegExp.escape now exists for building patterns from user input."
+  },
+  {
+    "id": "strings-008",
+    "topic": "strings",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "console.log('john smith'.replace(/(\\w+) (\\w+)/, '$2, $1'), 'a1'.replace(/\\d/, '$&$&'));",
+    "check": "output",
+    "options": [
+      "$2, $1 a$&$&",
+      "smith, john a11",
+      "john, smith a11",
+      "smith, john a1"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: dollar patterns in the replacement string are interpreted.",
+      "Correct: $1 and $2 refer to capture groups and $& is the whole match.",
+      "Wrong: the replacement lists the second group first.",
+      "Wrong: $& inserted twice duplicates the matched digit."
+    ],
+    "explanation": "Replacement strings understand $1, $<name>, $& and $$. Use a function replacer when you need literal dollars or logic."
+  },
+  {
+    "id": "strings-009",
+    "topic": "strings",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "console.log('abc'.replace(/b/, (m, offset, str) => m.toUpperCase() + offset + str.length));",
+    "check": "output",
+    "options": [
+      "aB23c",
+      "aB13c",
+      "B13",
+      "abc"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: offsets are zero based.",
+      "Correct: the replacer receives the match, its offset and the whole string, and its return value is inserted.",
+      "Wrong: the parts of the string that did not match are kept.",
+      "Wrong: a function replacer is fully supported and its result is used."
+    ],
+    "explanation": "A function replacer gets (match, ...groups, offset, string). It is the tool for templating and case conversion."
+  },
+  {
+    "id": "strings-010",
+    "topic": "strings",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const m = 'cat bat'.match(/at/g);\nconsole.log(m, 'dog'.match(/at/g));",
+    "check": "output",
+    "options": [
+      "[ 'at', 'at' ] null",
+      "[ 'at', 'at' ] []",
+      "[ 'at' ] null",
+      "[ 'cat', 'bat' ] null"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: with the g flag match returns all matched strings, and no match gives null.",
+      "Wrong: a failed match is not an empty array.",
+      "Wrong: the global flag collects every match.",
+      "Wrong: only the matched text is returned, not the surrounding word."
+    ],
+    "explanation": "Because match can return null, write (str.match(re) || []).length or ?? []. Without g it returns one match with groups."
+  },
+  {
+    "id": "strings-011",
+    "topic": "strings",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const all = [...'k1=a; k2=b'.matchAll(/(\\w+)=(\\w+)/g)];\nconsole.log(all.map(m => m[2]), all[1].index);",
+    "check": "output",
+    "options": [
+      "[ 'k1', 'k2' ] 6",
+      "[ 'a', 'b' ] 1",
+      "TypeError",
+      "[ 'a', 'b' ] 6"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: group 2 is the part after the equals sign.",
+      "Wrong: index is the character position in the string, not the match number.",
+      "Wrong: the regex has the g flag, which is what matchAll requires.",
+      "Correct: matchAll yields full match arrays with groups and an index for each."
+    ],
+    "explanation": "matchAll (ES2020) returns an iterator of detailed matches. It throws TypeError without the g flag."
+  },
+  {
+    "id": "strings-012",
+    "topic": "strings",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log('a1b2'.search(/\\d/), 'abc'.search('z'), 'a.b'.search('.'));",
+    "check": "output",
+    "options": [
+      "1 -1 1",
+      "1 0 0",
+      "1 -1 0",
+      "2 -1 0"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: the argument \".\" is compiled to a regex where the dot matches anything.",
+      "Wrong: a miss is reported as -1.",
+      "Correct: search returns the first index, and a string argument is turned into a regex.",
+      "Wrong: indexes start at 0."
+    ],
+    "explanation": "search always treats its argument as a regex, unlike indexOf, which is literal."
+  },
+  {
+    "id": "strings-013",
+    "topic": "strings",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log('banana'.indexOf('a'), 'banana'.lastIndexOf('a'), 'banana'.indexOf('x'));",
+    "check": "output",
+    "options": [
+      "2 6 -1",
+      "1 3 -1",
+      "1 5 -1",
+      "1 5 false"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: string indexes are zero based.",
+      "Wrong: the last occurrence is the final character.",
+      "Correct: first match, last match, and -1 for a miss.",
+      "Wrong: a miss is reported with a number."
+    ],
+    "explanation": "indexOf gives a position, includes gives a boolean. Remember if (s.indexOf(x)) is wrong because 0 is falsy."
+  },
+  {
+    "id": "strings-014",
+    "topic": "strings",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log('JavaScript'.includes('script'), 'JavaScript'.startsWith('Java'), 'JavaScript'.endsWith('Java', 4));",
+    "check": "output",
+    "options": [
+      "true true true",
+      "false true true",
+      "false true false",
+      "false false true"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the lowercase \"s\" does not match the uppercase one.",
+      "Correct: matching is case sensitive, and the second argument of endsWith treats the string as that long.",
+      "Wrong: the second argument of endsWith shortens the string that is being checked.",
+      "Wrong: the string does begin with that prefix."
+    ],
+    "explanation": "All three are case sensitive and reject regex arguments with a TypeError."
+  },
+  {
+    "id": "strings-015",
+    "topic": "strings",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log('5'.padStart(3, '0'), '5'.padEnd(3, 'ab'), 'abcd'.padStart(2, '0'));",
+    "check": "output",
+    "options": [
+      "005 5ab abcd",
+      "005 5abab abcd",
+      "005 5ab cd",
+      "0005 5ab abcd"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: padding fills up to the target length and never truncates.",
+      "Wrong: the padding is cut so the total length equals the target.",
+      "Wrong: a target shorter than the string leaves it unchanged.",
+      "Wrong: the number is the total length, not how many characters to add."
+    ],
+    "explanation": "padStart and padEnd (ES2017) are used for times, IDs and masking card numbers."
+  },
+  {
+    "id": "strings-016",
+    "topic": "strings",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log('ab'.repeat(3), 'x'.repeat(0) === '', 'x'.concat(1, 2));",
+    "check": "output",
+    "options": [
+      "ababab false x12",
+      "ababab true x3",
+      "ab3 true x12",
+      "ababab true x12"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: zero repetitions produce an empty string.",
+      "Wrong: the numbers are joined as text, not added.",
+      "Wrong: repeat duplicates the string rather than appending the count.",
+      "Correct: repeat(0) gives an empty string and concat converts its arguments to strings."
+    ],
+    "explanation": "repeat throws RangeError for negative counts. In practice template literals replace concat."
+  },
+  {
+    "id": "strings-017",
+    "topic": "strings",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const s = '  hi  ';\nconst show = x => '[' + x.replaceAll(' ', '_') + ']';\nconsole.log(show(s.trim()), show(s.trimStart()), show(s.trimEnd()));",
+    "check": "output",
+    "options": [
+      "[hi] [__hi] [hi__]",
+      "[hi] [hi] [hi]",
+      "[__hi__] [hi__] [__hi]",
+      "[hi] [hi__] [__hi]"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: the two one-sided methods are swapped here.",
+      "Wrong: the one-sided methods keep the other side.",
+      "Wrong: trim removes both sides in its return value.",
+      "Correct: trimStart removes leading space only and trimEnd trailing space only."
+    ],
+    "explanation": "trim also removes tabs, newlines and non-breaking spaces. It does not touch spaces inside the string."
+  },
+  {
+    "id": "strings-018",
+    "topic": "strings",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log('abc'.charAt(1), 'abc'.charAt(9) === '', 'abc'[9]);",
+    "check": "output",
+    "options": [
+      "b false undefined",
+      "a true undefined",
+      "b true undefined",
+      "b true null"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: charAt does not return undefined for a bad index.",
+      "Wrong: index 1 is the second character.",
+      "Correct: charAt returns an empty string out of range, while bracket access returns undefined.",
+      "Wrong: a missing property reads as undefined, not null."
+    ],
+    "explanation": "This small difference between charAt and [] is a frequent quick-fire question."
+  },
+  {
+    "id": "strings-019",
+    "topic": "strings",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log('hello'.at(-1), 'hello'.at(0), 'hello'.at(10));",
+    "check": "output",
+    "options": [
+      "undefined h undefined",
+      "o h undefined",
+      "o h",
+      "l h undefined"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: negative positions are supported by at.",
+      "Correct: at supports negative offsets and returns undefined when out of range.",
+      "Wrong: out of range does not produce an empty string with this method.",
+      "Wrong: -1 refers to the very last character."
+    ],
+    "explanation": "at() works the same on strings, arrays and typed arrays."
+  },
+  {
+    "id": "strings-020",
+    "topic": "strings",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log('A'.charCodeAt(0), String.fromCharCode(97, 98), 'z'.charCodeAt(5));",
+    "check": "output",
+    "options": [
+      "65 ab NaN",
+      "97 ab NaN",
+      "65 ab undefined",
+      "65 9798 NaN"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: uppercase A is 65, fromCharCode builds a string, and an invalid position gives NaN.",
+      "Wrong: uppercase and lowercase letters have different codes.",
+      "Wrong: charCodeAt always returns a number type.",
+      "Wrong: fromCharCode converts codes back into characters."
+    ],
+    "explanation": "Char-code arithmetic is standard for anagram and Caesar-cipher questions: c.charCodeAt(0) - 97."
+  },
+  {
+    "id": "strings-021",
+    "topic": "strings",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const e = '😀';\nconsole.log(e.length, [...e].length, e.codePointAt(0), e.charCodeAt(0));",
+    "check": "output",
+    "options": [
+      "2 1 128512 55357",
+      "1 1 128512 128512",
+      "2 2 128512 55357",
+      "2 1 55357 128512"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the emoji is a surrogate pair: two code units but one code point.",
+      "Wrong: length counts UTF-16 code units, and this character needs two of them.",
+      "Wrong: the string iterator walks by code point.",
+      "Wrong: the two methods are swapped: one reads code units and one reads full code points."
+    ],
+    "explanation": "length is in UTF-16 code units. Use [...str], codePointAt and String.fromCodePoint for astral characters."
+  },
+  {
+    "id": "strings-022",
+    "topic": "strings",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "console.log(String.fromCodePoint(128512) === '😀', String.fromCharCode(128512) === '😀');",
+    "check": "output",
+    "options": [
+      "true true",
+      "false false",
+      "RangeError",
+      "true false"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: fromCharCode works with 16-bit units and cannot take a large code point.",
+      "Wrong: one of these methods is designed for full code points.",
+      "Wrong: out-of-range values are truncated by fromCharCode, not rejected.",
+      "Correct: only fromCodePoint handles values larger than 0xFFFF; fromCharCode truncates them."
+    ],
+    "explanation": "fromCodePoint (ES2015) is the correct way to create astral characters."
+  },
+  {
+    "id": "strings-023",
+    "topic": "strings",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const a = '\\u00e9';\nconst b = 'e\\u0301';\nconsole.log(a === b, a === b.normalize(), b.length);",
+    "check": "output",
+    "options": [
+      "true true 1",
+      "false false 2",
+      "false true 2",
+      "false true 1"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: the two strings are built from different code units, even if they look alike.",
+      "Wrong: the default normalisation form composes the pair into one character.",
+      "Correct: the composed and decomposed forms differ until normalised to NFC.",
+      "Wrong: normalize returns a new string and does not change b."
+    ],
+    "explanation": "normalize() defaults to NFC. Use it before comparing or storing user input with accents."
+  },
+  {
+    "id": "strings-024",
+    "topic": "strings",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(['b', 'a', 'C'].sort(), ['b', 'a', 'C'].sort((x, y) => x.localeCompare(y)));",
+    "check": "output",
+    "options": [
+      "[ 'a', 'b', 'C' ] [ 'a', 'b', 'C' ]",
+      "[ 'C', 'a', 'b' ] [ 'a', 'b', 'C' ]",
+      "[ 'C', 'a', 'b' ] [ 'C', 'a', 'b' ]",
+      "[ 'b', 'a', 'C' ] [ 'a', 'b', 'C' ]"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the default sort is by code units, where all uppercase letters come before lowercase.",
+      "Correct: code-unit order puts uppercase first, while localeCompare sorts alphabetically.",
+      "Wrong: locale-aware comparison does not follow raw character codes.",
+      "Wrong: sort does reorder the first array."
+    ],
+    "explanation": "localeCompare returns a negative, zero or positive number and handles accents. Use Intl.Collator for large sorts."
+  },
+  {
+    "id": "strings-025",
+    "topic": "strings",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "console.log(['a10', 'a2'].sort((x, y) => x.localeCompare(y)), ['a10', 'a2'].sort((x, y) => x.localeCompare(y, 'en', { numeric: true })));",
+    "check": "output",
+    "options": [
+      "[ 'a2', 'a10' ] [ 'a2', 'a10' ]",
+      "[ 'a10', 'a2' ] [ 'a2', 'a10' ]",
+      "[ 'a10', 'a2' ] [ 'a10', 'a2' ]",
+      "[ 'a2', 'a10' ] [ 'a10', 'a2' ]"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: without the option, \"1\" is compared with \"2\" character by character.",
+      "Correct: only the numeric option compares digit runs as numbers.",
+      "Wrong: the numeric option changes how digits are ordered.",
+      "Wrong: the two behaviours are swapped."
+    ],
+    "explanation": "The numeric collation option gives natural sorting of file names and versions."
+  },
+  {
+    "id": "strings-026",
+    "topic": "strings",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const name = 'Ana';\nconst tag = (s, ...v) => s.join('|') + v.join(',');\nconsole.log(tag`hi ${name}!`);",
+    "check": "output",
+    "options": [
+      "hi |!Ana",
+      "hi Ana!",
+      "hi |Ana|!",
+      "hi ,!Ana"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the tag receives the literal parts as an array and the values as extra arguments.",
+      "Wrong: a tag function replaces normal interpolation with whatever it returns.",
+      "Wrong: values are not part of the strings array.",
+      "Wrong: the strings array is joined with the separator given in the code."
+    ],
+    "explanation": "Tagged templates power styled-components and gql. There is always one more string part than values."
+  },
+  {
+    "id": "strings-027",
+    "topic": "strings",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "console.log(String.raw`a\\nb`.length, `a\\nb`.length);",
+    "check": "output",
+    "options": [
+      "3 3",
+      "4 4",
+      "3 4",
+      "4 3"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: String.raw does not process escape sequences.",
+      "Wrong: a normal template literal interprets \\n as one character.",
+      "Wrong: decide for each template whether the escape sequence is processed before counting.",
+      "Correct: String.raw keeps the backslash and n as two characters, a normal template turns them into a newline."
+    ],
+    "explanation": "String.raw is a built-in tag, useful for regex sources and Windows paths."
+  },
+  {
+    "id": "strings-028",
+    "topic": "strings",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log('Hello World'.split(' ').map(w => [...w].reverse().join('')).join(' '));",
+    "check": "output",
+    "options": [
+      "dlroW olleH",
+      "World Hello",
+      "olleH dlroW",
+      "olleH,dlroW"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: the array of words itself is never reversed.",
+      "Wrong: the letters inside each word are what gets reversed.",
+      "Correct: each word is reversed on its own and the word order is kept.",
+      "Wrong: the final join uses a space."
+    ],
+    "explanation": "Reversing words or letters is a warm-up question. Strings have no reverse method, so convert to an array first."
+  },
+  {
+    "id": "strings-029",
+    "topic": "strings",
+    "difficulty": 2,
+    "question": "Which expression correctly checks that str is a palindrome, ignoring case and non-alphanumerics?",
+    "options": [
+      "const c = str.toLowerCase().replace(/[^a-z0-9]/, ''); return c === [...c].reverse().join('');",
+      "const c = str.toLowerCase().replace(/[^a-z0-9]/g, ''); return c === c.split('').reverse().join(',');",
+      "const c = str.toLowerCase().replace(/[^a-z0-9]/g, ''); return c === [...c].reverse().join('');",
+      "const c = str.toLowerCase().replace(/[^a-z0-9]/g, ''); return [...c] === [...c].reverse();"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: without the g flag only one unwanted character is removed.",
+      "Wrong: look at what join puts between the characters when it rebuilds the string.",
+      "Correct: it normalises first and then compares with a reversed string.",
+      "Wrong: two different array objects are never strictly equal."
+    ],
+    "explanation": "Normalise, then compare. A two-pointer version uses O(1) extra space and is a good follow-up."
+  },
+  {
+    "id": "strings-030",
+    "topic": "strings",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(typeof 'a', typeof new String('a'), new String('a').valueOf() === 'a', new String('a') === 'a');",
+    "check": "output",
+    "options": [
+      "string string true true",
+      "string object true false",
+      "string object false false",
+      "string object true true"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: new String creates an object, not a primitive.",
+      "Correct: the constructor makes a wrapper object, valueOf unwraps it, and strict equality does not coerce.",
+      "Wrong: valueOf returns the primitive held by the wrapper.",
+      "Wrong: === never converts an object to a primitive."
+    ],
+    "explanation": "Never use new String. toString and valueOf on a wrapper return the primitive."
+  },
+  {
+    "id": "strings-031",
+    "topic": "strings",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log('ß'.toUpperCase(), 'ABC'.toLowerCase(), 'abc'.toLocaleUpperCase('en-US'));",
+    "check": "output",
+    "options": [
+      "SS abc ABC",
+      "ß abc ABC",
+      "S abc ABC",
+      "SS ABC ABC"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: case mapping can change length, as the German sharp s shows.",
+      "Wrong: this character does have a multi-letter uppercase mapping in JavaScript.",
+      "Wrong: the mapping does not drop half of the sound.",
+      "Wrong: toLowerCase returns a lowercased copy."
+    ],
+    "explanation": "Locale variants matter for languages such as Turkish, where i and I map differently."
+  },
+  {
+    "id": "strings-032",
+    "topic": "strings",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const s = 'ab\\uD800';\nconsole.log(s.isWellFormed(), s.toWellFormed().isWellFormed(), s.toWellFormed().length);",
+    "check": "output",
+    "options": [
+      "false true 2",
+      "true true 3",
+      "false false 3",
+      "false true 3"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: the bad unit is replaced, not removed.",
+      "Wrong: a high surrogate without its partner is not well formed.",
+      "Wrong: the repaired string contains no lone surrogates.",
+      "Correct: the lone surrogate is replaced by U+FFFD, so the length stays the same."
+    ],
+    "explanation": "isWellFormed and toWellFormed (ES2024) guard APIs such as encodeURI, which throws on lone surrogates."
+  },
+  {
+    "id": "strings-033",
+    "topic": "strings",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const [first, ...rest] = 'abc';\nconsole.log(first, rest, Array.from('12', Number));",
+    "check": "output",
+    "options": [
+      "a bc [ 1, 2 ]",
+      "a [ 'b', 'c' ] [ 12 ]",
+      "TypeError",
+      "a [ 'b', 'c' ] [ 1, 2 ]"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: a rest element always collects into an array.",
+      "Wrong: Array.from on a string makes one element per character.",
+      "Wrong: strings implement the iterator protocol.",
+      "Correct: strings are iterable, so destructuring and Array.from work per character."
+    ],
+    "explanation": "Because strings are iterable you can spread them, loop with for...of and pass them to new Set."
+  },
+  {
+    "id": "strings-034",
+    "topic": "strings",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log([...new Set('mississippi')].join(''));",
+    "check": "output",
+    "options": [
+      "imps",
+      "mississippi",
+      "misp",
+      "mispp"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: a Set does not sort its values.",
+      "Wrong: duplicates are dropped by a Set.",
+      "Correct: a Set keeps the first occurrence of each character in insertion order.",
+      "Wrong: each value appears at most once."
+    ],
+    "explanation": "This is the shortest way to remove duplicate characters."
+  },
+  {
+    "id": "strings-035",
+    "topic": "strings",
+    "difficulty": 3,
+    "question": "What does this log? (The family emoji is built from three emoji joined by two zero-width joiners.)",
+    "code": "const family = '\\u{1F468}\\u200D\\u{1F469}\\u200D\\u{1F467}';\nconst seg = new Intl.Segmenter('en', { granularity: 'grapheme' });\nconsole.log(family.length, [...family].length, [...seg.segment(family)].length);",
+    "check": "output",
+    "options": [
+      "8 5 1",
+      "8 3 1",
+      "5 5 1",
+      "1 1 1"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: 8 UTF-16 code units, 5 code points and 1 user-perceived character.",
+      "Wrong: the joiners are code points of their own, so the string iterator yields them too.",
+      "Wrong: length counts code units, and each of these emoji needs two.",
+      "Wrong: only a grapheme-aware tool treats the joined sequence as one unit."
+    ],
+    "explanation": "length counts code units, spread counts code points, and Intl.Segmenter counts graphemes. Use graphemes for character limits and truncation of user text; check support on older React Native engines."
+  }
+]

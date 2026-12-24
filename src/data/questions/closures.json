@@ -1,0 +1,690 @@
+[
+  {
+    "id": "closures-001",
+    "topic": "closures",
+    "difficulty": 1,
+    "question": "What is a closure?",
+    "options": [
+      "A function plus access to the variables of the scope where it was created",
+      "A private copy of the outer variables, taken at the moment the inner function is created",
+      "A function that is invoked immediately after it is defined",
+      "A way of closing a scope so variables are freed as soon as the function returns"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the key words are lexical scope and survival beyond the outer call.",
+      "Wrong: the function does not take a snapshot; think about what happens when the variable changes later.",
+      "Wrong: that is an IIFE, which may or may not rely on closures.",
+      "Wrong: the effect on memory is the reverse when a function still refers to them."
+    ],
+    "explanation": "A closure is a function plus its lexical environment. Give an example such as a counter or a private variable after the definition."
+  },
+  {
+    "id": "closures-002",
+    "topic": "closures",
+    "difficulty": 1,
+    "question": "What does this loop log?",
+    "code": "for (var i = 0; i < 3; i++) {\n  setTimeout(() => console.log(i), 0);\n}",
+    "check": "output",
+    "options": [
+      "0, 1, 2",
+      "2, 2, 2",
+      "undefined, undefined, undefined",
+      "3, 3, 3"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: this assumes each iteration has its own i. var does not work that way.",
+      "Wrong: the loop only stops after i has been incremented past the last accepted value.",
+      "Wrong: the variable is still alive and holds a number when the callbacks run.",
+      "Correct: there is one shared i for the whole loop and it is read after the loop has finished."
+    ],
+    "explanation": "All callbacks close over the same function-scoped variable. Fix with let, an IIFE, or the extra arguments of setTimeout."
+  },
+  {
+    "id": "closures-003",
+    "topic": "closures",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "for (let i = 0; i < 3; i++) {\n  setTimeout(() => console.log(i), 0);\n}",
+    "check": "output",
+    "options": [
+      "3, 3, 3",
+      "ReferenceError",
+      "0, 1, 2",
+      "0, 0, 0"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: that is the behaviour of a single shared variable. Check the keyword used.",
+      "Wrong: the binding of each iteration stays reachable through the callback.",
+      "Correct: let creates a fresh binding for every iteration, and each callback captures its own.",
+      "Wrong: each new binding starts from the previous value and is then incremented."
+    ],
+    "explanation": "The for-let loop copies the variable into a new environment per iteration. This is the cleanest fix for the classic question."
+  },
+  {
+    "id": "closures-004",
+    "topic": "closures",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "for (var i = 0; i < 3; i++) {\n  (function (j) {\n    setTimeout(() => console.log(j), (3 - j) * 10);\n  })(i);\n}",
+    "check": "output",
+    "options": [
+      "0, 1, 2",
+      "2, 1, 0",
+      "3, 3, 3",
+      "7, 7, 7"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the values are captured properly, but look at the delays.",
+      "Correct: the IIFE captures each value, and the larger value gets the shorter delay.",
+      "Wrong: the callbacks use the parameter of the wrapper, not the loop variable.",
+      "Wrong: the delay expression does not change the logged variable."
+    ],
+    "explanation": "An IIFE parameter gives each callback a private copy. Timer order follows delay, not creation order."
+  },
+  {
+    "id": "closures-005",
+    "topic": "closures",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "function counter() {\n  let count = 0;\n  return () => ++count;\n}\nconst a = counter();\nconst b = counter();\nconsole.log(a(), a(), b());",
+    "check": "output",
+    "options": [
+      "1 2 3",
+      "1 2 1",
+      "1 1 1",
+      "0 1 0"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the two counters do not share a variable.",
+      "Correct: every call to counter creates a separate environment with its own count.",
+      "Wrong: count is not reset by calling the returned function.",
+      "Wrong: the prefix increment returns the new value."
+    ],
+    "explanation": "Each invocation of the outer function yields independent closed-over state. This is the basis of factory functions."
+  },
+  {
+    "id": "closures-006",
+    "topic": "closures",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "let x = 1;\nconst read = () => x;\nx = 2;\nconsole.log(read());\nfunction make() {\n  let y = 1;\n  const get = () => y;\n  y = 5;\n  return get;\n}\nconsole.log(make()());",
+    "check": "output",
+    "options": [
+      "2, 5",
+      "1, 1",
+      "2, 1",
+      "1, 5"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: closures hold the variable itself, so they see the latest value.",
+      "Wrong: this assumes the value is frozen at creation time. It is not.",
+      "Wrong: the same rule applies inside make and outside it.",
+      "Wrong: the outer read also happens after the reassignment."
+    ],
+    "explanation": "Closures capture bindings, not values. Stale values come from capturing an old binding, such as a previous render in React."
+  },
+  {
+    "id": "closures-007",
+    "topic": "closures",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "function createAccount() {\n  let balance = 100;\n  return {\n    deposit(n) { balance += n; return balance; },\n    get: () => balance,\n  };\n}\nconst acc = createAccount();\nacc.balance = 0;\nacc.deposit(50);\nconsole.log(acc.get(), acc.balance);",
+    "check": "output",
+    "options": [
+      "50 50",
+      "150 150",
+      "150 undefined",
+      "150 0"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: writing a property does not write the closed-over variable.",
+      "Wrong: the new property is not updated by deposit.",
+      "Wrong: the outside assignment does create a property on the object.",
+      "Correct: the private variable is unrelated to the property that was added to the returned object."
+    ],
+    "explanation": "Closures give true privacy: outside code can only use the exposed methods. Compare with class #private fields."
+  },
+  {
+    "id": "closures-008",
+    "topic": "closures",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const funcs = [];\nvar i = 0;\nwhile (i < 3) {\n  let j = i;\n  funcs.push(() => i + j);\n  i++;\n}\nconsole.log(funcs[0](), funcs[2]());",
+    "check": "output",
+    "options": [
+      "0 4",
+      "3 3",
+      "3 5",
+      "6 6"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: this captures the value of i at push time, but i is not copied.",
+      "Wrong: j is not shared between iterations.",
+      "Correct: j is new in each block, while i is one shared variable read at call time.",
+      "Wrong: only one of the two variables is shared."
+    ],
+    "explanation": "Ask of each captured name which binding it is. Block-scoped declarations inside a loop body are fresh each iteration."
+  },
+  {
+    "id": "closures-009",
+    "topic": "closures",
+    "difficulty": 2,
+    "question": "Which is a genuine way closures can cause a memory leak?",
+    "options": [
+      "Every closure is permanent, so the garbage collector can never free the function or what it captured",
+      "Closures copy all outer variables on each call, filling the heap",
+      "A live listener or timer keeps referencing a closure over big data",
+      "Using let inside a closure stops garbage collection"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: closures are collected like any object once nothing references them.",
+      "Wrong: nothing is copied per call.",
+      "Correct: the data stays reachable for as long as the listener or timer is registered.",
+      "Wrong: the declaration keyword does not affect reachability."
+    ],
+    "explanation": "A leak is reachable data you no longer need. Remove listeners, clear intervals and drop references; in React, do it in effect cleanup."
+  },
+  {
+    "id": "closures-010",
+    "topic": "closures",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "function outer() {\n  var a = 10;\n  function inner() {\n    console.log(a);\n    var a = 20;\n  }\n  inner();\n}\nouter();",
+    "check": "output",
+    "options": [
+      "10",
+      "undefined",
+      "20",
+      "ReferenceError"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the outer variable is shadowed from the very first line of inner.",
+      "Correct: the local a is hoisted inside inner and hides the closed-over one.",
+      "Wrong: the assignment has not run when the log executes.",
+      "Wrong: the declaration keyword used here has no temporal dead zone."
+    ],
+    "explanation": "Shadowing plus hoisting beats the closure. With let inside inner the same code would throw instead."
+  },
+  {
+    "id": "closures-011",
+    "topic": "closures",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "let a = 1;\nfunction f() {\n  console.log(a);\n  let a = 2;\n}\ntry { f(); } catch (e) { console.log(e.name); }",
+    "check": "output",
+    "options": [
+      "ReferenceError",
+      "1",
+      "undefined",
+      "2"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the inner let shadows the outer name for the whole block and is not yet initialised.",
+      "Wrong: the engine does not fall back to the outer variable once an inner declaration exists in the block.",
+      "Wrong: let is not initialised to anything before its declaration runs.",
+      "Wrong: the assignment happens after the log."
+    ],
+    "explanation": "The temporal dead zone proves let is hoisted: the name is bound but unusable until the declaration."
+  },
+  {
+    "id": "closures-012",
+    "topic": "closures",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "function memo() {\n  const cache = {};\n  return n => {\n    if (n in cache) return 'hit';\n    cache[n] = n * n;\n    return 'miss';\n  };\n}\nconst sq = memo();\nconsole.log(sq(2), sq(2), memo()(2));",
+    "check": "output",
+    "options": [
+      "miss hit hit",
+      "miss miss miss",
+      "hit hit miss",
+      "miss hit miss"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: the last call uses a brand new function with its own cache.",
+      "Wrong: the cache is not recreated on each call of the returned function.",
+      "Wrong: the first call finds nothing stored.",
+      "Correct: the cache lives with one returned function, and calling memo again creates an empty one."
+    ],
+    "explanation": "Memoization keeps the cache private in a closure. Where you create the memoized function decides how long the cache lives."
+  },
+  {
+    "id": "closures-013",
+    "topic": "closures",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "function f() {\n  let n = 0;\n  const inc = () => n++;\n  const value = n;\n  return { inc, value, get n() { return n; } };\n}\nconst s = f();\ns.inc(); s.inc();\nconsole.log(s.value, s.n);",
+    "check": "output",
+    "options": [
+      "2 2",
+      "0 0",
+      "0 1",
+      "0 2"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: a number stored in a property does not stay linked to its source variable.",
+      "Wrong: the getter runs on each access.",
+      "Wrong: both increments changed the variable.",
+      "Correct: value is a plain copy made at creation; the getter reads the live variable."
+    ],
+    "explanation": "This is the stale snapshot versus live binding distinction, the same bug as a stale closure in hooks."
+  },
+  {
+    "id": "closures-014",
+    "topic": "closures",
+    "difficulty": 3,
+    "question": "In a React component, setInterval inside useEffect with [] dependencies logs the same count forever. Why?",
+    "options": [
+      "setInterval copies the source text of the callback and evaluates it in global scope, where count never changes",
+      "React freezes state variables so intervals cannot read them",
+      "The callback closes over the first render's count and is never replaced",
+      "The interval runs before state has ever been set"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: a function passed to a timer keeps its lexical scope.",
+      "Wrong: nothing is frozen; the question is which binding is read.",
+      "Correct: each render has its own constants; this callback still refers to the initial ones.",
+      "Wrong: the callback fires repeatedly long after the first render."
+    ],
+    "explanation": "This is a stale closure. Fix by adding the dependency, using a functional updater, or reading from a ref. Very common for React and React Native roles."
+  },
+  {
+    "id": "closures-015",
+    "topic": "closures",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "function build() {\n  const fs = [];\n  for (let i = 0; i < 3; i++) {\n    fs.push(() => i);\n    i++;\n  }\n  return fs.map(f => f());\n}\nconsole.log(build());",
+    "check": "output",
+    "options": [
+      "[ 0, 2 ]",
+      "[ 1, 3 ]",
+      "[ 3, 3 ]",
+      "[ 0, 1, 2 ]"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the closure reads its binding later, after the body has changed it.",
+      "Correct: two iterations run, and each closure sees the value of its own binding after the extra increment.",
+      "Wrong: the two iterations do not share a binding.",
+      "Wrong: the body increments the counter too, so count the iterations again."
+    ],
+    "explanation": "Per-iteration bindings are copied before the update expression runs, so changes in the body remain visible to that iteration."
+  },
+  {
+    "id": "closures-016",
+    "topic": "closures",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "for (var i = 0; i < 3; i++) {\n  setTimeout(console.log.bind(console, i), 0);\n}",
+    "check": "output",
+    "options": [
+      "0, 1, 2",
+      "3, 3, 3",
+      "ReferenceError",
+      "2, 2, 2"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: bind evaluates i immediately and stores the value as a preset argument.",
+      "Wrong: that needs a callback that reads i later. Check when the argument here is evaluated.",
+      "Wrong: console.log is bound to console and is a valid callback.",
+      "Wrong: each bind happens at a different moment of the loop."
+    ],
+    "explanation": "bind (or the third argument of setTimeout) captures values eagerly, another fix for the var loop."
+  },
+  {
+    "id": "closures-017",
+    "topic": "closures",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const multiply = factor => n => n * factor;\nconst double = multiply(2);\nconst triple = multiply(3);\nconsole.log(double(5), triple(5));",
+    "check": "output",
+    "options": [
+      "10 15",
+      "15 15",
+      "10 10",
+      "NaN NaN"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: each returned function remembers its own factor.",
+      "Wrong: the second factory call does not overwrite the first factor.",
+      "Wrong: the two functions come from separate calls with different arguments.",
+      "Wrong: factor remains available after the factory returns."
+    ],
+    "explanation": "Function factories are closures over parameters."
+  },
+  {
+    "id": "closures-018",
+    "topic": "closures",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "let count = 0;\n(function () {\n  if (count === 0) {\n    let count = 1;\n    console.log(count);\n  }\n  console.log(count);\n})();",
+    "check": "output",
+    "options": [
+      "1, 1",
+      "0, 0",
+      "ReferenceError",
+      "1, 0"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: the block variable does not leak out of its braces.",
+      "Wrong: inside the block the nearest declaration wins.",
+      "Wrong: each log happens where a count is initialised.",
+      "Correct: the inner let exists only inside the if block."
+    ],
+    "explanation": "Lookup walks from the innermost scope outward. let and const are block scoped."
+  },
+  {
+    "id": "closures-019",
+    "topic": "closures",
+    "difficulty": 2,
+    "question": "Which of these best implements a private counter that cannot be reset from outside?",
+    "options": [
+      "const c = { n: 0, next() { return ++this.n; } };",
+      "var n = 0; const c = { next: () => ++n };",
+      "const c = (() => { let n = 0; return { next: () => ++n }; })();",
+      "const c = Object.seal({ n: 0, next() { return ++this.n; } });"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: n is an ordinary public property that anyone can overwrite.",
+      "Wrong: in a script n is visible to other code.",
+      "Correct: n is reachable only through the exposed function.",
+      "Wrong: sealing blocks adding and removing properties, not writing existing ones."
+    ],
+    "explanation": "The module pattern uses an IIFE to hide state. Modern alternatives are module scope and class #fields."
+  },
+  {
+    "id": "closures-020",
+    "topic": "closures",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "var fns = [];\nfor (var k in { a: 1, b: 2 }) fns.push(() => k);\nfor (const v of ['x', 'y']) fns.push(() => v);\nconsole.log(fns.map(f => f()).join(''));",
+    "check": "output",
+    "options": [
+      "abxy",
+      "bbxy",
+      "bbyy",
+      "TypeError"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the first loop has a single variable for all iterations.",
+      "Correct: var shares one key variable, while const in for-of is new on every iteration.",
+      "Wrong: the second loop does not reuse its binding.",
+      "Wrong: const is valid in for-of because each iteration declares it anew."
+    ],
+    "explanation": "for-in and for-of follow the same binding rules as for: var is shared, let and const are per iteration."
+  },
+  {
+    "id": "closures-021",
+    "topic": "closures",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "function rateLimit(fn, max) {\n  let used = 0;\n  return x => used++ < max ? fn(x) : 'blocked';\n}\nconst f = rateLimit(x => x, 2);\nconsole.log(f('a'), f('b'), f('c'), f('d'));",
+    "check": "output",
+    "options": [
+      "a b c blocked",
+      "a b blocked blocked",
+      "a blocked blocked blocked",
+      "a b c d"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the comparison uses the value before the increment; trace the third call.",
+      "Correct: the counter persists and lets only the first two calls through.",
+      "Wrong: the post increment compares the old value, so more than one call passes.",
+      "Wrong: the counter is not reset between calls."
+    ],
+    "explanation": "Utilities like once, throttle and limit all store state in a closure."
+  },
+  {
+    "id": "closures-022",
+    "topic": "closures",
+    "difficulty": 1,
+    "question": "When are the outer variables used by a closure determined?",
+    "options": [
+      "By where the function is written in the source",
+      "By the object that the function is called on",
+      "By whatever is on the call stack at the moment the function is called",
+      "By the order in which variables were assigned at runtime"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: this is lexical scoping.",
+      "Wrong: that concerns this, not variable lookup.",
+      "Wrong: that would be dynamic scoping.",
+      "Wrong: assignment changes values, not which variable a name refers to."
+    ],
+    "explanation": "Lexical scope is static: nesting in the source defines the scope chain."
+  },
+  {
+    "id": "closures-023",
+    "topic": "closures",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "function outer() {\n  let v = 'outer';\n  function show() { return v; }\n  return function () {\n    let v = 'inner';\n    return show() + ' ' + v;\n  };\n}\nconsole.log(outer()());",
+    "check": "output",
+    "options": [
+      "inner inner",
+      "outer outer",
+      "inner outer",
+      "outer inner"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: the caller locals are invisible to show.",
+      "Wrong: the last v in the expression is resolved in the returned function itself.",
+      "Wrong: check where each of the two reads is written.",
+      "Correct: show looks up v where show was defined; the other v is the local one."
+    ],
+    "explanation": "Each name is resolved along the lexical chain of the function that reads it."
+  },
+  {
+    "id": "closures-024",
+    "topic": "closures",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "let timers = 0;\nfunction delayed(msg) {\n  setTimeout(() => console.log(msg, timers), 0);\n  timers++;\n}\ndelayed('a');\ndelayed('b');",
+    "check": "output",
+    "options": [
+      "a 1, b 2",
+      "a 0, b 1",
+      "a 2, b 2",
+      "b 2, b 2"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: the callback does not record timers when it is scheduled.",
+      "Wrong: the callbacks run after all synchronous code.",
+      "Correct: msg belongs to each call, while timers is one shared variable read after both calls.",
+      "Wrong: each call has its own parameter."
+    ],
+    "explanation": "Separate which values are per call and which are shared, then remember timers run after synchronous code."
+  },
+  {
+    "id": "closures-025",
+    "topic": "closures",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const lazy = (() => {\n  let inst;\n  return () => inst || (inst = { id: Math.random() });\n})();\nconsole.log(lazy() === lazy());",
+    "check": "output",
+    "options": [
+      "false",
+      "undefined",
+      "true",
+      "TypeError"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: the random value is generated only when nothing is stored yet.",
+      "Wrong: the assignment expression evaluates to the assigned object.",
+      "Correct: the first object is stored and returned on every later call.",
+      "Wrong: the IIFE returns a function that can be called."
+    ],
+    "explanation": "This is the singleton pattern with lazy initialisation. In modules, a module-level variable does the same job."
+  },
+  {
+    "id": "closures-026",
+    "topic": "closures",
+    "difficulty": 3,
+    "question": "Two functions are returned from the same outer call: one uses a huge array, the other only a small flag. You keep only the second. What is the honest answer about the array?",
+    "options": [
+      "The specification guarantees the array is freed the moment the outer function returns to its caller",
+      "It may stay alive in a shared context, so check a heap snapshot",
+      "Every local of the outer function is always retained forever",
+      "The array is moved to the stack so it disappears with the frame"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the specification makes no promise about collection timing.",
+      "Correct: sibling closures can share one environment record in engines such as V8.",
+      "Wrong: unused locals are commonly optimised away, and nothing is retained forever without a reference.",
+      "Wrong: captured data cannot live only on a finished stack frame."
+    ],
+    "explanation": "This is a senior-level detail about V8 context sharing. Recommend measuring, and nulling large references when done."
+  },
+  {
+    "id": "closures-027",
+    "topic": "closures",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "function greet(greeting) {\n  return name => greeting + ', ' + name;\n}\nconst hi = greet('Hi');\nlet greeting = 'Yo';\nconsole.log(hi('Sam'));",
+    "check": "output",
+    "options": [
+      "Hi, Sam",
+      "Yo, Sam",
+      "undefined, Sam",
+      "ReferenceError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the inner function uses the parameter of the call that created it.",
+      "Wrong: a variable declared near the call site is not part of the function scope chain.",
+      "Wrong: the parameter survives after greet returns.",
+      "Wrong: greeting is available through the closure."
+    ],
+    "explanation": "The closest lexical binding wins, regardless of same-named variables where the function is used."
+  },
+  {
+    "id": "closures-028",
+    "topic": "closures",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "var x = 10;\nconst f = new Function('return x');\nfunction g() {\n  var x = 20;\n  const h = new Function('return typeof x');\n  return h();\n}\nconsole.log(f(), g());",
+    "check": "output",
+    "options": [
+      "10 undefined",
+      "ReferenceError",
+      "20 number",
+      "10 number"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: there is a global x for the second function to find.",
+      "Wrong: global variables are reachable from such functions.",
+      "Wrong: the first function has no connection to the locals of g.",
+      "Correct: functions built with the Function constructor see only the global scope and their own locals."
+    ],
+    "explanation": "new Function does not close over the local scope. It is also an eval-like security risk."
+  },
+  {
+    "id": "closures-029",
+    "topic": "closures",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "function a() {\n  const msg = 'from a';\n  return function b() {\n    return function c() { return msg; };\n  };\n}\nconsole.log(a()()());",
+    "check": "output",
+    "options": [
+      "undefined",
+      "ReferenceError",
+      "TypeError",
+      "from a"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: closures are not limited to the direct parent.",
+      "Wrong: msg stays reachable after a and b have returned.",
+      "Wrong: each call returns another function until the last one returns a string.",
+      "Correct: the innermost function reaches up the scope chain through every level."
+    ],
+    "explanation": "Closures follow the whole scope chain, any depth."
+  },
+  {
+    "id": "closures-030",
+    "topic": "closures",
+    "difficulty": 2,
+    "question": "Which task is NOT a typical use of closures?",
+    "options": [
+      "Keeping state private between calls",
+      "Building debounce and throttle helpers",
+      "Making a function use the object it is called on as this",
+      "Pre-filling arguments for partial application"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: that is one of the main uses.",
+      "Wrong: they need a timer id that survives calls.",
+      "Correct: this is decided by the call form, not by captured variables.",
+      "Wrong: the preset values are captured by the returned function."
+    ],
+    "explanation": "Common uses: privacy, factories, memoization, debouncing, partial application and event handlers."
+  },
+  {
+    "id": "closures-031",
+    "topic": "closures",
+    "difficulty": 3,
+    "question": "What does this once-per-key helper log?",
+    "code": "const seen = (() => {\n  const s = new Set();\n  return k => s.size === s.add(k).size;\n})();\nconsole.log(seen('a'), seen('a'), seen('b'));",
+    "check": "output",
+    "options": [
+      "false false false",
+      "false true false",
+      "true true true",
+      "false true true"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: adding an existing value leaves the size unchanged.",
+      "Correct: the left size is read before add runs, so it matches only when nothing was added.",
+      "Wrong: adding a new value does change the size.",
+      "Wrong: the third key has not been stored before."
+    ],
+    "explanation": "Operands are evaluated left to right and the Set persists in the closure. Clear code would use has() then add()."
+  },
+  {
+    "id": "closures-032",
+    "topic": "closures",
+    "difficulty": 2,
+    "question": "How do you fix a closure in a loop with var if you cannot use let?",
+    "options": [
+      "Give each iteration its own function scope",
+      "Increase the setTimeout delay a little on every iteration of the loop",
+      "Declare the var outside the loop",
+      "Replace the callback with an arrow function"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: an IIFE or a factory function gives each callback its own variable.",
+      "Wrong: timing changes do not change which variable is read.",
+      "Wrong: it is still a single variable.",
+      "Wrong: arrows capture variables exactly as other functions do."
+    ],
+    "explanation": "Alternatives: forEach, bind, or extra setTimeout arguments."
+  }
+]

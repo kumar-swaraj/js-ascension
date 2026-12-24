@@ -1,0 +1,150 @@
+{
+  "id": "weak",
+  "name": "WeakMap, WeakSet & WeakRef",
+  "methods": [
+    {
+      "name": "WeakMap.set",
+      "signature": "wm.set(key, value)",
+      "summary": "Stores a value under an object or non-registered symbol key.",
+      "returns": "the same WeakMap",
+      "mutates": true,
+      "example": "const wm = new WeakMap();\nconst k = {};\nconsole.log(wm.set(k, 1) === wm);\nconsole.log(wm.size);\nwm.set('a', 1);",
+      "output": [
+        "true",
+        "undefined",
+        "TypeError"
+      ],
+      "gotcha": "Primitive keys throw TypeError, and there is no size or iteration.",
+      "category": "WeakMap"
+    },
+    {
+      "name": "WeakMap.get",
+      "signature": "wm.get(key)",
+      "summary": "Reads the value for a key.",
+      "returns": "the value, or undefined",
+      "mutates": false,
+      "example": "const cache = new WeakMap();\nfunction area(r) {\n  if (!cache.has(r)) { console.log('compute'); cache.set(r, r.w * r.h); }\n  return cache.get(r);\n}\nconst rect = { w: 2, h: 3 };\nconsole.log(area(rect));\nconsole.log(area(rect));\nconsole.log(cache.get({ w: 2, h: 3 }));",
+      "output": [
+        "compute",
+        "6",
+        "6",
+        "undefined"
+      ],
+      "gotcha": "Lookup is by reference; an identical new object misses.",
+      "category": "WeakMap"
+    },
+    {
+      "name": "WeakMap.has",
+      "signature": "wm.has(key)",
+      "summary": "Whether a key is present.",
+      "returns": "boolean",
+      "mutates": false,
+      "example": "const k = {};\nconst wm = new WeakMap([[k, undefined]]);\nconsole.log(wm.has(k));\nconsole.log(wm.has({}), wm.has('x'));",
+      "output": [
+        "true",
+        "false false"
+      ],
+      "gotcha": "has() with a primitive just returns false, only set() throws.",
+      "category": "WeakMap"
+    },
+    {
+      "name": "WeakMap.delete",
+      "signature": "wm.delete(key)",
+      "summary": "Removes an entry.",
+      "returns": "true if it existed",
+      "mutates": true,
+      "example": "const k = {};\nconst wm = new WeakMap([[k, 1]]);\nconsole.log(wm.delete(k));\nconsole.log(wm.delete(k));",
+      "output": [
+        "true",
+        "false"
+      ],
+      "gotcha": "There is no clear(); create a new WeakMap instead.",
+      "category": "WeakMap"
+    },
+    {
+      "name": "WeakMap.getOrInsert",
+      "signature": "wm.getOrInsert(key, defaultValue)",
+      "summary": "Get, or insert a default (ES2026, newer than ES2025).",
+      "returns": "the existing or inserted value",
+      "mutates": true,
+      "example": "const wm = new WeakMap();\nconst k = {};\nconsole.log(wm.getOrInsert(k, 1));\nconsole.log(wm.getOrInsert(k, 2));",
+      "output": [
+        "1",
+        "1"
+      ],
+      "gotcha": "Runtime support is very recent.",
+      "category": "WeakMap",
+      "skipRun": true
+    },
+    {
+      "name": "WeakMap.getOrInsertComputed",
+      "signature": "wm.getOrInsertComputed(key, key => value)",
+      "summary": "Get, or compute and insert (ES2026, newer than ES2025).",
+      "returns": "the existing or inserted value",
+      "mutates": true,
+      "example": "const wm = new WeakMap();\nconst k = { n: 2 };\nconsole.log(wm.getOrInsertComputed(k, o => o.n * 10));\nconsole.log(wm.getOrInsertComputed(k, () => 0));",
+      "output": [
+        "20",
+        "20"
+      ],
+      "gotcha": "The callback runs only when the key is missing.",
+      "category": "WeakMap",
+      "skipRun": true
+    },
+    {
+      "name": "WeakSet.add",
+      "signature": "ws.add(value)",
+      "summary": "Marks an object.",
+      "returns": "the same WeakSet",
+      "mutates": true,
+      "example": "const ws = new WeakSet();\nconst o = {};\nws.add(o).add(o);\nconsole.log(ws.has(o), ws.size);\nws.add(1);",
+      "output": [
+        "true undefined",
+        "TypeError"
+      ],
+      "gotcha": "Only objects and non-registered symbols are allowed.",
+      "category": "WeakSet"
+    },
+    {
+      "name": "WeakSet.has",
+      "signature": "ws.has(value)",
+      "summary": "Whether an object is marked.",
+      "returns": "boolean",
+      "mutates": false,
+      "example": "function hasCycle(o, seen = new WeakSet()) {\n  if (typeof o !== 'object' || o === null) return false;\n  if (seen.has(o)) return true;\n  seen.add(o);\n  return Object.values(o).some(v => hasCycle(v, seen));\n}\nconst a = {};\na.self = a;\nconsole.log(hasCycle(a), hasCycle({ x: {} }));",
+      "output": [
+        "true false"
+      ],
+      "gotcha": "This simple version also flags a shared, non-circular reference; delete on the way back to fix it.",
+      "category": "WeakSet"
+    },
+    {
+      "name": "WeakSet.delete",
+      "signature": "ws.delete(value)",
+      "summary": "Unmarks an object.",
+      "returns": "true if it existed",
+      "mutates": true,
+      "example": "const o = {};\nconst ws = new WeakSet([o]);\nconsole.log(ws.delete(o));\nconsole.log(ws.has(o));",
+      "output": [
+        "true",
+        "false"
+      ],
+      "gotcha": "You cannot list members, so you need the reference to remove it.",
+      "category": "WeakSet"
+    },
+    {
+      "name": "WeakRef.deref",
+      "signature": "ref.deref()",
+      "summary": "Returns the target if it has not been garbage collected.",
+      "returns": "the target, or undefined",
+      "mutates": false,
+      "example": "let user = { name: 'Ann' };\nconst ref = new WeakRef(user);\nconsole.log(ref.deref().name);\nuser = null;\nconsole.log(ref.deref()?.name);",
+      "output": [
+        "Ann",
+        "Ann"
+      ],
+      "gotcha": "Setting the variable to null does not collect immediately; GC timing is unpredictable, so never build logic on it.",
+      "category": "WeakRef"
+    }
+  ]
+}

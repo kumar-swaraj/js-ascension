@@ -1,0 +1,245 @@
+{
+  "id": "set",
+  "name": "Set",
+  "methods": [
+    {
+      "name": "size",
+      "signature": "set.size",
+      "summary": "Number of unique values.",
+      "returns": "number",
+      "mutates": false,
+      "example": "const s = new Set([1, 1, '1', NaN, NaN, {}, {}]);\nconsole.log(s.size);\nconsole.log(s.length);",
+      "output": [
+        "5",
+        "undefined"
+      ],
+      "gotcha": "NaN is deduplicated but two identical-looking objects are not.",
+      "category": "Properties"
+    },
+    {
+      "name": "add",
+      "signature": "set.add(value)",
+      "summary": "Adds a value if absent.",
+      "returns": "the same Set",
+      "mutates": true,
+      "example": "const s = new Set().add(1).add(2).add(1);\nconsole.log(s);\nconsole.log(new Set('hello'));",
+      "output": [
+        "Set(2) { 1, 2 }",
+        "Set(4) { 'h', 'e', 'l', 'o' }"
+      ],
+      "gotcha": "A string argument to the constructor is split into characters.",
+      "category": "Add / remove"
+    },
+    {
+      "name": "has",
+      "signature": "set.has(value)",
+      "summary": "Membership test, typically O(1).",
+      "returns": "boolean",
+      "mutates": false,
+      "example": "const s = new Set([[1], 2]);\nconsole.log(s.has(2));\nconsole.log(s.has([1]));",
+      "output": [
+        "true",
+        "false"
+      ],
+      "gotcha": "Arrays and objects are matched by reference.",
+      "category": "Search"
+    },
+    {
+      "name": "delete",
+      "signature": "set.delete(value)",
+      "summary": "Removes a value.",
+      "returns": "true if it existed",
+      "mutates": true,
+      "example": "const s = new Set([1, 2]);\nconsole.log(s.delete(1));\nconsole.log(s.delete(9));\nconsole.log(s);",
+      "output": [
+        "true",
+        "false",
+        "Set(1) { 2 }"
+      ],
+      "gotcha": "You delete by value; there is no index.",
+      "category": "Add / remove"
+    },
+    {
+      "name": "clear",
+      "signature": "set.clear()",
+      "summary": "Removes all values.",
+      "returns": "undefined",
+      "mutates": true,
+      "example": "const s = new Set([1, 2]);\ns.clear();\nconsole.log(s);",
+      "output": [
+        "Set(0) {}"
+      ],
+      "gotcha": "It mutates the same instance, so React will not see a new reference.",
+      "category": "Add / remove"
+    },
+    {
+      "name": "forEach",
+      "signature": "set.forEach((value, value2, set) => {})",
+      "summary": "Calls a function per value in insertion order.",
+      "returns": "undefined",
+      "mutates": false,
+      "example": "new Set(['a', 'b']).forEach((v, k) => console.log(v, k));",
+      "output": [
+        "a a",
+        "b b"
+      ],
+      "gotcha": "The second argument is the value again, for symmetry with Map.",
+      "category": "Iterate"
+    },
+    {
+      "name": "values",
+      "signature": "set.values()",
+      "summary": "Iterator of values.",
+      "returns": "a Set Iterator",
+      "mutates": false,
+      "example": "const s = new Set([3, 1, 2]);\nconsole.log([...s.values()]);\nconsole.log([...s].sort());",
+      "output": [
+        "[ 3, 1, 2 ]",
+        "[ 1, 2, 3 ]"
+      ],
+      "gotcha": "A Set cannot be indexed or sorted; spread it into an array first.",
+      "category": "Iterate"
+    },
+    {
+      "name": "keys",
+      "signature": "set.keys()",
+      "summary": "Alias of values().",
+      "returns": "a Set Iterator",
+      "mutates": false,
+      "example": "console.log(Set.prototype.keys === Set.prototype.values);\nconsole.log([...new Set([1]).keys()]);",
+      "output": [
+        "true",
+        "[ 1 ]"
+      ],
+      "gotcha": "It returns values, not indexes.",
+      "category": "Iterate"
+    },
+    {
+      "name": "entries",
+      "signature": "set.entries()",
+      "summary": "Iterator of [value, value] pairs.",
+      "returns": "a Set Iterator",
+      "mutates": false,
+      "example": "console.log([...new Set(['a']).entries()]);",
+      "output": [
+        "[ [ 'a', 'a' ] ]"
+      ],
+      "gotcha": "Each pair repeats the value.",
+      "category": "Iterate"
+    },
+    {
+      "name": "[Symbol.iterator]",
+      "signature": "set[Symbol.iterator]()",
+      "summary": "Default iteration over values.",
+      "returns": "a Set Iterator",
+      "mutates": false,
+      "example": "const a = [1, 2, 1, 3];\nconsole.log([...new Set(a)]);\nconsole.log(a);",
+      "output": [
+        "[ 1, 2, 3 ]",
+        "[ 1, 2, 1, 3 ]"
+      ],
+      "gotcha": "[...new Set(arr)] is the classic dedupe, but it does not dedupe objects by content.",
+      "category": "Iterate"
+    },
+    {
+      "name": "union",
+      "signature": "set.union(other)",
+      "summary": "Values in either set (ES2025).",
+      "returns": "a new Set",
+      "mutates": false,
+      "example": "const a = new Set([1, 2]);\nconsole.log(a.union(new Set([2, 3])));\nconsole.log(a);\na.union([3]);",
+      "output": [
+        "Set(3) { 1, 2, 3 }",
+        "Set(2) { 1, 2 }",
+        "TypeError"
+      ],
+      "gotcha": "The argument must be set-like (size, has, keys); an array throws TypeError.",
+      "category": "Set operations"
+    },
+    {
+      "name": "intersection",
+      "signature": "set.intersection(other)",
+      "summary": "Values in both sets (ES2025).",
+      "returns": "a new Set",
+      "mutates": false,
+      "example": "const a = new Set([1, 2, 3]);\nconsole.log(a.intersection(new Set([2, 3, 4])));\nconsole.log(a.intersection(new Map([[1, 'x']])));",
+      "output": [
+        "Set(2) { 2, 3 }",
+        "Set(1) { 1 }"
+      ],
+      "gotcha": "A Map works as the argument and only its keys are compared.",
+      "category": "Set operations"
+    },
+    {
+      "name": "difference",
+      "signature": "set.difference(other)",
+      "summary": "Values in this set but not the other (ES2025).",
+      "returns": "a new Set",
+      "mutates": false,
+      "example": "const a = new Set([1, 2, 3]), b = new Set([3, 4]);\nconsole.log(a.difference(b));\nconsole.log(b.difference(a));",
+      "output": [
+        "Set(2) { 1, 2 }",
+        "Set(1) { 4 }"
+      ],
+      "gotcha": "Order matters: a minus b differs from b minus a.",
+      "category": "Set operations"
+    },
+    {
+      "name": "symmetricDifference",
+      "signature": "set.symmetricDifference(other)",
+      "summary": "Values in exactly one of the sets (ES2025).",
+      "returns": "a new Set",
+      "mutates": false,
+      "example": "const a = new Set([1, 2]), b = new Set([2, 3]);\nconsole.log(a.symmetricDifference(b));\nconsole.log(a, b);",
+      "output": [
+        "Set(2) { 1, 3 }",
+        "Set(2) { 1, 2 } Set(2) { 2, 3 }"
+      ],
+      "gotcha": "It returns both sides of what is not shared, unlike difference.",
+      "category": "Set operations"
+    },
+    {
+      "name": "isSubsetOf",
+      "signature": "set.isSubsetOf(other)",
+      "summary": "Whether all values are in the other set (ES2025).",
+      "returns": "boolean",
+      "mutates": false,
+      "example": "const a = new Set([1, 2]);\nconsole.log(a.isSubsetOf(new Set([1, 2, 3])));\nconsole.log(a.isSubsetOf(a));\nconsole.log(new Set().isSubsetOf(a));",
+      "output": [
+        "true",
+        "true",
+        "true"
+      ],
+      "gotcha": "Every set is a subset of itself and the empty set is a subset of everything.",
+      "category": "Set operations"
+    },
+    {
+      "name": "isSupersetOf",
+      "signature": "set.isSupersetOf(other)",
+      "summary": "Whether it contains every value of the other (ES2025).",
+      "returns": "boolean",
+      "mutates": false,
+      "example": "const a = new Set([1, 2, 3]);\nconsole.log(a.isSupersetOf(new Set([1, 3])));\nconsole.log(a.isSupersetOf(new Set([4])));",
+      "output": [
+        "true",
+        "false"
+      ],
+      "gotcha": "Useful for permission checks: granted.isSupersetOf(required).",
+      "category": "Set operations"
+    },
+    {
+      "name": "isDisjointFrom",
+      "signature": "set.isDisjointFrom(other)",
+      "summary": "Whether the sets share nothing (ES2025).",
+      "returns": "boolean",
+      "mutates": false,
+      "example": "const a = new Set([1, 2]);\nconsole.log(a.isDisjointFrom(new Set([3])));\nconsole.log(a.isDisjointFrom(new Set([2])));",
+      "output": [
+        "true",
+        "false"
+      ],
+      "gotcha": "true means no overlap, the opposite of an \"intersects\" check.",
+      "category": "Set operations"
+    }
+  ]
+}

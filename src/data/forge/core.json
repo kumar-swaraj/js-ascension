@@ -1,0 +1,852 @@
+[
+  {
+    "id": "polyfill-map",
+    "title": "Polyfill: Array.prototype.map",
+    "difficulty": 1,
+    "topic": "arrays",
+    "prompt": "Implement Array.prototype.myMap(callback, thisArg) without using the native map.\nThe callback receives (element, index, array). Holes are skipped and preserved.\n[1,2,3].myMap(x => x * 2) -> [2,4,6]",
+    "starter": "Array.prototype.myMap = function (callback, thisArg) {\n  // your code\n};",
+    "solution": "Array.prototype.myMap = function (callback, thisArg) {\n  if (typeof callback !== 'function') throw new TypeError('callback must be a function');\n  const len = this.length;\n  const result = new Array(len);\n  for (let i = 0; i < len; i++) {\n    if (i in this) result[i] = callback.call(thisArg, this[i], i, this);\n  }\n  return result;\n};",
+    "hints": [
+      "Pre-size the result array to this.length.",
+      "Use \"i in this\" to skip holes and callback.call to honour thisArg."
+    ],
+    "explanation": "Interviewers check thisArg, the three callback arguments, sparse arrays, a TypeError for a non-function and that the source is not mutated.",
+    "tests": "const native = Array.prototype.map;\nArray.prototype.map = undefined;\ntry {\n  const src = [1, 2, 3];\n  const r = src.myMap((x) => x * 2);\n  assert(JSON.stringify(r) === '[2,4,6]', 'should double values');\n  assert(JSON.stringify(src) === '[1,2,3]', 'must not mutate the source');\n  const seen = [];\n  src.myMap(function (v, i, a) { seen.push(v === src[i] && a === src && this.k === 1); }, { k: 1 });\n  assert(seen.length === 3 && seen.every(Boolean), 'callback needs (value, index, array) and thisArg');\n  let calls = 0;\n  const sparse = [1, , 3].myMap((x) => { calls++; return x; });\n  assert(calls === 2, 'holes must be skipped');\n  assert(sparse.length === 3 && !(1 in sparse), 'holes must be preserved');\n  let threw = false;\n  try { [].myMap(null); } catch (e) { threw = e instanceof TypeError; }\n  assert(threw, 'non-function callback should throw TypeError');\n} finally { Array.prototype.map = native; }"
+  },
+  {
+    "id": "polyfill-filter",
+    "title": "Polyfill: Array.prototype.filter",
+    "difficulty": 1,
+    "topic": "arrays",
+    "prompt": "Implement Array.prototype.myFilter(callback, thisArg) without the native filter.\n[1,2,3,4].myFilter(x => x % 2 === 0) -> [2,4]",
+    "starter": "Array.prototype.myFilter = function (callback, thisArg) {\n  // your code\n};",
+    "solution": "Array.prototype.myFilter = function (callback, thisArg) {\n  if (typeof callback !== 'function') throw new TypeError('callback must be a function');\n  const len = this.length;\n  const result = [];\n  for (let i = 0; i < len; i++) {\n    if (i in this) {\n      const value = this[i];\n      if (callback.call(thisArg, value, i, this)) result.push(value);\n    }\n  }\n  return result;\n};",
+    "hints": [
+      "Push the original element, not the callback result.",
+      "Any truthy return value keeps the element."
+    ],
+    "explanation": "Key points: truthiness (not === true), original values, thisArg, skipped holes and a fixed length captured before iterating.",
+    "tests": "const native = Array.prototype.filter;\nArray.prototype.filter = undefined;\ntry {\n  assert(JSON.stringify([1, 2, 3, 4].myFilter((x) => x % 2 === 0)) === '[2,4]', 'should keep evens');\n  assert(JSON.stringify([5, 6, 7].myFilter((x, i) => i)) === '[6,7]', 'truthy results keep the original element');\n  const ok = [1].myFilter(function (v, i, a) { return this.k === 1 && i === 0 && a.length === 1; }, { k: 1 });\n  assert(ok.length === 1, 'thisArg and (value, index, array)');\n  let calls = 0;\n  assert([1, , 3].myFilter(() => { calls++; return true; }).length === 2 && calls === 2, 'holes must be skipped');\n  const a = [1, 2];\n  a.myFilter((x) => { if (a.length < 10) a.push(x); return true; });\n  assert(a.length === 4, 'elements appended during iteration are not visited');\n  let threw = false;\n  try { [].myFilter(); } catch (e) { threw = e instanceof TypeError; }\n  assert(threw, 'non-function callback should throw TypeError');\n} finally { Array.prototype.filter = native; }"
+  },
+  {
+    "id": "polyfill-reduce",
+    "title": "Polyfill: Array.prototype.reduce",
+    "difficulty": 2,
+    "topic": "arrays",
+    "prompt": "Implement Array.prototype.myReduce(callback, initialValue) without the native reduce.\nWithout an initial value the first present element is used. An empty array with no initial value throws TypeError.\n[1,2,3].myReduce((a, b) => a + b) -> 6",
+    "starter": "Array.prototype.myReduce = function (callback, initialValue) {\n  // your code\n};",
+    "solution": "Array.prototype.myReduce = function (callback, ...init) {\n  if (typeof callback !== 'function') throw new TypeError('callback must be a function');\n  const len = this.length;\n  let i = 0;\n  let acc;\n  if (init.length) acc = init[0];\n  else {\n    while (i < len && !(i in this)) i++;\n    if (i >= len) throw new TypeError('Reduce of empty array with no initial value');\n    acc = this[i++];\n  }\n  for (; i < len; i++) {\n    if (i in this) acc = callback(acc, this[i], i, this);\n  }\n  return acc;\n};",
+    "hints": [
+      "Passing undefined as the initial value is different from passing nothing: check the argument count.",
+      "Without an initial value, start from the first index that exists."
+    ],
+    "explanation": "The classic trap is testing initialValue === undefined. Use rest parameters or arguments.length. Also cover empty arrays and holes.",
+    "tests": "const native = Array.prototype.reduce;\nArray.prototype.reduce = undefined;\ntry {\n  assert([1, 2, 3].myReduce((a, b) => a + b) === 6, 'sum without initial');\n  assert([1, 2, 3].myReduce((a, b) => a + b, 10) === 16, 'sum with initial');\n  assert([1].myReduce((a, b) => String(a) + b, undefined) === 'undefined1', 'explicit undefined is a real initial value');\n  assert([].myReduce((a) => a, 0) === 0, 'empty with initial returns initial');\n  assert([7].myReduce(() => 'no') === 7, 'single element without initial is returned');\n  assert([, 2, , 3].myReduce((a, b) => a + b) === 5, 'holes must be skipped');\n  const idx = [];\n  const src = [4, 5, 6];\n  src.myReduce((a, b, i, arr) => { idx.push(arr === src ? i : -1); return a; });\n  assert(JSON.stringify(idx) === '[1,2]', 'indices start at 1 without initial value and array is passed');\n  let threw = false;\n  try { [].myReduce((a) => a); } catch (e) { threw = e instanceof TypeError; }\n  assert(threw, 'empty array without initial must throw TypeError');\n} finally { Array.prototype.reduce = native; }"
+  },
+  {
+    "id": "polyfill-foreach",
+    "title": "Polyfill: Array.prototype.forEach",
+    "difficulty": 1,
+    "topic": "arrays",
+    "prompt": "Implement Array.prototype.myForEach(callback, thisArg) without the native forEach. It returns undefined.",
+    "starter": "Array.prototype.myForEach = function (callback, thisArg) {\n  // your code\n};",
+    "solution": "Array.prototype.myForEach = function (callback, thisArg) {\n  if (typeof callback !== 'function') throw new TypeError('callback must be a function');\n  const len = this.length;\n  for (let i = 0; i < len; i++) {\n    if (i in this) callback.call(thisArg, this[i], i, this);\n  }\n};",
+    "hints": [
+      "It has no return value.",
+      "A return inside the callback cannot stop the loop."
+    ],
+    "explanation": "Mention that forEach ignores return values (including promises), skips holes and cannot be broken out of.",
+    "tests": "const native = Array.prototype.forEach;\nArray.prototype.forEach = undefined;\ntry {\n  const seen = [];\n  const src = [1, , 3];\n  const r = src.myForEach(function (v, i, a) { seen.push([v, i, a === src, this.k]); return false; }, { k: 9 });\n  assert(r === undefined, 'must return undefined');\n  assert(JSON.stringify(seen) === '[[1,0,true,9],[3,2,true,9]]', 'args, thisArg, skipped holes, no early exit');\n  let threw = false;\n  try { [].myForEach(1); } catch (e) { threw = e instanceof TypeError; }\n  assert(threw, 'non-function callback should throw TypeError');\n} finally { Array.prototype.forEach = native; }"
+  },
+  {
+    "id": "polyfill-call",
+    "title": "Polyfill: Function.prototype.call",
+    "difficulty": 2,
+    "topic": "this",
+    "prompt": "Implement Function.prototype.myCall(context, ...args) without using call, apply, bind or Reflect.\nnull or undefined context means the global object; primitives are boxed.\ngreet.myCall({name: \"A\"}, \"hi\")",
+    "starter": "Function.prototype.myCall = function (context, ...args) {\n  // your code\n};",
+    "solution": "Function.prototype.myCall = function (context, ...args) {\n  const target = context === null || context === undefined ? globalThis : Object(context);\n  const key = Symbol('fn');\n  target[key] = this;\n  try {\n    return target[key](...args);\n  } finally {\n    delete target[key];\n  }\n};",
+    "hints": [
+      "Calling obj.method() sets this to obj.",
+      "Attach the function under a Symbol key and remove it afterwards, even if it throws."
+    ],
+    "explanation": "The trick is method invocation. A Symbol avoids clobbering properties, and try/finally cleans up on errors.",
+    "tests": "const nat = [Function.prototype.call, Function.prototype.apply, Function.prototype.bind, Reflect.apply];\nFunction.prototype.call = Function.prototype.apply = Function.prototype.bind = Reflect.apply = undefined;\ntry {\n  function who(a, b) { return [this.name, a, b].join('-'); }\n  const obj = { name: 'A', fn: 'keep' };\n  assert(who.myCall(obj, 1, 2) === 'A-1-2', 'should bind this and pass args');\n  assert(Object.getOwnPropertyNames(obj).length === 2 && Object.getOwnPropertySymbols(obj).length === 0, 'must leave no temporary property behind');\n  assert(obj.fn === 'keep', 'must not overwrite existing properties');\n  function boom() { throw new Error('x'); }\n  let threw = false;\n  try { boom.myCall(obj); } catch (e) { threw = e.message === 'x'; }\n  assert(threw && Object.getOwnPropertySymbols(obj).length === 0 && Object.keys(obj).length === 2, 'errors propagate and cleanup still happens');\n  function type() { return typeof this; }\n  assert(type.myCall(5) === 'object', 'primitives are boxed');\n  assert(type.myCall(null) === 'object' && type.myCall() === 'object', 'null and undefined fall back to the global object');\n  function self() { return this.valueOf(); }\n  assert(self.myCall(0) === 0, 'falsy primitives are still used as this');\n} finally {\n  [Function.prototype.call, Function.prototype.apply, Function.prototype.bind, Reflect.apply] = nat;\n}"
+  },
+  {
+    "id": "polyfill-apply",
+    "title": "Polyfill: Function.prototype.apply",
+    "difficulty": 2,
+    "topic": "this",
+    "prompt": "Implement Function.prototype.myApply(context, argsArray) without call, apply, bind or Reflect.\nargsArray may be omitted, null or array-like.",
+    "starter": "Function.prototype.myApply = function (context, argsArray) {\n  // your code\n};",
+    "solution": "Function.prototype.myApply = function (context, argsArray) {\n  const target = context === null || context === undefined ? globalThis : Object(context);\n  const key = Symbol('fn');\n  target[key] = this;\n  try {\n    return target[key](...Array.from(argsArray ?? []));\n  } finally {\n    delete target[key];\n  }\n};",
+    "hints": [
+      "Same idea as call, but the arguments arrive as one collection.",
+      "Handle a missing argsArray and array-likes such as { length: 2, 0: \"a\", 1: \"b\" }."
+    ],
+    "explanation": "call takes a list, apply takes an array (or array-like). Array.from covers both and ?? covers the missing case.",
+    "tests": "const nat = [Function.prototype.call, Function.prototype.apply, Function.prototype.bind, Reflect.apply];\nFunction.prototype.call = Function.prototype.apply = Function.prototype.bind = Reflect.apply = undefined;\ntry {\n  function join(a, b) { return [this.p, a, b, arguments.length].join(); }\n  const o = { p: 'x' };\n  assert(join.myApply(o, [1, 2]) === 'x,1,2,2', 'array args');\n  assert(join.myApply(o) === 'x,,,0', 'no args array');\n  assert(join.myApply(o, null) === 'x,,,0', 'null args array');\n  assert(join.myApply(o, { length: 2, 0: 'a', 1: 'b' }) === 'x,a,b,2', 'array-like args');\n  assert(Object.getOwnPropertySymbols(o).length === 0 && Object.keys(o).length === 1, 'no leftovers');\n} finally {\n  [Function.prototype.call, Function.prototype.apply, Function.prototype.bind, Reflect.apply] = nat;\n}"
+  },
+  {
+    "id": "polyfill-bind",
+    "title": "Polyfill: Function.prototype.bind",
+    "difficulty": 3,
+    "topic": "this",
+    "prompt": "Implement Function.prototype.myBind(context, ...preset) without the native bind.\nSupport partial arguments. When the bound function is used with new, ignore the context and keep the prototype chain.",
+    "starter": "Function.prototype.myBind = function (context, ...preset) {\n  // your code\n};",
+    "solution": "Function.prototype.myBind = function (context, ...preset) {\n  const fn = this;\n  if (typeof fn !== 'function') throw new TypeError('myBind must be called on a function');\n  function bound(...later) {\n    return fn.apply(new.target ? this : context, [...preset, ...later]);\n  }\n  if (fn.prototype) bound.prototype = Object.create(fn.prototype);\n  return bound;\n};",
+    "hints": [
+      "Return a new function that closes over the original, the context and the preset args.",
+      "Detect construction with new.target (or this instanceof bound)."
+    ],
+    "explanation": "Strong answers handle partial application, the new case, prototype linkage and a TypeError when the target is not callable.",
+    "tests": "const native = Function.prototype.bind;\nFunction.prototype.bind = undefined;\ntry {\n  function info(a, b) { return [this && this.n, a, b].join(); }\n  const b = info.myBind({ n: 'x' }, 1);\n  assert(b(2) === 'x,1,2', 'partial application');\n  assert(b(3) === 'x,1,3', 'bound function is reusable');\n  assert({ n: 'other', b }.b(2) === 'x,1,2', 'context cannot be overridden by a method call');\n  function P(x, y) { this.x = x; this.y = y; }\n  P.prototype.sum = function () { return this.x + this.y; };\n  const ctx = {};\n  const B = P.myBind(ctx, 1);\n  const p = new B(2);\n  assert(p.x === 1 && p.y === 2 && ctx.x === undefined, 'new must ignore the bound context');\n  assert(p instanceof P && p.sum() === 3, 'new must keep the prototype chain');\n  let threw = false;\n  try { Function.prototype.myBind.call({}, null); } catch (e) { threw = e instanceof TypeError; }\n  assert(threw, 'non-function target throws TypeError');\n} finally { Function.prototype.bind = native; }"
+  },
+  {
+    "id": "implement-new",
+    "title": "Implement the new operator",
+    "difficulty": 2,
+    "topic": "prototypes",
+    "prompt": "Write myNew(Ctor, ...args) that behaves like new Ctor(...args) for ordinary functions, without using new or Reflect.construct.",
+    "starter": "function myNew(Ctor, ...args) {\n  // your code\n}",
+    "solution": "function myNew(Ctor, ...args) {\n  const proto = Object(Ctor.prototype) === Ctor.prototype ? Ctor.prototype : Object.prototype;\n  const obj = Object.create(proto);\n  const result = Ctor.apply(obj, args);\n  return Object(result) === result ? result : obj;\n}",
+    "hints": [
+      "Four steps: create, link prototype, call, choose the return value.",
+      "A constructor returning an object (including a function) replaces the new instance."
+    ],
+    "explanation": "Interviewers want the return override rule: objects and functions win, primitives are ignored.",
+    "tests": "function P(a, b) { this.a = a; this.b = b; }\nP.prototype.hi = function () { return 'hi' + this.a; };\nconst p = myNew(P, 1, 2);\nassert(p.a === 1 && p.b === 2 && p.hi() === 'hi1', 'fields and methods');\nassert(Object.getPrototypeOf(p) === P.prototype, 'prototype must be linked');\nconst other = { z: 1 };\nassert(myNew(function () { return other; }) === other, 'returned object wins');\nconst f = () => 1;\nassert(myNew(function () { return f; }) === f, 'returned function wins');\nfunction Q() { this.q = 1; return 5; }\nassert(myNew(Q).q === 1, 'primitive return is ignored');\nfunction N() { this.n = 1; return null; }\nassert(myNew(N).n === 1, 'null return is ignored');"
+  },
+  {
+    "id": "implement-instanceof",
+    "title": "Implement instanceof",
+    "difficulty": 2,
+    "topic": "prototypes",
+    "prompt": "Write myInstanceOf(value, Ctor) without using instanceof or isPrototypeOf. Primitives are never instances.",
+    "starter": "function myInstanceOf(value, Ctor) {\n  // your code\n}",
+    "solution": "function myInstanceOf(value, Ctor) {\n  if (value === null || (typeof value !== 'object' && typeof value !== 'function')) return false;\n  let proto = Object.getPrototypeOf(value);\n  while (proto !== null) {\n    if (proto === Ctor.prototype) return true;\n    proto = Object.getPrototypeOf(proto);\n  }\n  return false;\n}",
+    "hints": [
+      "Walk the prototype chain with Object.getPrototypeOf.",
+      "Stop when you reach null."
+    ],
+    "explanation": "instanceof asks whether Ctor.prototype appears anywhere on the chain of the value.",
+    "tests": "class A {}\nclass B extends A {}\nassert(myInstanceOf(new B(), A) === true, 'inherited');\nassert(myInstanceOf(new A(), B) === false, 'parent is not a child instance');\nassert(myInstanceOf([], Array) && myInstanceOf([], Object), 'arrays');\nassert(myInstanceOf(() => 1, Function) === true, 'functions are objects');\nassert(myInstanceOf(5, Number) === false && myInstanceOf('s', String) === false, 'primitives are false');\nassert(myInstanceOf(null, Object) === false && myInstanceOf(undefined, Object) === false, 'nullish is false');\nassert(myInstanceOf(Object.create(null), Object) === false, 'null prototype');"
+  },
+  {
+    "id": "promise-all",
+    "title": "Polyfill: Promise.all",
+    "difficulty": 2,
+    "topic": "promises",
+    "prompt": "Write promiseAll(iterable) without Promise.all. Resolve with results in input order, reject on the first rejection. Plain values are allowed.",
+    "starter": "function promiseAll(iterable) {\n  // your code\n}",
+    "solution": "function promiseAll(iterable) {\n  return new Promise((resolve, reject) => {\n    const items = Array.from(iterable);\n    const results = new Array(items.length);\n    let remaining = items.length;\n    if (!remaining) return resolve(results);\n    items.forEach((item, i) => {\n      Promise.resolve(item).then((v) => {\n        results[i] = v;\n        if (--remaining === 0) resolve(results);\n      }, reject);\n    });\n  });\n}",
+    "hints": [
+      "Assign by index, do not push.",
+      "Count settled promises instead of checking results.length.",
+      "Remember the empty input."
+    ],
+    "explanation": "The three classic bugs: wrong order, hanging on an empty array, and checking results.length (a late last index makes it lie).",
+    "tests": "const native = Promise.all;\nPromise.all = undefined;\ntry {\n  const d = (ms, v) => new Promise((r) => setTimeout(r, ms, v));\n  const r = await promiseAll([d(20, 'a'), 'b', d(5, 'c')]);\n  assert(JSON.stringify(r) === '[\"a\",\"b\",\"c\"]', 'order follows input');\n  const late = await promiseAll([d(1, 1), d(20, 2)].reverse());\n  assert(JSON.stringify(late) === '[2,1]', 'must wait for every item even if the last index settles first');\n  assert((await promiseAll([])).length === 0, 'empty input resolves');\n  assert((await promiseAll(new Set([1, 2]))).length === 2, 'accepts any iterable');\n  let err;\n  await promiseAll([d(40, 1), d(5).then(() => { throw new Error('first'); }), d(20).then(() => { throw new Error('second'); })]).catch((e) => { err = e.message; });\n  assert(err === 'first', 'rejects with the first rejection');\n} finally { Promise.all = native; }"
+  },
+  {
+    "id": "promise-allsettled",
+    "title": "Polyfill: Promise.allSettled",
+    "difficulty": 2,
+    "topic": "promises",
+    "prompt": "Write allSettled(iterable) without Promise.allSettled. Each result is {status:\"fulfilled\", value} or {status:\"rejected\", reason}.",
+    "starter": "function allSettled(iterable) {\n  // your code\n}",
+    "solution": "function allSettled(iterable) {\n  return Promise.all(\n    Array.from(iterable, (item) =>\n      Promise.resolve(item).then(\n        (value) => ({ status: 'fulfilled', value }),\n        (reason) => ({ status: 'rejected', reason })\n      )\n    )\n  );\n}",
+    "hints": [
+      "Turn every promise into one that never rejects.",
+      "Then you can wait for all of them."
+    ],
+    "explanation": "allSettled never rejects. Mapping each input through then(onOk, onErr) and reusing all is the neat solution.",
+    "tests": "const native = Promise.allSettled;\nPromise.allSettled = undefined;\ntry {\n  const d = (ms, v) => new Promise((r) => setTimeout(r, ms, v));\n  const r = await allSettled([d(15, 1), Promise.reject('bad'), 3]);\n  assert(r.length === 3, 'one entry per input');\n  assert(r[0].status === 'fulfilled' && r[0].value === 1, 'first fulfilled in place');\n  assert(r[1].status === 'rejected' && r[1].reason === 'bad' && !('value' in r[1]), 'rejected shape');\n  assert(r[2].status === 'fulfilled' && r[2].value === 3 && !('reason' in r[2]), 'plain values');\n  assert((await allSettled([])).length === 0, 'empty input');\n  let done = false;\n  await allSettled([Promise.reject(1), d(20).then(() => { done = true; })]);\n  assert(done, 'must wait for slow promises after a rejection');\n} finally { Promise.allSettled = native; }"
+  },
+  {
+    "id": "promise-any",
+    "title": "Polyfill: Promise.any",
+    "difficulty": 3,
+    "topic": "promises",
+    "prompt": "Write promiseAny(iterable) without Promise.any. Resolve with the first fulfilment. If all reject (or the input is empty) reject with an AggregateError whose errors array follows input order.",
+    "starter": "function promiseAny(iterable) {\n  // your code\n}",
+    "solution": "function promiseAny(iterable) {\n  return new Promise((resolve, reject) => {\n    const items = Array.from(iterable);\n    const errors = new Array(items.length);\n    let remaining = items.length;\n    const fail = () => reject(new AggregateError(errors, 'All promises were rejected'));\n    if (!remaining) return fail();\n    items.forEach((item, i) => {\n      Promise.resolve(item).then(resolve, (e) => {\n        errors[i] = e;\n        if (--remaining === 0) fail();\n      });\n    });\n  });\n}",
+    "hints": [
+      "It is the mirror image of all.",
+      "Store errors by index and count them."
+    ],
+    "explanation": "any waits for the first success, race for the first settlement. Failing all gives an AggregateError.",
+    "tests": "const native = Promise.any;\nPromise.any = undefined;\ntry {\n  const d = (ms, v) => new Promise((r) => setTimeout(r, ms, v));\n  const no = (ms, v) => d(ms).then(() => { throw v; });\n  assert((await promiseAny([no(1, 'x'), d(20, 'slow'), d(10, 'fast')])) === 'fast', 'first fulfilment wins over earlier rejection');\n  let err;\n  await promiseAny([no(20, 'a'), no(1, 'b')]).catch((e) => { err = e; });\n  assert(err instanceof AggregateError, 'AggregateError expected');\n  assert(JSON.stringify(err.errors) === '[\"a\",\"b\"]', 'errors in input order');\n  err = null;\n  await promiseAny([]).catch((e) => { err = e; });\n  assert(err instanceof AggregateError, 'empty input rejects');\n} finally { Promise.any = native; }"
+  },
+  {
+    "id": "promise-race",
+    "title": "Polyfill: Promise.race",
+    "difficulty": 2,
+    "topic": "promises",
+    "prompt": "Write promiseRace(iterable) without Promise.race. Settle like the first input to settle. Empty input stays pending.",
+    "starter": "function promiseRace(iterable) {\n  // your code\n}",
+    "solution": "function promiseRace(iterable) {\n  return new Promise((resolve, reject) => {\n    for (const item of iterable) Promise.resolve(item).then(resolve, reject);\n  });\n}",
+    "hints": [
+      "A promise can only settle once, so later calls are ignored."
+    ],
+    "explanation": "The answer is tiny; the follow-ups are why losers keep running and why an empty race never settles.",
+    "tests": "const native = Promise.race;\nPromise.race = undefined;\ntry {\n  const d = (ms, v) => new Promise((r) => setTimeout(r, ms, v));\n  assert((await promiseRace([d(30, 'a'), d(5, 'b')])) === 'b', 'fastest wins');\n  assert((await promiseRace([d(20, 'a'), 'now'])) === 'now', 'plain values count');\n  let err;\n  await promiseRace([d(30, 'ok'), d(5).then(() => { throw 'no'; })]).catch((e) => { err = e; });\n  assert(err === 'no', 'fastest rejection rejects');\n  let settled = false;\n  const p = promiseRace([]);\n  assert(p && typeof p.then === 'function', 'must return a promise');\n  p.then(() => { settled = true; }, () => { settled = true; });\n  await d(10);\n  assert(!settled, 'empty race stays pending');\n} finally { Promise.race = native; }"
+  },
+  {
+    "id": "promise-finally",
+    "title": "Polyfill: Promise.prototype.finally",
+    "difficulty": 2,
+    "topic": "promises",
+    "prompt": "Implement Promise.prototype.myFinally(onFinally). The callback gets no arguments, the original value or reason passes through, a returned promise is awaited, and a throw or rejection inside it takes over.",
+    "starter": "Promise.prototype.myFinally = function (onFinally) {\n  // your code\n};",
+    "solution": "Promise.prototype.myFinally = function (onFinally) {\n  if (typeof onFinally !== 'function') return this.then(onFinally, onFinally);\n  return this.then(\n    (value) => Promise.resolve(onFinally()).then(() => value),\n    (reason) => Promise.resolve(onFinally()).then(() => { throw reason; })\n  );\n};",
+    "hints": [
+      "Build it on then with both handlers.",
+      "After the callback finishes, return the value or rethrow the reason."
+    ],
+    "explanation": "finally is transparent unless it throws. Waiting for a returned promise is the part most people miss.",
+    "tests": "const native = Promise.prototype.finally;\nPromise.prototype.finally = undefined;\ntry {\n  let argc = -1;\n  const v = await Promise.resolve(1).myFinally((...a) => { argc = a.length; return 99; });\n  assert(v === 1 && argc === 0, 'value passes through, no args');\n  let reason;\n  await Promise.reject('r').myFinally(() => 'ignored').catch((e) => { reason = e; });\n  assert(reason === 'r', 'reason passes through');\n  let done = false;\n  await Promise.resolve().myFinally(() => new Promise((r) => setTimeout(() => { done = true; r(); }, 10)));\n  assert(done, 'waits for returned promise');\n  reason = null;\n  await Promise.resolve(1).myFinally(() => { throw 'boom'; }).catch((e) => { reason = e; });\n  assert(reason === 'boom', 'throw overrides');\n  reason = null;\n  await Promise.reject('a').myFinally(() => Promise.reject('b')).catch((e) => { reason = e; });\n  assert(reason === 'b', 'rejection inside finally overrides');\n  assert((await Promise.resolve(4).myFinally()) === 4, 'missing callback passes through');\n} finally { Promise.prototype.finally = native; }"
+  },
+  {
+    "id": "my-promise",
+    "title": "Build a Promise from scratch",
+    "difficulty": 3,
+    "topic": "promises",
+    "prompt": "Write class MyPromise with constructor(executor), then(onOk, onFail) and catch(onFail). Handlers run asynchronously, settlement happens once, then returns a new MyPromise and adopts returned thenables.",
+    "starter": "class MyPromise {\n  constructor(executor) {\n    // your code\n  }\n  then(onFulfilled, onRejected) {}\n  catch(onRejected) {}\n}",
+    "solution": "class MyPromise {\n  constructor(executor) {\n    this.state = 'pending';\n    this.value = undefined;\n    this.handlers = [];\n    let locked = false;\n    const settle = (state, value) => {\n      this.state = state;\n      this.value = value;\n      this.handlers.forEach((h) => queueMicrotask(h));\n      this.handlers = [];\n    };\n    const adopt = (value) => {\n      let done = false;\n      try {\n        const then = value !== null && (typeof value === 'object' || typeof value === 'function') ? value.then : undefined;\n        if (value === this) throw new TypeError('Chaining cycle');\n        if (typeof then === 'function') {\n          queueMicrotask(() => {\n            try {\n              then.call(value, (v) => { if (!done) { done = true; adopt(v); } }, (e) => { if (!done) { done = true; settle('rejected', e); } });\n            } catch (e) {\n              if (!done) { done = true; settle('rejected', e); }\n            }\n          });\n        } else settle('fulfilled', value);\n      } catch (e) {\n        settle('rejected', e);\n      }\n    };\n    const resolve = (v) => { if (!locked) { locked = true; adopt(v); } };\n    const reject = (e) => { if (!locked) { locked = true; settle('rejected', e); } };\n    try { executor(resolve, reject); } catch (e) { reject(e); }\n  }\n  then(onFulfilled, onRejected) {\n    return new MyPromise((resolve, reject) => {\n      const run = () => {\n        const ok = this.state === 'fulfilled';\n        const handler = ok ? onFulfilled : onRejected;\n        if (typeof handler !== 'function') return (ok ? resolve : reject)(this.value);\n        try { resolve(handler(this.value)); } catch (e) { reject(e); }\n      };\n      if (this.state === 'pending') this.handlers.push(run);\n      else queueMicrotask(run);\n    });\n  }\n  catch(onRejected) {\n    return this.then(undefined, onRejected);\n  }\n}",
+    "hints": [
+      "Track state, value and a queue of callbacks registered while pending.",
+      "Use queueMicrotask so handlers never run synchronously.",
+      "If resolve receives a thenable, follow it."
+    ],
+    "explanation": "Senior-level staple. The graders are: once-only settlement, async handlers, chaining, pass-through of missing handlers and thenable adoption.",
+    "tests": "const wait = (p) => new Promise((res) => p.then((v) => res(['ok', v]), (e) => res(['no', e])));\nconst log = [];\nconst p = new MyPromise((r) => r(1));\np.then((v) => log.push('then' + v));\nlog.push('sync');\nawait new Promise((r) => setTimeout(r, 5));\nassert(log.join() === 'sync,then1', 'handlers must be asynchronous');\nlet r = await wait(new MyPromise((res, rej) => { res(1); rej(2); res(3); }));\nassert(r.join() === 'ok,1', 'settles only once');\nr = await wait(new MyPromise((res) => setTimeout(res, 5, 2)).then((v) => v * 5).then().then((v) => v + 1));\nassert(r.join() === 'ok,11', 'async resolve, chaining and pass-through');\nr = await wait(new MyPromise(() => { throw 'x'; }).then(() => 'no').catch((e) => e + '!'));\nassert(r.join() === 'ok,x!', 'executor throw rejects and catch recovers');\nr = await wait(new MyPromise((res) => res(1)).then(() => { throw 'y'; }));\nassert(r.join() === 'no,y', 'throw in handler rejects');\nr = await wait(new MyPromise((res) => res(1)).then(() => new MyPromise((res) => setTimeout(res, 5, 'inner'))));\nassert(r.join() === 'ok,inner', 'returned promise is adopted');\nr = await wait(new MyPromise((res) => res({ then: (ok) => ok('thenable') })));\nassert(r.join() === 'ok,thenable', 'thenables are adopted');\nconst multi = new MyPromise((res) => setTimeout(res, 5, 7));\nlet sum = 0;\nmulti.then((v) => { sum += v; });\nmulti.then((v) => { sum += v; });\nawait new Promise((res) => setTimeout(res, 15));\nassert(sum === 14, 'multiple subscribers all run');"
+  },
+  {
+    "id": "promisify",
+    "title": "promisify a callback function",
+    "difficulty": 2,
+    "topic": "asyncawait",
+    "prompt": "Write promisify(fn) for Node-style functions whose last argument is callback(err, result). The returned function must keep this.",
+    "starter": "function promisify(fn) {\n  // your code\n}",
+    "solution": "function promisify(fn) {\n  return function (...args) {\n    return new Promise((resolve, reject) => {\n      fn.call(this, ...args, (err, result) => (err ? reject(err) : resolve(result)));\n    });\n  };\n}",
+    "hints": [
+      "Return a normal function, not an arrow, so this survives.",
+      "Append your own callback after the given args."
+    ],
+    "explanation": "Checks closures, this forwarding and error-first convention. A synchronous throw inside the executor also rejects.",
+    "tests": "const add = (a, b, cb) => setTimeout(cb, 5, null, a + b);\nconst p = promisify(add)(1, 2);\nassert(p && typeof p.then === 'function', 'returns a promise');\nassert((await p) === 3, 'resolves with result');\nconst obj = { k: 4, get: promisify(function (cb) { cb(null, this.k); }) };\nassert((await obj.get()) === 4, 'preserves this');\nlet err;\nawait promisify((cb) => cb(new Error('e')))().catch((e) => { err = e.message; });\nassert(err === 'e', 'rejects on error');\nassert((await promisify((cb) => cb(null, 0))()) === 0, 'falsy results resolve');\nerr = null;\nlet q;\ntry { q = promisify(() => { throw new Error('sync'); })(); } catch (e) { assert(false, 'sync throw should become a rejection'); }\nawait q.catch((e) => { err = e.message; });\nassert(err === 'sync', 'sync throw rejects');"
+  },
+  {
+    "id": "sleep",
+    "title": "sleep(ms)",
+    "difficulty": 1,
+    "topic": "asyncawait",
+    "prompt": "Write sleep(ms, value) returning a promise that resolves to value after at least ms milliseconds without blocking.\nawait sleep(100)",
+    "starter": "function sleep(ms, value) {\n  // your code\n}",
+    "solution": "function sleep(ms, value) {\n  return new Promise((resolve) => setTimeout(resolve, ms, value));\n}",
+    "hints": [
+      "Wrap setTimeout in a promise."
+    ],
+    "explanation": "Explain that a busy-wait loop blocks the event loop, while a timer lets other work run.",
+    "tests": "let other = false;\nsetTimeout(() => { other = true; }, 5);\nconst start = Date.now();\nconst p = sleep(40, 'v');\nassert(p && typeof p.then === 'function', 'returns a promise');\nassert(Date.now() - start < 30, 'must not block the thread');\nlet done = false;\np.then(() => { done = true; });\nawait new Promise((r) => setTimeout(r, 15));\nassert(!done, 'resolved too early');\nassert(other, 'other timers keep running');\nassert((await p) === 'v', 'resolves with value');"
+  },
+  {
+    "id": "promise-timeout",
+    "title": "Add a timeout to a promise",
+    "difficulty": 2,
+    "topic": "promises",
+    "prompt": "Write withTimeout(promise, ms). Settle like the promise if it finishes in time, otherwise reject with an Error whose message is \"Timeout\". Clear the timer when done.",
+    "starter": "function withTimeout(promise, ms) {\n  // your code\n}",
+    "solution": "function withTimeout(promise, ms) {\n  let id;\n  const timeout = new Promise((_, reject) => {\n    id = setTimeout(() => reject(new Error('Timeout')), ms);\n  });\n  return Promise.race([promise, timeout]).finally(() => clearTimeout(id));\n}",
+    "hints": [
+      "Race the promise against a rejecting timer.",
+      "Use finally to clear the timer."
+    ],
+    "explanation": "Point out that the timeout does not cancel the underlying work; AbortController is needed for that.",
+    "tests": "const d = (ms, v) => new Promise((r) => setTimeout(r, ms, v));\nassert((await withTimeout(d(5, 'ok'), 100)) === 'ok', 'fast promise resolves');\nlet m;\nawait withTimeout(d(60, 'late'), 10).catch((e) => { m = e.message; });\nassert(m === 'Timeout', 'slow promise times out');\nm = null;\nawait withTimeout(Promise.reject(new Error('own')), 100).catch((e) => { m = e.message; });\nassert(m === 'own', 'original rejection is kept');\nconst realClear = clearTimeout;\nlet cleared = 0;\nclearTimeout = (id) => { cleared++; realClear(id); };\ntry { await withTimeout(d(1), 100); } finally { clearTimeout = realClear; }\nassert(cleared > 0, 'timer should be cleared');"
+  },
+  {
+    "id": "retry-backoff",
+    "title": "Retry with exponential backoff",
+    "difficulty": 3,
+    "topic": "asyncawait",
+    "prompt": "Write retry(fn, retries, delayMs). Call async fn; on failure retry up to retries more times, waiting delayMs, then 2x, 4x... Resolve with the first success or reject with the last error.",
+    "starter": "function retry(fn, retries, delayMs) {\n  // your code\n}",
+    "solution": "async function retry(fn, retries, delayMs) {\n  for (let attempt = 0; ; attempt++) {\n    try {\n      return await fn();\n    } catch (err) {\n      if (attempt >= retries) throw err;\n      await new Promise((r) => setTimeout(r, delayMs * 2 ** attempt));\n    }\n  }\n}",
+    "hints": [
+      "Use a loop with try/catch and await inside the try.",
+      "The delay is delayMs * 2 ** attempt.",
+      "Do not sleep after the final failure."
+    ],
+    "explanation": "Mention jitter, retrying only transient errors, and why \"return await\" is required inside try.",
+    "tests": "const times = [];\nconst r = await retry(async () => {\n  times.push(Date.now());\n  if (times.length < 4) throw new Error('n' + times.length);\n  return 'done';\n}, 3, 20);\nassert(r === 'done' && times.length === 4, 'retries until success');\nassert(times[1] - times[0] >= 17 && times[2] - times[1] >= 36 && times[3] - times[2] >= 75, 'delays must double: 20, 40, 80');\nlet calls = 0, m;\nawait retry(async () => { throw new Error('e' + ++calls); }, 2, 2).catch((e) => { m = e.message; });\nassert(calls === 3 && m === 'e3', 'initial call plus 2 retries, rejects with last error');\ncalls = 0;\nawait retry(() => { calls++; throw new Error('sync'); }, 1, 2).catch(() => {});\nassert(calls === 2, 'synchronous throws are retried too');\ncalls = 0;\nawait retry(async () => ++calls, 3, 2);\nassert(calls === 1, 'no extra calls after success');\nconst t = Date.now();\nawait retry(async () => { throw 1; }, 0, 500).catch(() => {});\nassert(Date.now() - t < 200, 'no delay after the final failure');"
+  },
+  {
+    "id": "concurrency-limiter",
+    "title": "Concurrency limiter",
+    "difficulty": 3,
+    "topic": "asyncawait",
+    "prompt": "Write mapLimit(items, limit, asyncFn). Run asyncFn(item, index) with at most limit in flight, start the next as soon as one finishes, resolve with results in input order, reject on the first error.",
+    "starter": "function mapLimit(items, limit, asyncFn) {\n  // your code\n}",
+    "solution": "async function mapLimit(items, limit, asyncFn) {\n  const results = new Array(items.length);\n  let next = 0;\n  let failed = false;\n  async function worker() {\n    while (!failed && next < items.length) {\n      const i = next++;\n      try {\n        results[i] = await asyncFn(items[i], i);\n      } catch (e) {\n        failed = true;\n        throw e;\n      }\n    }\n  }\n  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));\n  return results;\n}",
+    "hints": [
+      "Start limit \"workers\" that each pull the next index from a shared counter.",
+      "Fixed batches are not enough: a slot must refill immediately."
+    ],
+    "explanation": "The worker-pool pattern. Batching with slices is the common wrong answer because one slow task stalls the whole batch.",
+    "tests": "let active = 0, max = 0;\nconst order = [];\nconst task = async (ms, i) => {\n  active++;\n  max = Math.max(max, active);\n  order.push('s' + i);\n  await new Promise((r) => setTimeout(r, ms));\n  order.push('e' + i);\n  active--;\n  return ms + ':' + i;\n};\nconst r = await mapLimit([300, 5, 5, 5], 2, task);\nassert(JSON.stringify(r) === '[\"300:0\",\"5:1\",\"5:2\",\"5:3\"]', 'results in input order');\nassert(max === 2, 'must run exactly 2 at once at peak');\nassert(order.indexOf('s3') < order.indexOf('e0'), 'a free slot must refill while a slow task runs');\nassert((await mapLimit([], 3, task)).length === 0, 'empty input');\nassert((await mapLimit([1], 10, task))[0] === '1:0', 'limit larger than input');\nlet started = 0, m;\nawait mapLimit([1, 2, 3, 4, 5], 1, async (x) => { started++; if (x === 2) throw new Error('stop'); }).catch((e) => { m = e.message; });\nawait new Promise((res) => setTimeout(res, 10));\nassert(m === 'stop' && started === 2, 'reject and stop scheduling after an error');"
+  },
+  {
+    "id": "run-in-sequence",
+    "title": "Run async tasks in sequence",
+    "difficulty": 2,
+    "topic": "asyncawait",
+    "prompt": "Write runSequentially(tasks) where each task is a function returning a promise or value. Start each only after the previous finishes, and resolve with all results. Stop at the first failure.",
+    "starter": "function runSequentially(tasks) {\n  // your code\n}",
+    "solution": "async function runSequentially(tasks) {\n  const results = [];\n  for (const task of tasks) results.push(await task());\n  return results;\n}",
+    "hints": [
+      "forEach does not wait for async callbacks.",
+      "A for...of loop with await does."
+    ],
+    "explanation": "A favourite follow-up: explain why map plus Promise.all runs in parallel and forEach cannot be awaited.",
+    "tests": "const log = [];\nconst t = (n, ms) => () => { log.push('s' + n); return new Promise((r) => setTimeout(() => { log.push('e' + n); r(n); }, ms)); };\nconst r = await runSequentially([t(1, 20), t(2, 1), () => 3]);\nassert(JSON.stringify(r) === '[1,2,3]', 'results in order');\nassert(log.join() === 's1,e1,s2,e2', 'must not overlap');\nlet ran = false, m;\nawait runSequentially([() => Promise.reject('x'), () => { ran = true; }]).catch((e) => { m = e; });\nassert(m === 'x' && !ran, 'stops at first failure');"
+  },
+  {
+    "id": "debounce",
+    "title": "Debounce",
+    "difficulty": 2,
+    "topic": "functions",
+    "prompt": "Write debounce(fn, ms). The returned function delays fn until ms have passed since the last call, using the latest arguments and this.",
+    "starter": "function debounce(fn, ms) {\n  // your code\n}",
+    "solution": "function debounce(fn, ms) {\n  let timer;\n  return function (...args) {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn.apply(this, args), ms);\n  };\n}",
+    "hints": [
+      "Keep the timer id in the closure.",
+      "Return a regular function and use an arrow inside setTimeout to keep this."
+    ],
+    "explanation": "Typical use is search input. Interviewers check the reset on every call, latest arguments and this.",
+    "tests": "const sleep = (ms) => new Promise((r) => setTimeout(r, ms));\nconst seen = [];\nconst d = debounce(function (v) { seen.push([v, this && this.id]); }, 60);\nconst obj = { id: 'o', d };\nobj.d(1);\nawait sleep(35);\nobj.d(2);\nawait sleep(35);\nobj.d(3);\nassert(seen.length === 0, 'each call must reset the timer');\nawait sleep(100);\nassert(JSON.stringify(seen) === '[[3,\"o\"]]', 'runs once with latest args and this');\nobj.d(4);\nawait sleep(90);\nassert(seen.length === 2 && seen[1][0] === 4, 'works again later');\nlet a = 0, b = 0;\nconst d1 = debounce(() => a++, 10), d2 = debounce(() => b++, 10);\nd1(); d2();\nawait sleep(30);\nassert(a === 1 && b === 1, 'instances must not share a timer');"
+  },
+  {
+    "id": "debounce-advanced",
+    "title": "Debounce with leading, cancel and flush",
+    "difficulty": 3,
+    "topic": "functions",
+    "prompt": "Write debounce(fn, ms, { leading }) returning a function with cancel() and flush().\nDefault is trailing only. With leading: true, call immediately on the first call of a burst, and call again at the end only if more calls arrived. cancel drops the pending call; flush runs it now.",
+    "starter": "function debounce(fn, ms, options = {}) {\n  // your code\n}",
+    "solution": "function debounce(fn, ms, { leading = false } = {}) {\n  let timer = null;\n  let pending = null;\n  const run = () => {\n    if (!pending) return;\n    const { ctx, args } = pending;\n    pending = null;\n    fn.apply(ctx, args);\n  };\n  function debounced(...args) {\n    const first = timer === null;\n    clearTimeout(timer);\n    timer = setTimeout(() => { timer = null; run(); }, ms);\n    pending = { ctx: this, args };\n    if (leading && first) run();\n  }\n  debounced.cancel = () => {\n    clearTimeout(timer);\n    timer = null;\n    pending = null;\n  };\n  debounced.flush = () => {\n    clearTimeout(timer);\n    timer = null;\n    run();\n  };\n  return debounced;\n}",
+    "hints": [
+      "Store the pending arguments separately from the timer.",
+      "A null timer means a new burst is starting."
+    ],
+    "explanation": "This mirrors the lodash API, a common senior follow-up to the basic debounce.",
+    "tests": "const sleep = (ms) => new Promise((r) => setTimeout(r, ms));\nlet out = [];\nconst d = debounce((v) => out.push(v), 30);\nd(1); d.cancel();\nawait sleep(55);\nassert(out.length === 0, 'cancel drops the call');\nd(2); d.flush();\nassert(out.join() === '2', 'flush runs immediately');\nawait sleep(55);\nassert(out.join() === '2', 'flush must not run twice');\nd.flush();\nassert(out.join() === '2', 'flush with nothing pending does nothing');\nout = [];\nconst l = debounce((v) => out.push(v), 30, { leading: true });\nl(1);\nassert(out.join() === '1', 'leading call is immediate');\nawait sleep(55);\nassert(out.join() === '1', 'a single call must not also fire trailing');\nl(2); l(3); l(4);\nassert(out.join() === '1,2', 'burst fires leading only at first');\nawait sleep(55);\nassert(out.join() === '1,2,4', 'trailing uses latest args');"
+  },
+  {
+    "id": "throttle",
+    "title": "Throttle (leading edge)",
+    "difficulty": 2,
+    "topic": "functions",
+    "prompt": "Write throttle(fn, ms). Call fn immediately, then ignore further calls until ms have passed. Keep this and arguments. No trailing call.",
+    "starter": "function throttle(fn, ms) {\n  // your code\n}",
+    "solution": "function throttle(fn, ms) {\n  let waiting = false;\n  return function (...args) {\n    if (waiting) return;\n    waiting = true;\n    setTimeout(() => { waiting = false; }, ms);\n    fn.apply(this, args);\n  };\n}",
+    "hints": [
+      "Keep a flag (or last timestamp) in the closure.",
+      "Unlike debounce, a new call must not restart the window."
+    ],
+    "explanation": "Contrast with debounce: throttle guarantees a steady rate, useful for scroll handlers.",
+    "tests": "const sleep = (ms) => new Promise((r) => setTimeout(r, ms));\nconst seen = [];\nconst obj = { id: 'o', t: throttle(function (v) { seen.push([v, this && this.id]); }, 60) };\nobj.t(1);\nassert(JSON.stringify(seen) === '[[1,\"o\"]]', 'first call is immediate with this');\nobj.t(2);\nawait sleep(35);\nobj.t(3);\nassert(seen.length === 1, 'calls inside the window are ignored');\nawait sleep(40);\nassert(seen.length === 1, 'no trailing call');\nobj.t(4);\nassert(seen.length === 2 && seen[1][0] === 4, 'window must not be extended by ignored calls');"
+  },
+  {
+    "id": "throttle-trailing",
+    "title": "Throttle with trailing call",
+    "difficulty": 3,
+    "topic": "functions",
+    "prompt": "Write throttle(fn, ms) that calls immediately, and if more calls arrive during the window, calls once more at its end with the latest arguments and this. That trailing call starts a new window.",
+    "starter": "function throttle(fn, ms) {\n  // your code\n}",
+    "solution": "function throttle(fn, ms) {\n  let waiting = false;\n  let last = null;\n  const tick = () => {\n    if (!last) { waiting = false; return; }\n    const [ctx, args] = last;\n    last = null;\n    setTimeout(tick, ms);\n    fn.apply(ctx, args);\n  };\n  return function (...args) {\n    if (waiting) { last = [this, args]; return; }\n    waiting = true;\n    setTimeout(tick, ms);\n    fn.apply(this, args);\n  };\n}",
+    "hints": [
+      "Remember the latest skipped call.",
+      "When the window ends, replay it and open another window."
+    ],
+    "explanation": "The trailing edge matters when the final value (scroll position, resize size) must not be lost.",
+    "tests": "const sleep = (ms) => new Promise((r) => setTimeout(r, ms));\nconst seen = [];\nconst obj = { id: 'o', t: throttle(function (v) { seen.push(v + (this && this.id)); }, 60) };\nobj.t(1); obj.t(2); obj.t(3);\nassert(seen.join() === '1o', 'leading only at first');\nawait sleep(85);\nassert(seen.join() === '1o,3o', 'trailing call with latest args');\nobj.t(4);\nassert(seen.join() === '1o,3o', 'trailing call opened a new window');\nawait sleep(70);\nassert(seen.join() === '1o,3o,4o', 'next trailing');\nawait sleep(100);\nassert(seen.length === 3, 'no repeated calls when idle');"
+  },
+  {
+    "id": "curry",
+    "title": "Curry a function",
+    "difficulty": 2,
+    "topic": "functions",
+    "prompt": "Write curry(fn) so that fn of arity n can be called as f(a)(b)(c), f(a, b)(c) and so on. Partials must be reusable. Keep this.",
+    "starter": "function curry(fn) {\n  // your code\n}",
+    "solution": "function curry(fn) {\n  return function curried(...args) {\n    if (args.length >= fn.length) return fn.apply(this, args);\n    return function (...more) {\n      return curried.apply(this, [...args, ...more]);\n    };\n  };\n}",
+    "hints": [
+      "Compare args.length with fn.length.",
+      "Create a new array for each step instead of pushing into a shared one."
+    ],
+    "explanation": "The hidden trap is shared mutable argument state, which breaks reusing a partial.",
+    "tests": "const add = curry((a, b, c) => a + b + c);\nassert(add(1)(2)(3) === 6 && add(1, 2)(3) === 6 && add(1)(2, 3) === 6 && add(1, 2, 3) === 6, 'all call shapes');\nconst one = add(1);\nassert(one(2)(3) === 6, 'first use');\nassert(one(10)(10) === 21, 'partial must be reusable');\nassert(add(1)()(2)(3) === 6, 'empty calls add nothing');\nconst obj = { k: 100, f: curry(function (a, b) { return this.k + a + b; }) };\nassert(obj.f(1, 2) === 103, 'keeps this');\nassert(curry((a) => a)(0) === 0, 'arity one with falsy value');"
+  },
+  {
+    "id": "infinite-sum",
+    "title": "Infinite currying: sum(1)(2)(3)()",
+    "difficulty": 2,
+    "topic": "closures",
+    "prompt": "Write sum so that sum(1)(2)(3)() === 6. Calling with no argument returns the total. Partial chains must be reusable.",
+    "starter": "function sum(a) {\n  // your code\n}",
+    "solution": "function sum(a) {\n  return function (b) {\n    return b === undefined ? a : sum(a + b);\n  };\n}",
+    "hints": [
+      "Each call returns a new function closing over the running total.",
+      "Zero is a valid number; do not test truthiness."
+    ],
+    "explanation": "Tests closures and recursion. The classic bug is `b ? ... : total`, which treats 0 as the end.",
+    "tests": "assert(sum(1)(2)(3)() === 6, 'basic');\nassert(sum(5)() === 5, 'single');\nassert(sum(1)(0)(2)() === 3, 'zero must not terminate');\nassert(sum(1)(-1)() === 0, 'negative and zero total');\nconst base = sum(10);\nassert(base(1)() === 11 && base(2)() === 12, 'chains must be independent');"
+  },
+  {
+    "id": "compose",
+    "title": "compose",
+    "difficulty": 1,
+    "topic": "patterns",
+    "prompt": "Write compose(...fns) applying functions right to left. The first one to run may take several arguments; compose() returns its input.\ncompose(double, inc)(1) -> 4",
+    "starter": "function compose(...fns) {\n  // your code\n}",
+    "solution": "function compose(...fns) {\n  if (!fns.length) return (x) => x;\n  return function (...args) {\n    let result = fns[fns.length - 1].apply(this, args);\n    for (let i = fns.length - 2; i >= 0; i--) result = fns[i].call(this, result);\n    return result;\n  };\n}",
+    "hints": [
+      "Start from the last function.",
+      "Do not mutate the fns array, or the second call breaks."
+    ],
+    "explanation": "Watch for reverse() mutating shared state and for multi-argument support in the first function applied.",
+    "tests": "const inc = (x) => x + 1, dbl = (x) => x * 2;\nconst f = compose(dbl, inc);\nassert(f(1) === 4, 'right to left');\nassert(f(1) === 4, 'calling twice gives the same result');\nassert(compose(inc, (a, b) => a * b)(2, 3) === 7, 'first applied takes many args');\nassert(compose()(9) === 9, 'no functions is identity');\nconst o = { k: 3, f: compose(function (x) { return x + this.k; }) };\nassert(o.f(1) === 4, 'keeps this');"
+  },
+  {
+    "id": "pipe",
+    "title": "pipe",
+    "difficulty": 1,
+    "topic": "patterns",
+    "prompt": "Write pipe(...fns) applying functions left to right. The first may take several arguments; pipe() returns its input.\npipe(inc, double)(1) -> 4",
+    "starter": "function pipe(...fns) {\n  // your code\n}",
+    "solution": "function pipe(...fns) {\n  if (!fns.length) return (x) => x;\n  const [first, ...rest] = fns;\n  return (...args) => rest.reduce((acc, fn) => fn(acc), first(...args));\n}",
+    "hints": [
+      "reduce over the functions from the second one."
+    ],
+    "explanation": "pipe reads in execution order; compose is the mathematical right-to-left order.",
+    "tests": "const inc = (x) => x + 1, dbl = (x) => x * 2;\nconst f = pipe(inc, dbl);\nassert(f(1) === 4 && f(1) === 4, 'left to right, repeatable');\nassert(pipe(Math.max, inc)(2, 9, 4) === 10, 'first takes many args');\nassert(pipe()(7) === 7, 'identity');"
+  },
+  {
+    "id": "memoize",
+    "title": "memoize",
+    "difficulty": 2,
+    "topic": "performance",
+    "prompt": "Write memoize(fn, resolver). Cache results by resolver(...args), or by default by all arguments (primitives). Cache falsy results too, keep this, and do not mix up different types such as 1 and \"1\".",
+    "starter": "function memoize(fn, resolver) {\n  // your code\n}",
+    "solution": "function memoize(fn, resolver) {\n  const cache = new Map();\n  return function (...args) {\n    const key = resolver ? resolver.apply(this, args) : JSON.stringify(args);\n    if (cache.has(key)) return cache.get(key);\n    const result = fn.apply(this, args);\n    cache.set(key, result);\n    return result;\n  };\n}",
+    "hints": [
+      "Use Map.has, not a truthiness check.",
+      "args.join() collides for 1 and \"1\", and for (\"a,b\") versus (\"a\",\"b\")."
+    ],
+    "explanation": "Discuss cache keys, unbounded growth and why object arguments need a resolver or WeakMap.",
+    "tests": "let n = 0;\nconst m = memoize((a, b) => { n++; return a + b; });\nassert(m(1, 2) === 3 && m(1, 2) === 3 && n === 1, 'cached');\nassert(m(2, 1) === 3 && n === 2, 'argument order matters');\nassert(m('1', '2') === '12', 'types must not collide');\nassert(m('a,b', 'c') === 'a,bc' && m('a', 'b,c') === 'ab,c', 'no join collisions');\nlet z = 0;\nconst zero = memoize(() => { z++; return 0; });\nzero(); zero();\nassert(z === 1, 'falsy results are cached');\nlet r = 0;\nconst byId = memoize((u) => ++r, (u) => u.id);\nassert(byId({ id: 1 }) === 1 && byId({ id: 1 }) === 1 && byId({ id: 2 }) === 2, 'resolver provides the key');\nconst o = { k: 5, f: memoize(function (x) { return this.k + x; }) };\nassert(o.f(1) === 6, 'keeps this');"
+  },
+  {
+    "id": "once",
+    "title": "once",
+    "difficulty": 1,
+    "topic": "closures",
+    "prompt": "Write once(fn): fn runs on the first call only; later calls return the first result. Keep this and arguments.",
+    "starter": "function once(fn) {\n  // your code\n}",
+    "solution": "function once(fn) {\n  let called = false;\n  let result;\n  return function (...args) {\n    if (!called) {\n      called = true;\n      result = fn.apply(this, args);\n    }\n    return result;\n  };\n}",
+    "hints": [
+      "Use a separate boolean, because the result may be undefined."
+    ],
+    "explanation": "A small closure question used to see whether you track state correctly.",
+    "tests": "let n = 0;\nconst f = once(function (a) { n++; return this.k + a; });\nconst o = { k: 1, f };\nassert(o.f(2) === 3 && o.f(100) === 3 && n === 1, 'runs once, keeps first result');\nlet u = 0;\nconst g = once(() => { u++; });\ng(); g();\nassert(u === 1, 'undefined result still counts as called');\nlet v = 0;\nconst a = once(() => ++v), b = once(() => ++v);\nassert(a() === 1 && b() === 2, 'instances are independent');"
+  },
+  {
+    "id": "deep-clone",
+    "title": "Deep clone",
+    "difficulty": 3,
+    "topic": "objects",
+    "prompt": "Write deepClone(value) without structuredClone or JSON. Handle primitives, arrays, plain and class objects, Date, RegExp, Map, Set, symbol keys and circular references.",
+    "starter": "function deepClone(value) {\n  // your code\n}",
+    "solution": "function deepClone(value, seen = new Map()) {\n  if (value === null || typeof value !== 'object') return value;\n  if (seen.has(value)) return seen.get(value);\n  if (value instanceof Date) return new Date(value.getTime());\n  if (value instanceof RegExp) return new RegExp(value.source, value.flags);\n  let copy;\n  if (value instanceof Map) {\n    copy = new Map();\n    seen.set(value, copy);\n    value.forEach((v, k) => copy.set(deepClone(k, seen), deepClone(v, seen)));\n  } else if (value instanceof Set) {\n    copy = new Set();\n    seen.set(value, copy);\n    value.forEach((v) => copy.add(deepClone(v, seen)));\n  } else {\n    copy = Array.isArray(value) ? new Array(value.length) : Object.create(Object.getPrototypeOf(value));\n    seen.set(value, copy);\n    for (const key of Reflect.ownKeys(value)) {\n      if (Array.isArray(value) && key === 'length') continue;\n      copy[key] = deepClone(value[key], seen);\n    }\n  }\n  return copy;\n}",
+    "hints": [
+      "Keep a Map from original to copy to survive cycles.",
+      "Register the copy before recursing.",
+      "Handle built-ins before the generic object case."
+    ],
+    "explanation": "Name the limits of JSON.parse(JSON.stringify()): loses undefined, functions, Date type, Map/Set and fails on cycles.",
+    "tests": "const realSC = structuredClone, realStr = JSON.stringify;\nstructuredClone = undefined;\nJSON.stringify = undefined;\ntry {\n  const sym = Symbol('s');\n  class P { hi() { return 'hi'; } }\n  const inner = { z: 1 };\n  const src = { a: [1, [2, inner]], d: new Date(0), r: /ab/gi, m: new Map([['k', inner]]), s: new Set([inner]), u: undefined, f: null, p: new P(), [sym]: { q: 1 } };\n  src.self = src;\n  const c = deepClone(src);\n  assert(c !== src && c.self === c, 'cycles preserved');\n  assert(Array.isArray(c.a) && c.a !== src.a && c.a[1][1] !== inner && c.a[1][1].z === 1, 'nested arrays and objects');\n  assert(c.d instanceof Date && c.d !== src.d && c.d.getTime() === 0, 'Date');\n  assert(c.r instanceof RegExp && c.r !== src.r && c.r.source === 'ab' && c.r.flags === 'gi', 'RegExp');\n  assert(c.m instanceof Map && c.m !== src.m && c.m.get('k') !== inner && c.m.get('k').z === 1, 'Map deep copied');\n  assert(c.s instanceof Set && c.s !== src.s && !c.s.has(inner) && c.s.size === 1, 'Set deep copied');\n  assert('u' in c && c.u === undefined && c.f === null, 'undefined and null');\n  assert(c.p !== src.p && c.p.hi() === 'hi', 'prototype kept');\n  assert(c[sym] !== src[sym] && c[sym].q === 1, 'symbol keys');\n  assert(deepClone(5) === 5 && deepClone('x') === 'x' && deepClone(null) === null, 'primitives');\n} finally { structuredClone = realSC; JSON.stringify = realStr; }"
+  },
+  {
+    "id": "deep-equal",
+    "title": "Deep equal",
+    "difficulty": 3,
+    "topic": "objects",
+    "prompt": "Write deepEqual(a, b) for primitives (NaN equals NaN), arrays, plain objects and Date. Arrays are not equal to plain objects, and a missing key differs from an undefined value.",
+    "starter": "function deepEqual(a, b) {\n  // your code\n}",
+    "solution": "function deepEqual(a, b) {\n  if (Object.is(a, b) || a === b) return true;\n  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;\n  if (Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false;\n  if (a instanceof Date) return Object.is(a.getTime(), b.getTime());\n  if (Array.isArray(a) && a.length !== b.length) return false;\n  const keys = Object.keys(a);\n  return keys.length === Object.keys(b).length && keys.every((k) => Object.hasOwn(b, k) && deepEqual(a[k], b[k]));\n}",
+    "hints": [
+      "Handle identical values first, then non-objects.",
+      "Compare key counts and check each key exists on the other side."
+    ],
+    "explanation": "Edge cases are the whole question: NaN, null, key order, extra keys, undefined values and type mismatches.",
+    "tests": "const realStr = JSON.stringify;\nJSON.stringify = undefined;\ntry {\n  assert(deepEqual({ a: 1, b: [2, { c: 3 }] }, { b: [2, { c: 3 }], a: 1 }), 'key order ignored');\n  assert(deepEqual(NaN, NaN), 'NaN');\n  assert(!deepEqual(1, '1') && !deepEqual(null, {}) && !deepEqual({}, null) && !deepEqual(0, false), 'strict types');\n  assert(!deepEqual({ a: 1 }, { a: 1, b: 2 }) && !deepEqual({ a: 1, b: 2 }, { a: 1 }), 'extra keys either side');\n  assert(!deepEqual({ a: undefined }, { b: undefined }), 'missing key differs from undefined');\n  assert(!deepEqual([], {}) && !deepEqual([1], { 0: 1 }), 'array is not object');\n  assert(!deepEqual([1, 2], [2, 1]) && !deepEqual([, ], [, , ]), 'order and length matter');\n  assert(deepEqual(new Date(1), new Date(1)) && !deepEqual(new Date(1), new Date(2)), 'dates');\n  assert(!deepEqual({ a: { b: { c: 1 } } }, { a: { b: { c: 2 } } }), 'deep difference');\n} finally { JSON.stringify = realStr; }"
+  },
+  {
+    "id": "flatten-array",
+    "title": "Flatten a nested array",
+    "difficulty": 2,
+    "topic": "arrays",
+    "prompt": "Write flatten(arr, depth = 1) without flat or flatMap, matching Array.prototype.flat.\nflatten([1,[2,[3]]]) -> [1,2,[3]]",
+    "starter": "function flatten(arr, depth = 1) {\n  // your code\n}",
+    "solution": "function flatten(arr, depth = 1) {\n  const out = [];\n  arr.forEach((item) => {\n    if (Array.isArray(item) && depth > 0) out.push(...flatten(item, depth - 1));\n    else out.push(item);\n  });\n  return out;\n}",
+    "hints": [
+      "Recurse only while depth is above zero.",
+      "forEach already skips holes."
+    ],
+    "explanation": "Be ready to give an iterative stack version for very deep input.",
+    "tests": "const nf = Array.prototype.flat, nm = Array.prototype.flatMap;\nArray.prototype.flat = Array.prototype.flatMap = undefined;\ntry {\n  const src = [1, [2, [3, [4]]]];\n  assert(JSON.stringify(flatten(src)) === '[1,2,[3,[4]]]', 'default depth 1');\n  assert(JSON.stringify(flatten(src, 2)) === '[1,2,3,[4]]', 'depth 2');\n  assert(JSON.stringify(flatten(src, Infinity)) === '[1,2,3,4]', 'infinite depth');\n  assert(JSON.stringify(flatten(src, 0)) === JSON.stringify(src), 'depth 0 copies');\n  assert(flatten(src, 0) !== src && JSON.stringify(src) === '[1,[2,[3,[4]]]]', 'returns new array, source untouched');\n  assert(flatten([1, , [2, , 3]]).length === 3, 'holes removed');\n  assert(flatten(['ab', { a: 1 }]).length === 2, 'only arrays are flattened');\n} finally { Array.prototype.flat = nf; Array.prototype.flatMap = nm; }"
+  },
+  {
+    "id": "flatten-object",
+    "title": "Flatten a nested object",
+    "difficulty": 2,
+    "topic": "objects",
+    "prompt": "Write flattenObject(obj) producing dot-separated keys. Recurse into plain objects and arrays; keep null, Date and empty containers as values.\n{a:{b:1}, c:[2]} -> {\"a.b\":1, \"c.0\":2}",
+    "starter": "function flattenObject(obj) {\n  // your code\n}",
+    "solution": "function flattenObject(obj, prefix = '', out = {}) {\n  for (const [key, value] of Object.entries(obj)) {\n    const path = prefix ? `${prefix}.${key}` : key;\n    const nested = (Array.isArray(value) || Object.prototype.toString.call(value) === '[object Object]') && Object.keys(value).length > 0;\n    if (nested) flattenObject(value, path, out);\n    else out[path] = value;\n  }\n  return out;\n}",
+    "hints": [
+      "Pass a prefix down the recursion.",
+      "typeof null is \"object\", so check carefully."
+    ],
+    "explanation": "Common in form and config handling. The traps are null, Date and empty objects.",
+    "tests": "const d = new Date(0);\nconst r = flattenObject({ a: { b: 1, c: { d: 'x' } }, e: [2, { f: 3 }], n: null, d, emptyO: {}, emptyA: [], z: 0 });\nassert(r['a.b'] === 1 && r['a.c.d'] === 'x', 'nested objects');\nassert(r['e.0'] === 2 && r['e.1.f'] === 3, 'arrays use indices');\nassert(r.n === null && r.d === d && r.z === 0, 'null, Date and zero are values');\nassert(Array.isArray(r.emptyA) && typeof r.emptyO === 'object', 'empty containers kept');\nassert(Object.keys(r).length === 9, 'no extra keys');"
+  },
+  {
+    "id": "get-by-path",
+    "title": "Safe get by path",
+    "difficulty": 2,
+    "topic": "objects",
+    "prompt": "Write get(obj, path, fallback) where path looks like \"a.b[0].c\". Return fallback only when the resolved value is undefined or the path breaks.",
+    "starter": "function get(obj, path, fallback) {\n  // your code\n}",
+    "solution": "function get(obj, path, fallback) {\n  let cur = obj;\n  for (const key of path.replace(/\\[(\\d+)\\]/g, '.$1').split('.')) {\n    if (cur === null || cur === undefined) return fallback;\n    cur = cur[key];\n  }\n  return cur === undefined ? fallback : cur;\n}",
+    "hints": [
+      "Convert [0] into .0, then split on dots.",
+      "Do not use || for the fallback."
+    ],
+    "explanation": "Mirrors lodash.get. Falsy values such as 0, false, \"\" and null must be returned as they are.",
+    "tests": "const o = { a: { b: [{ c: 0 }, { c: false }], n: null, s: '' } };\nassert(get(o, 'a.b[0].c', 9) === 0, 'zero is kept');\nassert(get(o, 'a.b[1].c', 9) === false, 'false is kept');\nassert(get(o, 'a.s', 9) === '' && get(o, 'a.n', 9) === null, 'empty string and null kept');\nassert(get(o, 'a.x.y.z', 'd') === 'd', 'broken path');\nassert(get(o, 'a.n.q', 'd') === 'd', 'through null');\nassert(get(o, 'a.b[5]', 'd') === 'd', 'missing index');\nassert(get(null, 'a', 'd') === 'd', 'null root');"
+  },
+  {
+    "id": "event-emitter",
+    "title": "EventEmitter",
+    "difficulty": 2,
+    "topic": "patterns",
+    "prompt": "Write class EventEmitter with on(event, fn), off(event, fn), once(event, fn) and emit(event, ...args). emit returns true if there were listeners. on, off and once return this.",
+    "starter": "class EventEmitter {\n  // your code\n}",
+    "solution": "class EventEmitter {\n  constructor() {\n    this.events = new Map();\n  }\n  on(event, fn) {\n    this.events.set(event, [...(this.events.get(event) || []), fn]);\n    return this;\n  }\n  off(event, fn) {\n    const list = this.events.get(event) || [];\n    const i = list.findIndex((f) => f === fn || f.original === fn);\n    if (i !== -1) this.events.set(event, list.filter((_, j) => j !== i));\n    return this;\n  }\n  once(event, fn) {\n    const wrap = (...args) => {\n      this.off(event, wrap);\n      fn.apply(this, args);\n    };\n    wrap.original = fn;\n    return this.on(event, wrap);\n  }\n  emit(event, ...args) {\n    const list = this.events.get(event) || [];\n    list.forEach((fn) => fn.apply(this, args));\n    return list.length > 0;\n  }\n}",
+    "hints": [
+      "Store an array of listeners per event.",
+      "Removing during emit must not skip listeners, so never mutate the array being iterated.",
+      "off must also work for a once listener."
+    ],
+    "explanation": "The traps: mutation during emit, off for once wrappers, and events named like Object.prototype keys.",
+    "tests": "const e = new EventEmitter();\nconst log = [];\nconst a = (x, y) => log.push('a' + x + y), b = () => log.push('b');\nassert(e.on('e', a) === e, 'on is chainable');\ne.on('e', b);\nassert(e.emit('e', 1, 2) === true && log.join() === 'a12,b', 'order and args');\nassert(e.emit('none') === false, 'false with no listeners');\ne.off('e', a);\nlog.length = 0;\ne.emit('e');\nassert(log.join() === 'b', 'off removes only that listener');\ne.off('e', () => {});\ne.off('missing', a);\nconst o = new EventEmitter();\nlet n = 0;\no.once('x', () => n++);\no.on('x', () => {});\no.emit('x'); o.emit('x');\nassert(n === 1, 'once runs once');\nconst f = () => n++;\no.once('y', f).off('y', f);\no.emit('y');\nassert(n === 1, 'off cancels a once listener');\nlet m = 0;\nconst s = new EventEmitter();\ns.once('z', () => {});\ns.on('z', () => m++);\ns.emit('z');\nassert(m === 1, 'removing during emit must not skip the next listener');\nassert(new EventEmitter().emit('toString') === false, 'safe with prototype-like names');"
+  },
+  {
+    "id": "lru-cache",
+    "title": "LRU cache",
+    "difficulty": 3,
+    "topic": "patterns",
+    "prompt": "Write class LRUCache(capacity) with get(key) (returns -1 if missing) and put(key, value), both O(1). Reading or updating a key makes it most recent; inserting past capacity evicts the least recent.",
+    "starter": "class LRUCache {\n  constructor(capacity) {\n    // your code\n  }\n  get(key) {}\n  put(key, value) {}\n}",
+    "solution": "class LRUCache {\n  constructor(capacity) {\n    this.capacity = capacity;\n    this.map = new Map();\n  }\n  get(key) {\n    if (!this.map.has(key)) return -1;\n    const value = this.map.get(key);\n    this.map.delete(key);\n    this.map.set(key, value);\n    return value;\n  }\n  put(key, value) {\n    this.map.delete(key);\n    this.map.set(key, value);\n    if (this.map.size > this.capacity) this.map.delete(this.map.keys().next().value);\n  }\n}",
+    "hints": [
+      "A Map remembers insertion order.",
+      "Delete and re-set to move a key to the newest position."
+    ],
+    "explanation": "Mention the classic alternative: a hash map plus a doubly linked list, and why Map makes it short in JS.",
+    "tests": "const c = new LRUCache(2);\nc.put(1, 1); c.put(2, 2);\nassert(c.get(1) === 1, 'hit');\nc.put(3, 3);\nassert(c.get(2) === -1 && c.get(1) === 1 && c.get(3) === 3, 'get refreshes recency');\nc.put(1, 10);\nc.put(4, 4);\nassert(c.get(3) === -1 && c.get(1) === 10 && c.get(4) === 4, 'update refreshes recency');\nconst d = new LRUCache(2);\nd.put('a', 0); d.put('b', 2); d.put('a', 1);\nassert(d.get('b') === 2 && d.get('a') === 1, 'updating must not evict');\nconst z = new LRUCache(1);\nz.put('k', 0);\nassert(z.get('k') === 0, 'falsy values are stored');\nz.put('j', undefined);\nassert(z.get('k') === -1 && z.get('j') === undefined, 'capacity one, undefined value');"
+  },
+  {
+    "id": "group-by",
+    "title": "groupBy",
+    "difficulty": 2,
+    "topic": "arrays",
+    "prompt": "Write groupBy(arr, keyOrFn) returning an object of arrays. keyOrFn is a property name or a function (item, index). Do not use Object.groupBy.",
+    "starter": "function groupBy(arr, keyOrFn) {\n  // your code\n}",
+    "solution": "function groupBy(arr, keyOrFn) {\n  const out = Object.create(null);\n  arr.forEach((item, i) => {\n    const key = typeof keyOrFn === 'function' ? keyOrFn(item, i) : item[keyOrFn];\n    (out[key] ||= []).push(item);\n  });\n  return out;\n}",
+    "hints": [
+      "Accumulate into an object, creating each bucket on first use.",
+      "A key like \"toString\" must not hit Object.prototype."
+    ],
+    "explanation": "Know that ES2024 added Object.groupBy (null-prototype result) and Map.groupBy.",
+    "tests": "const realG = Object.groupBy;\nObject.groupBy = undefined;\ntry {\n  const items = [{ t: 'a', v: 1 }, { t: 'b', v: 2 }, { t: 'a', v: 3 }];\n  const r = groupBy(items, 't');\n  assert(Object.keys(r).join() === 'a,b' && r.a.length === 2 && r.a[1].v === 3 && r.a[0] === items[0], 'by property, order kept, same references');\n  const p = groupBy([1, 2, 3, 4], (x) => (x % 2 ? 'odd' : 'even'));\n  assert(p.odd.join() === '1,3' && p.even.join() === '2,4', 'by function');\n  const i = groupBy(['x', 'y'], (_, idx) => idx);\n  assert(i[1][0] === 'y', 'index passed to function');\n  const t = groupBy(['toString', 'constructor'], (x) => x);\n  assert(t.toString.length === 1 && t.constructor.length === 1, 'prototype-like keys are safe');\n  assert(Object.keys(groupBy([], 'a')).length === 0, 'empty');\n} finally { Object.groupBy = realG; }"
+  },
+  {
+    "id": "chunk-array",
+    "title": "Chunk an array",
+    "difficulty": 1,
+    "topic": "arrays",
+    "prompt": "Write chunk(arr, size) splitting into groups of size. Throw a RangeError if size is not a positive integer. Do not mutate the input.\nchunk([1,2,3,4,5], 2) -> [[1,2],[3,4],[5]]",
+    "starter": "function chunk(arr, size) {\n  // your code\n}",
+    "solution": "function chunk(arr, size) {\n  if (!Number.isInteger(size) || size < 1) throw new RangeError('size must be a positive integer');\n  const out = [];\n  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));\n  return out;\n}",
+    "hints": [
+      "Step the index by size and use slice."
+    ],
+    "explanation": "Using splice mutates the input, and size 0 causes an infinite loop: mention both.",
+    "tests": "const src = [1, 2, 3, 4, 5];\nassert(JSON.stringify(chunk(src, 2)) === '[[1,2],[3,4],[5]]', 'remainder');\nassert(src.length === 5, 'no mutation');\nassert(JSON.stringify(chunk(src, 10)) === '[[1,2,3,4,5]]', 'size larger than array');\nassert(chunk([], 3).length === 0, 'empty');\nfor (const bad of [0, -1, 1.5]) {\n  let ok = false;\n  try { chunk(src, bad); } catch (e) { ok = e instanceof RangeError; }\n  assert(ok, 'RangeError for size ' + bad);\n}"
+  },
+  {
+    "id": "unique-by",
+    "title": "Remove duplicates by key",
+    "difficulty": 1,
+    "topic": "mapset",
+    "prompt": "Write uniqueBy(arr, keyFn = x => x) keeping the first occurrence of each key, in order. NaN duplicates must collapse and 1 and \"1\" stay distinct.",
+    "starter": "function uniqueBy(arr, keyFn = (x) => x) {\n  // your code\n}",
+    "solution": "function uniqueBy(arr, keyFn = (x) => x) {\n  const seen = new Set();\n  return arr.filter((item) => {\n    const key = keyFn(item);\n    if (seen.has(key)) return false;\n    seen.add(key);\n    return true;\n  });\n}",
+    "hints": [
+      "A Set handles NaN correctly and is O(1)."
+    ],
+    "explanation": "indexOf-based dedupe is O(n squared) and fails on NaN; object keys merge 1 and \"1\".",
+    "tests": "const r = uniqueBy([1, '1', 1, NaN, NaN, 2]);\nassert(r.length === 4 && r[0] === 1 && r[1] === '1' && Number.isNaN(r[2]) && r[3] === 2, 'types and NaN');\nconst u = uniqueBy([{ id: 1, n: 'a' }, { id: 2 }, { id: 1, n: 'b' }], (x) => x.id);\nassert(u.length === 2 && u[0].n === 'a', 'first occurrence wins');\nconst src = [2, 2];\nassert(uniqueBy(src).length === 1 && src.length === 2, 'no mutation');"
+  },
+  {
+    "id": "two-sum",
+    "title": "Two Sum",
+    "difficulty": 1,
+    "topic": "mapset",
+    "prompt": "Write twoSum(nums, target) returning indices [i, j] (i < j) of two different elements adding to target, or null. Aim for O(n).",
+    "starter": "function twoSum(nums, target) {\n  // your code\n}",
+    "solution": "function twoSum(nums, target) {\n  const seen = new Map();\n  for (let i = 0; i < nums.length; i++) {\n    const need = target - nums[i];\n    if (seen.has(need)) return [seen.get(need), i];\n    seen.set(nums[i], i);\n  }\n  return null;\n}",
+    "hints": [
+      "Remember where you saw each number.",
+      "Look up the complement before storing the current value."
+    ],
+    "explanation": "State the trade: O(n) time for O(n) space versus the O(n squared) double loop.",
+    "tests": "assert(JSON.stringify(twoSum([2, 7, 11, 15], 9)) === '[0,1]', 'basic');\nassert(JSON.stringify(twoSum([3, 2, 4], 6)) === '[1,2]', 'must not reuse one element');\nassert(JSON.stringify(twoSum([3, 3], 6)) === '[0,1]', 'duplicates');\nassert(JSON.stringify(twoSum([-1, 5, 1], 0)) === '[0,2]', 'negatives');\nassert(twoSum([1, 2], 7) === null && twoSum([5], 10) === null, 'no pair');\nconst n = 100000, big = Array.from({ length: n }, (_, i) => i);\nconst t = Date.now();\nfor (let k = 0; k < 3; k++) twoSum(big, 2 * n - 3);\nassert(Date.now() - t < 700, 'too slow: aim for O(n)');"
+  },
+  {
+    "id": "rotate-array",
+    "title": "Rotate an array",
+    "difficulty": 1,
+    "topic": "arrays",
+    "prompt": "Write rotate(arr, k) returning a new array rotated right by k. Negative k rotates left, and k may exceed the length.\nrotate([1,2,3,4,5], 2) -> [4,5,1,2,3]",
+    "starter": "function rotate(arr, k) {\n  // your code\n}",
+    "solution": "function rotate(arr, k) {\n  const n = arr.length;\n  if (!n) return [];\n  const s = ((k % n) + n) % n;\n  return [...arr.slice(n - s), ...arr.slice(0, n - s)];\n}",
+    "hints": [
+      "Normalise k with modulo, taking care of negatives."
+    ],
+    "explanation": "In JS -1 % 5 is -1, so add n and take modulo again.",
+    "tests": "const src = [1, 2, 3, 4, 5];\nassert(rotate(src, 2).join() === '4,5,1,2,3', 'right');\nassert(rotate(src, 7).join() === '4,5,1,2,3', 'k larger than length');\nassert(rotate(src, -1).join() === '2,3,4,5,1', 'negative');\nassert(rotate(src, -11).join() === '2,3,4,5,1', 'large negative');\nassert(rotate(src, 0).join() === '1,2,3,4,5' && rotate(src, 5).join() === '1,2,3,4,5', 'no-op');\nassert(rotate(src, 1) !== src && src.join() === '1,2,3,4,5', 'no mutation');\nassert(rotate([], 3).length === 0, 'empty');"
+  },
+  {
+    "id": "second-largest",
+    "title": "Second largest number",
+    "difficulty": 1,
+    "topic": "arrays",
+    "prompt": "Write secondLargest(nums) returning the second largest distinct value, or null if there is none.",
+    "starter": "function secondLargest(nums) {\n  // your code\n}",
+    "solution": "function secondLargest(nums) {\n  let first = -Infinity, second = -Infinity;\n  for (const n of nums) {\n    if (n > first) { second = first; first = n; }\n    else if (n > second && n < first) second = n;\n  }\n  return second === -Infinity ? null : second;\n}",
+    "hints": [
+      "Track the two best values in one pass.",
+      "Default sort() compares strings."
+    ],
+    "explanation": "Common wrong answer: nums.sort()[length - 2], which sorts lexicographically, mutates and ignores duplicates.",
+    "tests": "assert(secondLargest([1, 5, 3]) === 3, 'basic');\nassert(secondLargest([5, 5, 4]) === 4, 'distinct values');\nassert(secondLargest([10, 9, 100, 2]) === 10, 'numeric comparison');\nassert(secondLargest([-3, -1, -2]) === -2, 'negatives');\nassert(secondLargest([0, 1]) === 0, 'zero');\nassert(secondLargest([7, 7]) === null && secondLargest([1]) === null && secondLargest([]) === null, 'none');\nconst src = [3, 1, 2];\nsecondLargest(src);\nassert(src.join() === '3,1,2', 'no mutation');"
+  },
+  {
+    "id": "merge-intervals",
+    "title": "Merge overlapping intervals",
+    "difficulty": 2,
+    "topic": "arrays",
+    "prompt": "Write mergeIntervals(intervals) merging overlapping or touching [start, end] pairs, sorted by start. Do not mutate the input.",
+    "starter": "function mergeIntervals(intervals) {\n  // your code\n}",
+    "solution": "function mergeIntervals(intervals) {\n  const sorted = [...intervals].sort((a, b) => a[0] - b[0]);\n  const out = [];\n  for (const [start, end] of sorted) {\n    const last = out[out.length - 1];\n    if (last && start <= last[1]) last[1] = Math.max(last[1], end);\n    else out.push([start, end]);\n  }\n  return out;\n}",
+    "hints": [
+      "Sort by start first, with a numeric comparator.",
+      "A nested interval must not shrink the current end."
+    ],
+    "explanation": "Scheduling favourite. Test nesting, touching ends, unsorted input and immutability.",
+    "tests": "const src = [[8, 10], [1, 3], [2, 6], [15, 18]];\nassert(JSON.stringify(mergeIntervals(src)) === '[[1,6],[8,10],[15,18]]', 'basic');\nassert(JSON.stringify(src) === '[[8,10],[1,3],[2,6],[15,18]]', 'no mutation');\nassert(JSON.stringify(mergeIntervals([[1, 10], [2, 3], [4, 5]])) === '[[1,10]]', 'nested');\nassert(JSON.stringify(mergeIntervals([[1, 4], [4, 5]])) === '[[1,5]]', 'touching');\nassert(JSON.stringify(mergeIntervals([[100, 101], [9, 11], [10, 12]])) === '[[9,12],[100,101]]', 'numeric sort');\nassert(mergeIntervals([]).length === 0, 'empty');"
+  },
+  {
+    "id": "is-palindrome",
+    "title": "Palindrome check",
+    "difficulty": 1,
+    "topic": "strings",
+    "prompt": "Write isPalindrome(str) ignoring case and every non-alphanumeric character.\n\"A man, a plan, a canal: Panama\" -> true",
+    "starter": "function isPalindrome(str) {\n  // your code\n}",
+    "solution": "function isPalindrome(str) {\n  const s = str.toLowerCase().replace(/[^a-z0-9]/g, '');\n  return s === [...s].reverse().join('');\n}",
+    "hints": [
+      "Clean the string first."
+    ],
+    "explanation": "Offer a two-pointer version for O(1) extra space.",
+    "tests": "assert(isPalindrome('A man, a plan, a canal: Panama') === true, 'sentence');\nassert(isPalindrome('racecar') === true && isPalindrome('ab') === false, 'simple');\nassert(isPalindrome('') === true && isPalindrome('.,!') === true, 'empty after cleaning');\nassert(isPalindrome('0P') === false, 'digits count');\nassert(isPalindrome('12_21') === true && isPalindrome('1231') === false, 'underscore ignored');"
+  },
+  {
+    "id": "is-anagram",
+    "title": "Valid anagram",
+    "difficulty": 1,
+    "topic": "strings",
+    "prompt": "Write isAnagram(a, b), ignoring case and spaces.\n\"Dormitory\", \"Dirty room\" -> true",
+    "starter": "function isAnagram(a, b) {\n  // your code\n}",
+    "solution": "function isAnagram(a, b) {\n  const norm = (s) => [...s.toLowerCase().replace(/\\s/g, '')].sort().join('');\n  return norm(a) === norm(b);\n}",
+    "hints": [
+      "Compare sorted letters or character counts."
+    ],
+    "explanation": "Sorting is O(n log n); a frequency map is O(n). Say both.",
+    "tests": "assert(isAnagram('listen', 'silent') === true, 'basic');\nassert(isAnagram('Dormitory', 'Dirty room') === true, 'case and spaces');\nassert(isAnagram('aab', 'abb') === false, 'counts matter');\nassert(isAnagram('abc', 'abcd') === false && isAnagram('abcd', 'abc') === false, 'length differs');\nassert(isAnagram('', '') === true, 'empty');"
+  },
+  {
+    "id": "group-anagrams",
+    "title": "Group anagrams",
+    "difficulty": 2,
+    "topic": "mapset",
+    "prompt": "Write groupAnagrams(words) returning an array of groups. Groups appear in order of first occurrence and words keep their order.\n[\"eat\",\"tea\",\"tan\"] -> [[\"eat\",\"tea\"],[\"tan\"]]",
+    "starter": "function groupAnagrams(words) {\n  // your code\n}",
+    "solution": "function groupAnagrams(words) {\n  const groups = new Map();\n  for (const w of words) {\n    const key = [...w].sort().join('');\n    if (!groups.has(key)) groups.set(key, []);\n    groups.get(key).push(w);\n  }\n  return [...groups.values()];\n}",
+    "hints": [
+      "Anagrams share the same sorted letters.",
+      "Use a Map from that signature to a list."
+    ],
+    "explanation": "Shows the canonical-key technique. A plain object can reorder numeric keys and collide with prototype names.",
+    "tests": "const src = ['eat', 'tea', 'tan', 'ate', 'nat', 'bat'];\nassert(JSON.stringify(groupAnagrams(src)) === '[[\"eat\",\"tea\",\"ate\"],[\"tan\",\"nat\"],[\"bat\"]]', 'basic');\nassert(src[0] === 'eat' && src.length === 6, 'no mutation');\nassert(JSON.stringify(groupAnagrams(['b', '1'])) === '[[\"b\"],[\"1\"]]', 'first-occurrence order, even for numeric strings');\nassert(groupAnagrams(['aab', 'abb']).length === 2, 'counts matter');\nassert(JSON.stringify(groupAnagrams(['', ''])) === '[[\"\",\"\"]]', 'empty strings');\nassert(groupAnagrams([]).length === 0, 'empty list');"
+  },
+  {
+    "id": "valid-parentheses",
+    "title": "Valid parentheses",
+    "difficulty": 1,
+    "topic": "strings",
+    "prompt": "Write isValid(str) checking that (), [] and {} are balanced and correctly nested. Other characters are ignored.",
+    "starter": "function isValid(str) {\n  // your code\n}",
+    "solution": "function isValid(str) {\n  const pairs = { ')': '(', ']': '[', '}': '{' };\n  const stack = [];\n  for (const ch of str) {\n    if (ch === '(' || ch === '[' || ch === '{') stack.push(ch);\n    else if (Object.hasOwn(pairs, ch) && stack.pop() !== pairs[ch]) return false;\n  }\n  return stack.length === 0;\n}",
+    "hints": [
+      "Use a stack.",
+      "At the end the stack must be empty."
+    ],
+    "explanation": "Counting brackets is not enough: ([)] has matching counts but wrong nesting.",
+    "tests": "assert(isValid('()[]{}') && isValid('{[()]}') && isValid(''), 'valid');\nassert(!isValid('([)]'), 'interleaved');\nassert(!isValid('(') && !isValid('((('), 'unclosed');\nassert(!isValid(')') && !isValid(')('), 'closing first');\nassert(!isValid('(]'), 'mismatch');\nassert(isValid('f(a[0], {b: 1})') === true, 'other characters ignored');"
+  },
+  {
+    "id": "first-unique-char",
+    "title": "First non-repeating character",
+    "difficulty": 1,
+    "topic": "mapset",
+    "prompt": "Write firstUnique(str) returning the first character that occurs exactly once, or null.\n\"swiss\" -> \"w\"",
+    "starter": "function firstUnique(str) {\n  // your code\n}",
+    "solution": "function firstUnique(str) {\n  const count = new Map();\n  for (const ch of str) count.set(ch, (count.get(ch) || 0) + 1);\n  for (const ch of str) if (count.get(ch) === 1) return ch;\n  return null;\n}",
+    "hints": [
+      "Two passes: count, then find."
+    ],
+    "explanation": "Two linear passes beat indexOf/lastIndexOf, which is O(n squared).",
+    "tests": "assert(firstUnique('swiss') === 'w', 'basic');\nassert(firstUnique('aabb') === null && firstUnique('') === null, 'none');\nassert(firstUnique('z') === 'z', 'single');\nassert(firstUnique('2211x0') === 'x', 'string order, not object key order');\nassert(firstUnique('aA') === 'a', 'case sensitive');"
+  },
+  {
+    "id": "most-frequent",
+    "title": "Most frequent element",
+    "difficulty": 1,
+    "topic": "mapset",
+    "prompt": "Write mostFrequent(arr) returning the value that occurs most often. On a tie return the one that appeared first. Empty array returns undefined. Keep types distinct.",
+    "starter": "function mostFrequent(arr) {\n  // your code\n}",
+    "solution": "function mostFrequent(arr) {\n  const count = new Map();\n  for (const x of arr) count.set(x, (count.get(x) || 0) + 1);\n  let best, max = 0;\n  for (const [value, n] of count) {\n    if (n > max) { best = value; max = n; }\n  }\n  return best;\n}",
+    "hints": [
+      "Count with a Map so numbers stay numbers.",
+      "Use a strict greater-than to keep the first winner."
+    ],
+    "explanation": "Object keys turn everything into strings and reorder integers: that is why Map is the right tool.",
+    "tests": "assert(mostFrequent([1, 2, 2, 3]) === 2, 'basic and type preserved');\nassert(mostFrequent([5, 1, 1, 5]) === 5, 'tie goes to first appearance');\nassert(mostFrequent(['1', 1, 1]) === 1, 'types distinct');\nassert(mostFrequent([]) === undefined, 'empty');\nconst o = {};\nassert(mostFrequent([o, {}, o]) === o, 'object identity');"
+  },
+  {
+    "id": "reverse-words",
+    "title": "Reverse words in a sentence",
+    "difficulty": 1,
+    "topic": "strings",
+    "prompt": "Write reverseWords(str) reversing word order. Trim the ends and collapse repeated whitespace to one space.\n\"  the   sky is blue \" -> \"blue is sky the\"",
+    "starter": "function reverseWords(str) {\n  // your code\n}",
+    "solution": "function reverseWords(str) {\n  return str.trim().split(/\\s+/).reverse().join(' ');\n}",
+    "hints": [
+      "split(\" \") leaves empty strings; split on a regex instead."
+    ],
+    "explanation": "Be ready to do it without reverse() as a follow-up.",
+    "tests": "assert(reverseWords('the sky is blue') === 'blue is sky the', 'basic');\nassert(reverseWords('  hello   world  ') === 'world hello', 'extra spaces');\nassert(reverseWords('a\\tb\\nc') === 'c b a', 'all whitespace');\nassert(reverseWords('') === '' && reverseWords('   ') === '', 'empty');\nassert(reverseWords('word') === 'word', 'single word not reversed');"
+  },
+  {
+    "id": "string-compression",
+    "title": "Run-length compression",
+    "difficulty": 2,
+    "topic": "strings",
+    "prompt": "Write compress(str) encoding consecutive runs as character plus count, omitting a count of 1.\n\"aaabccd\" -> \"a3bc2d\"",
+    "starter": "function compress(str) {\n  // your code\n}",
+    "solution": "function compress(str) {\n  let out = '';\n  let count = 1;\n  for (let i = 0; i < str.length; i++) {\n    if (str[i] === str[i + 1]) count++;\n    else {\n      out += str[i] + (count > 1 ? count : '');\n      count = 1;\n    }\n  }\n  return out;\n}",
+    "hints": [
+      "Count while the next character is the same.",
+      "Do not forget the last run."
+    ],
+    "explanation": "Only consecutive characters are grouped: a frequency count is the wrong tool.",
+    "tests": "assert(compress('aaabccd') === 'a3bc2d', 'basic');\nassert(compress('aabaa') === 'a2ba2', 'runs, not totals');\nassert(compress('abc') === 'abc' && compress('') === '' && compress('z') === 'z', 'no repeats');\nassert(compress('aaaaaaaaaaaa') === 'a12', 'multi-digit count');\nassert(compress('aA') === 'aA', 'case sensitive');"
+  },
+  {
+    "id": "longest-substring",
+    "title": "Longest substring without repeats",
+    "difficulty": 2,
+    "topic": "strings",
+    "prompt": "Write longestUnique(str) returning the length of the longest substring with no repeated character. Aim for O(n).\n\"abcabcbb\" -> 3",
+    "starter": "function longestUnique(str) {\n  // your code\n}",
+    "solution": "function longestUnique(str) {\n  const last = new Map();\n  let start = 0, best = 0;\n  for (let i = 0; i < str.length; i++) {\n    const ch = str[i];\n    if (last.has(ch) && last.get(ch) >= start) start = last.get(ch) + 1;\n    last.set(ch, i);\n    best = Math.max(best, i - start + 1);\n  }\n  return best;\n}",
+    "hints": [
+      "Sliding window.",
+      "The window start must never move backwards."
+    ],
+    "explanation": "The \"abba\" case catches implementations that move the window start backwards.",
+    "tests": "assert(longestUnique('abcabcbb') === 3, 'abc');\nassert(longestUnique('bbbbb') === 1, 'same char');\nassert(longestUnique('pwwkew') === 3, 'substring not subsequence');\nassert(longestUnique('abba') === 2, 'start must not move back');\nassert(longestUnique('') === 0 && longestUnique(' ') === 1, 'edges');\nassert(longestUnique('dvdf') === 3, 'do not reset the whole window');"
+  },
+  {
+    "id": "camel-case-keys",
+    "title": "Convert keys to camelCase",
+    "difficulty": 2,
+    "topic": "objects",
+    "prompt": "Write camelizeKeys(value) converting snake_case and kebab-case keys to camelCase, deeply through objects and arrays. Values stay unchanged; do not mutate the input.",
+    "starter": "function camelizeKeys(value) {\n  // your code\n}",
+    "solution": "function camelizeKeys(value) {\n  if (Array.isArray(value)) return value.map(camelizeKeys);\n  if (Object.prototype.toString.call(value) !== '[object Object]') return value;\n  return Object.fromEntries(\n    Object.entries(value).map(([k, v]) => [k.replace(/[-_]+([a-z0-9])/gi, (_, c) => c.toUpperCase()), camelizeKeys(v)])\n  );\n}",
+    "hints": [
+      "Handle arrays, plain objects and everything else separately.",
+      "A regex with a replacer function converts each key."
+    ],
+    "explanation": "A realistic API-adapter task. Watch for null, Date and string values that contain underscores.",
+    "tests": "const d = new Date(0);\nconst src = { user_name: 'a_b', 'last-login': d, list_items: [{ item_id: 1 }, 2], nil_value: null, alreadyOk: true, a_b_c: { d_e: 0 } };\nconst r = camelizeKeys(src);\nassert(r.userName === 'a_b', 'values unchanged');\nassert(r.lastLogin === d, 'Date untouched');\nassert(Array.isArray(r.listItems) && r.listItems[0].itemId === 1 && r.listItems[1] === 2, 'arrays recursed');\nassert(r.nilValue === null && r.alreadyOk === true && r.aBC.dE === 0, 'null, camel and multi-part keys');\nassert('user_name' in src && src.list_items[0].item_id === 1, 'input not mutated');\nassert(Object.keys(r).length === 6, 'no leftover keys');"
+  },
+  {
+    "id": "json-stringify",
+    "title": "Implement JSON.stringify",
+    "difficulty": 3,
+    "topic": "objectmethods",
+    "prompt": "Write stringify(value) like JSON.stringify (no replacer or indent): toJSON, escaped strings, non-finite numbers as null, undefined/function/symbol omitted in objects and null in arrays. No cycle handling needed.",
+    "starter": "function stringify(value) {\n  // your code\n}",
+    "solution": "function stringify(value) {\n  if (value && typeof value.toJSON === 'function') value = value.toJSON();\n  if (value === null) return 'null';\n  if (typeof value === 'number') return Number.isFinite(value) ? String(value) : 'null';\n  if (typeof value === 'boolean') return String(value);\n  if (typeof value === 'string') {\n    const map = { '\"': '\\\\\"', '\\\\': '\\\\\\\\', '\\n': '\\\\n', '\\r': '\\\\r', '\\t': '\\\\t', '\\b': '\\\\b', '\\f': '\\\\f' };\n    return '\"' + value.replace(/[\"\\\\\\u0000-\\u001f]/g, (c) => map[c] || '\\\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')) + '\"';\n  }\n  if (typeof value !== 'object') return undefined;\n  if (Array.isArray(value)) return '[' + Array.from(value, (v) => stringify(v) ?? 'null').join(',') + ']';\n  const parts = [];\n  for (const key of Object.keys(value)) {\n    const v = stringify(value[key]);\n    if (v !== undefined) parts.push(stringify(key) + ':' + v);\n  }\n  return '{' + parts.join(',') + '}';\n}",
+    "hints": [
+      "Handle each typeof case separately.",
+      "Return undefined for unserialisable values and let the parent decide.",
+      "Keys need the same escaping as strings."
+    ],
+    "explanation": "Tests how well you know JSON rules. BigInt throws natively, which is a good extra to mention.",
+    "tests": "const native = JSON.stringify;\nconst cases = [\n  null, true, 0, -1.5, NaN, Infinity, '', 'a\"b\\\\c\\nd\\te\\u0001', [], {},\n  [1, undefined, () => 1, Symbol('s'), null], [1, , 3],\n  { a: undefined, b: () => 1, c: Symbol('s'), d: 1, 'q\"k': [{ e: 'f' }] },\n  new Date(0), { toJSON() { return { z: 1 }; } }, new Map([[1, 2]]), { n: { m: [[]] } },\n];\nconst expected = cases.map((c) => native(c));\nJSON.stringify = undefined;\ntry {\n  for (let i = 0; i < cases.length; i++) assert(stringify(cases[i]) === expected[i], 'case ' + i + ' expected ' + expected[i]);\n  assert(stringify(undefined) === undefined && stringify(() => 1) === undefined, 'top-level undefined and function');\n} finally { JSON.stringify = native; }"
+  },
+  {
+    "id": "set-interval-with-timeout",
+    "title": "setInterval using setTimeout",
+    "difficulty": 2,
+    "topic": "eventloop",
+    "prompt": "Write myInterval(fn, ms) using only setTimeout. It returns a function that stops the interval, even when called from inside fn.",
+    "starter": "function myInterval(fn, ms) {\n  // your code\n}",
+    "solution": "function myInterval(fn, ms) {\n  let id;\n  let stopped = false;\n  const tick = () => {\n    fn();\n    if (!stopped) id = setTimeout(tick, ms);\n  };\n  id = setTimeout(tick, ms);\n  return () => {\n    stopped = true;\n    clearTimeout(id);\n  };\n}",
+    "hints": [
+      "Schedule the next timeout from inside the current one.",
+      "A stopped flag covers stopping from within fn."
+    ],
+    "explanation": "Recursive setTimeout guarantees a gap between runs, unlike setInterval which can bunch up behind slow work.",
+    "tests": "const sleep = (ms) => new Promise((r) => setTimeout(r, ms));\nconst real = setInterval;\nsetInterval = undefined;\ntry {\n  let n = 0;\n  const stop = myInterval(() => n++, 15);\n  assert(n === 0, 'no immediate call');\n  await sleep(80);\n  assert(n >= 3, 'repeats');\n  stop();\n  const at = n;\n  await sleep(45);\n  assert(n === at, 'stop works');\n  let m = 0;\n  const s2 = myInterval(() => { if (++m === 2) s2(); }, 5);\n  await sleep(50);\n  assert(m === 2, 'can stop from inside the callback');\n} finally { setInterval = real; }"
+  }
+]

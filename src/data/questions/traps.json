@@ -1,0 +1,728 @@
+[
+  {
+    "id": "traps-001",
+    "topic": "traps",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log(typeof null, typeof [], typeof NaN);",
+    "check": "output",
+    "options": [
+      "null array number",
+      "object object number",
+      "object object NaN",
+      "undefined object number"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: typeof has no null or array result.",
+      "Correct: null is a historic quirk, arrays are objects, and NaN is a numeric value.",
+      "Wrong: typeof returns a type name, and NaN is not a type.",
+      "Wrong: null and undefined are reported differently by typeof."
+    ],
+    "explanation": "Use Array.isArray for arrays, x === null for null and Number.isNaN for NaN. The typeof null result is a kept legacy bug."
+  },
+  {
+    "id": "traps-002",
+    "topic": "traps",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log(1 + '2' + 3, 1 + 2 + '3');",
+    "check": "output",
+    "options": [
+      "123 33",
+      "6 6",
+      "123 123",
+      "15 33"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: evaluation is left to right, and once a string appears + concatenates.",
+      "Wrong: a string operand makes + join text instead of adding.",
+      "Wrong: in the second expression the two numbers are added before the string is reached.",
+      "Wrong: the first expression meets the string immediately, so no numeric addition happens there."
+    ],
+    "explanation": "+ with any string operand concatenates, evaluated left to right. State the order of evaluation aloud in the interview."
+  },
+  {
+    "id": "traps-003",
+    "topic": "traps",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log('5' - 2, '5' + 2, +'5' + 2);",
+    "check": "output",
+    "options": [
+      "3 7 7",
+      "52 52 7",
+      "3 52 52",
+      "3 52 7"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: the binary plus with a string operand does not add numbers.",
+      "Wrong: minus has no string meaning, so it converts its operands.",
+      "Wrong: the unary plus runs before the addition and changes the type of the operand.",
+      "Correct: minus is only numeric, plus concatenates with a string, and unary plus converts first."
+    ],
+    "explanation": "Only + is overloaded for strings. Convert explicitly with Number() to avoid surprises."
+  },
+  {
+    "id": "traps-005",
+    "topic": "traps",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log(a);\nvar a = 2;\nconsole.log(a);",
+    "check": "output",
+    "options": [
+      "2, 2",
+      "ReferenceError",
+      "undefined, 2",
+      "null, 2"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: only the declaration moves up, not the value.",
+      "Wrong: that applies to let and const before their declaration.",
+      "Correct: the declaration is hoisted and initialised to undefined; the assignment stays in place.",
+      "Wrong: an unassigned var holds a different empty value from the one an intentional assignment would give."
+    ],
+    "explanation": "var is hoisted and initialised; let and const are hoisted but in the temporal dead zone until declared."
+  },
+  {
+    "id": "traps-006",
+    "topic": "traps",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "let x = 1;\nfunction f() {\n  console.log(x);\n  let x = 2;\n}\nf();",
+    "check": "output",
+    "options": [
+      "1",
+      "ReferenceError",
+      "2",
+      "undefined"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the inner declaration already shadows the outer binding from the start of the function.",
+      "Correct: the inner x shadows the outer one for the whole block and is not yet initialised.",
+      "Wrong: the assignment has not executed when the log runs.",
+      "Wrong: that is how var behaves, not let."
+    ],
+    "explanation": "This proves let is hoisted: otherwise the outer x would be visible. Name it the temporal dead zone."
+  },
+  {
+    "id": "traps-007",
+    "topic": "traps",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(typeof foo, typeof bar);\nvar foo = () => {};\nfunction bar() {}",
+    "check": "output",
+    "options": [
+      "undefined function",
+      "function function",
+      "undefined undefined",
+      "ReferenceError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the function declaration is hoisted with its body, while foo is only a hoisted var.",
+      "Wrong: an arrow assigned to a var is not available before the assignment runs.",
+      "Wrong: function declarations are usable before their line.",
+      "Wrong: both names are declared in this scope, so neither is unknown."
+    ],
+    "explanation": "Function declarations hoist completely; function expressions follow the rules of the variable that holds them."
+  },
+  {
+    "id": "traps-008",
+    "topic": "traps",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "var a = 1;\nfunction a() {}\nconsole.log(typeof a);",
+    "check": "output",
+    "options": [
+      "function",
+      "undefined",
+      "TypeError",
+      "number"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: the declaration is applied before execution starts, so it cannot override the runtime assignment.",
+      "Wrong: the variable has been assigned by the time of the log.",
+      "Wrong: redeclaring a var and a function with the same name is allowed in a script.",
+      "Correct: hoisting puts the function first, and the later assignment of 1 replaces it."
+    ],
+    "explanation": "Functions and vars are set up at creation time; assignments happen at execution time, so the assignment wins."
+  },
+  {
+    "id": "traps-009",
+    "topic": "traps",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "for (var i = 0; i < 3; i++) setTimeout(() => console.log(i), 0);",
+    "check": "output",
+    "options": [
+      "0, 1, 2",
+      "2, 2, 2",
+      "undefined, undefined, undefined",
+      "3, 3, 3"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: that would need a fresh binding per iteration.",
+      "Wrong: the loop increments once more before the condition fails.",
+      "Wrong: i is in scope and has a value when the callbacks run.",
+      "Correct: all callbacks share one var and run after the loop has finished."
+    ],
+    "explanation": "Fix it with let, which creates a binding per iteration, or capture the value in a function. This is the most asked closure question."
+  },
+  {
+    "id": "traps-010",
+    "topic": "traps",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "for (let i = 0; i < 3; i++) {\n  setTimeout(() => console.log(i), 30 - i * 10);\n}",
+    "check": "output",
+    "options": [
+      "0, 1, 2",
+      "3, 3, 3",
+      "2, 1, 0",
+      "30, 20, 10"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: callbacks are ordered by when their timers expire, not by creation order.",
+      "Wrong: let gives a separate binding to every iteration.",
+      "Correct: each iteration has its own i, and the shorter delay fires first.",
+      "Wrong: the callback prints the loop counter, not the delay."
+    ],
+    "explanation": "Combine two facts: per-iteration bindings with let, and timers ordered by delay."
+  },
+  {
+    "id": "traps-011",
+    "topic": "traps",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const obj = {\n  label: 'A',\n  say() { return this.label; },\n};\nconst say = obj.say;\nconsole.log(obj.say(), say());",
+    "check": "output",
+    "options": [
+      "A A",
+      "A undefined",
+      "A TypeError",
+      "undefined undefined"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: this is decided by how the function is called, not where it was defined.",
+      "Correct: the detached call has the global object as this in sloppy mode, which has no label set here.",
+      "Wrong: that is what strict mode or a class method would do; this is a sloppy object literal.",
+      "Wrong: the first call has obj before the dot."
+    ],
+    "explanation": "this depends on the call site. Passing a method as a callback loses it; use bind or an arrow wrapper."
+  },
+  {
+    "id": "traps-013",
+    "topic": "traps",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "var x = 'global';\nconst o = {\n  x: 'obj',\n  outer() {\n    const arrow = () => this.x;\n    function plain() { return this.x; }\n    console.log(arrow(), plain());\n  },\n};\no.outer();",
+    "check": "output",
+    "options": [
+      "obj global",
+      "obj obj",
+      "global global",
+      "obj undefined"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the arrow keeps the this of outer, while the plain call gets the global object.",
+      "Wrong: nesting a regular function inside a method does not give it the same this.",
+      "Wrong: the arrow takes this from the enclosing method, which was called on o.",
+      "Wrong: a top level var in a script does become a property of the global object."
+    ],
+    "explanation": "Arrow functions have lexical this; regular functions get this from the call. That is why arrows are used for callbacks inside methods."
+  },
+  {
+    "id": "traps-014",
+    "topic": "traps",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const shape = {\n  r: 10,\n  diameter() { return this.r * 2; },\n  perimeter: () => 2 * Math.PI * this.r,\n};\nconsole.log(shape.diameter(), shape.perimeter());",
+    "check": "output",
+    "options": [
+      "20 62.83185307179586",
+      "20 undefined",
+      "20 TypeError",
+      "20 NaN"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: an object literal does not create a this scope for arrow functions.",
+      "Wrong: arithmetic with undefined still yields a number type value.",
+      "Wrong: the outer this here is the global object, so reading a missing property does not throw.",
+      "Correct: the arrow does not bind this to shape, so this.r is undefined."
+    ],
+    "explanation": "Do not use arrows as object methods that need this."
+  },
+  {
+    "id": "traps-016",
+    "topic": "traps",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log([] + [] === '', [] + {}, typeof ([] == false));",
+    "check": "output",
+    "options": [
+      "false [object Object] boolean",
+      "true [object Object] boolean",
+      "false 0 boolean",
+      "true {} boolean"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: Consider what each empty array turns into when + converts it to a primitive.",
+      "Correct: empty arrays become empty strings and a plain object becomes [object Object].",
+      "Wrong: + on these operands concatenates strings, so no numeric zero appears.",
+      "Wrong: a plain object has its own default string form, which is not a pair of braces."
+    ],
+    "explanation": "+ converts objects to primitives, usually via toString. Explain ToPrimitive instead of memorising outputs."
+  },
+  {
+    "id": "traps-017",
+    "topic": "traps",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log([] == ![], null == undefined, null === undefined);",
+    "check": "output",
+    "options": [
+      "false true false",
+      "true true false",
+      "true false false",
+      "true true true"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: work through the conversion: the right side becomes a boolean first, then both become numbers.",
+      "Correct: ![] is false, both sides become 0, and null loosely equals only undefined.",
+      "Wrong: the loose comparison of the two empty values has its own rule in the spec.",
+      "Wrong: strict equality compares types first, and these two differ."
+    ],
+    "explanation": "! forces a boolean, then == converts to numbers. Use === in real code."
+  },
+  {
+    "id": "traps-020",
+    "topic": "traps",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log([10, 1, 3, 2].sort());",
+    "check": "output",
+    "options": [
+      "[ 1, 2, 3, 10 ]",
+      "[ 10, 1, 3, 2 ]",
+      "[ 1, 10, 2, 3 ]",
+      "[ 10, 3, 2, 1 ]"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: without a comparator the values are not compared numerically.",
+      "Wrong: sort reorders the array itself.",
+      "Correct: the default sort compares string forms.",
+      "Wrong: the default order is ascending."
+    ],
+    "explanation": "Pass (a, b) => a - b for numbers."
+  },
+  {
+    "id": "traps-021",
+    "topic": "traps",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(['10', '10', '10'].map(parseInt));",
+    "check": "output",
+    "options": [
+      "[ 10, 10, 10 ]",
+      "[ 10, NaN, NaN ]",
+      "[ 10, NaN, 2 ]",
+      "[ 10, 1, 2 ]"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: parseInt receives more than the string from map.",
+      "Wrong: the third radix is valid for these digits.",
+      "Correct: map passes the index as radix: 0 means decimal, 1 is invalid, 2 is binary.",
+      "Wrong: radix 1 is not a usable base, so it does not yield a digit."
+    ],
+    "explanation": "Use map(Number) or map((s) => parseInt(s, 10))."
+  },
+  {
+    "id": "traps-022",
+    "topic": "traps",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(Math.max(), Math.min(), Math.max() < Math.min());",
+    "check": "output",
+    "options": [
+      "Infinity -Infinity false",
+      "-Infinity Infinity true",
+      "undefined undefined false",
+      "0 0 false"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: with no arguments max starts from the lowest possible value, not the highest.",
+      "Correct: each starts from the identity value of its comparison.",
+      "Wrong: both always return a number.",
+      "Wrong: zero is not the starting value for either."
+    ],
+    "explanation": "Spread an empty array into Math.max and you get -Infinity, so guard empty input."
+  },
+  {
+    "id": "traps-023",
+    "topic": "traps",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const a = {}, b = { k: 'b' }, c = { k: 'c' };\na[b] = 1;\na[c] = 2;\nconsole.log(a[b], Object.keys(a).length);",
+    "check": "output",
+    "options": [
+      "2 1",
+      "1 2",
+      "2 2",
+      "undefined 2"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: both objects turn into the same string key, so the second write overwrites the first.",
+      "Wrong: plain object keys cannot be objects; they are converted to strings.",
+      "Wrong: the two writes target one key.",
+      "Wrong: the read converts its key the same way the writes did."
+    ],
+    "explanation": "Use a Map when you need object keys."
+  },
+  {
+    "id": "traps-024",
+    "topic": "traps",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const a = [1, 2, 3];\na[10] = 99;\nconsole.log(a.length, a.filter(() => true).length);",
+    "check": "output",
+    "options": [
+      "4 4",
+      "11 11",
+      "10 4",
+      "11 4"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: length is one more than the largest index, not the count of values.",
+      "Wrong: holes are not visited by filter.",
+      "Wrong: indexes are zero based, so think about what length index 10 implies.",
+      "Correct: length follows the highest index, and filter skips the holes."
+    ],
+    "explanation": "Sparse arrays have holes that most iteration methods skip."
+  },
+  {
+    "id": "traps-026",
+    "topic": "traps",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "async function a() {\n  console.log('1');\n  await b();\n  console.log('2');\n}\nasync function b() { console.log('3'); }\nconsole.log('4');\na();\nnew Promise((r) => { console.log('5'); r(); })\n  .then(() => console.log('6'));\nconsole.log('7');",
+    "check": "output",
+    "options": [
+      "4, 1, 3, 5, 7, 6, 2",
+      "4, 1, 3, 2, 5, 7, 6",
+      "4, 1, 3, 5, 7, 2, 6",
+      "4, 7, 1, 3, 5, 2, 6"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: microtasks run in the order they were queued; compare when each was added.",
+      "Wrong: await suspends the function and returns control to the caller, even for a finished call.",
+      "Correct: everything up to the first await and the executor is synchronous, and the continuation of a was queued first.",
+      "Wrong: an async function starts running immediately when called."
+    ],
+    "explanation": "Code before the first await is synchronous; the rest is a microtask."
+  },
+  {
+    "id": "traps-027",
+    "topic": "traps",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "setTimeout(() => console.log('t'), 0);\nPromise.resolve()\n  .then(() => {\n    console.log('p1');\n    Promise.resolve().then(() => console.log('p2'));\n  })\n  .then(() => console.log('p3'));",
+    "check": "output",
+    "options": [
+      "p1, p3, p2, t",
+      "p1, p2, p3, t",
+      "t, p1, p2, p3",
+      "p1, p2, t, p3"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: p3 is queued only when the first then callback has returned, after the nested one was added.",
+      "Correct: the nested callback is queued during p1, before p3 is queued, and all precede the timer.",
+      "Wrong: microtasks run before the timer callback.",
+      "Wrong: the microtask queue is emptied completely, including newly added items."
+    ],
+    "explanation": "Each then queues its callback only when the previous promise settles. Microtasks added during a drain run in the same drain."
+  },
+  {
+    "id": "traps-028",
+    "topic": "traps",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "Promise.resolve(1)\n  .then((x) => x + 1)\n  .then((x) => { throw new Error(x); })\n  .catch((e) => e.message)\n  .then((x) => console.log(x, typeof x))\n  .finally(() => console.log('done'));",
+    "check": "output",
+    "options": [
+      "2 string, done",
+      "2 number, done",
+      "done",
+      "1 string, done"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the error message is a string, and catch turns the chain back into a fulfilled one.",
+      "Wrong: an Error stores its message as a string.",
+      "Wrong: catch returning a value lets the following then run.",
+      "Wrong: the first then already increased the value before the throw."
+    ],
+    "explanation": "catch recovers the chain with its return value; finally receives no argument and passes the value through."
+  },
+  {
+    "id": "traps-029",
+    "topic": "traps",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "async function f() {\n  try {\n    return Promise.reject(new Error('x'));\n  } catch (e) {\n    console.log('inner');\n  }\n}\nf().catch(() => console.log('outer'));",
+    "check": "output",
+    "options": [
+      "outer",
+      "inner",
+      "inner, outer",
+      "Error"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: returning a promise without await leaves the try block before it rejects.",
+      "Wrong: the rejection is not thrown inside the try because nothing awaited it.",
+      "Wrong: the local handler is never entered, so it cannot run first.",
+      "Wrong: the caller attached a handler, so nothing is left uncaught."
+    ],
+    "explanation": "Use return await inside try when you want the local catch to handle rejections."
+  },
+  {
+    "id": "traps-030",
+    "topic": "traps",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "let x = { n: 1 };\nlet y = x;\nx.a = x = { n: 2 };\nconsole.log(x.a, y.a);",
+    "check": "output",
+    "options": [
+      "{ n: 2 } undefined",
+      "{ n: 2 } { n: 2 }",
+      "undefined undefined",
+      "undefined { n: 2 }"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: the property target is evaluated before the assignment to x happens.",
+      "Wrong: x and y no longer refer to the same object afterwards.",
+      "Wrong: one of the two objects does receive the a property.",
+      "Correct: the left side x.a was resolved against the old object before x was reassigned."
+    ],
+    "explanation": "In chained assignment, references are evaluated left to right, values assigned right to left."
+  },
+  {
+    "id": "traps-031",
+    "topic": "traps",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "function change(a, b) {\n  a.v = 2;\n  b = { v: 2 };\n}\nconst p = { v: 1 }, q = { v: 1 };\nchange(p, q);\nconsole.log(p.v, q.v);",
+    "check": "output",
+    "options": [
+      "2 2",
+      "1 1",
+      "2 1",
+      "1 2"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: reassigning a parameter does not rebind the variable of the caller.",
+      "Wrong: mutating through the parameter affects the same object the caller holds.",
+      "Correct: the reference is passed by value: mutation is visible outside, reassignment is not.",
+      "Wrong: this swaps the effects of mutation and reassignment."
+    ],
+    "explanation": "JavaScript is always pass by value; for objects that value is a reference."
+  },
+  {
+    "id": "traps-032",
+    "topic": "traps",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "(function () {\n  var a = b = 3;\n})();\nconsole.log(typeof a, typeof b);",
+    "check": "output",
+    "options": [
+      "undefined undefined",
+      "undefined number",
+      "number number",
+      "ReferenceError"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the inner assignment to b is not scoped by the var keyword.",
+      "Correct: only a is local; b is assigned without a declaration and leaks to the global.",
+      "Wrong: a does not escape the function.",
+      "Wrong: typeof on an unknown name does not throw, and sloppy mode allows the implicit global."
+    ],
+    "explanation": "It parses as b = 3; var a = b. Strict mode would throw a ReferenceError at the assignment."
+  },
+  {
+    "id": "traps-033",
+    "topic": "traps",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const f = function g() {\n  return typeof g;\n};\nconsole.log(f(), typeof g);",
+    "check": "output",
+    "options": [
+      "function function",
+      "function undefined",
+      "undefined undefined",
+      "ReferenceError"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the inner name is not added to the outer scope.",
+      "Correct: the name of a function expression is visible only inside that function.",
+      "Wrong: inside its own body the function can refer to itself by name.",
+      "Wrong: typeof is safe on names that do not exist."
+    ],
+    "explanation": "Named function expressions help recursion and stack traces without polluting the outer scope."
+  },
+  {
+    "id": "traps-034",
+    "topic": "traps",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "function f() {\n  return\n  { ok: true };\n}\nlet n = 1;\nlet m = n++ + ++n;\nconsole.log(f(), m);",
+    "check": "output",
+    "options": [
+      "undefined 4",
+      "{ ok: true } 4",
+      "undefined 3",
+      "undefined 5"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: a semicolon is inserted after return, and the sum is 1 plus 3.",
+      "Wrong: a line break right after return ends the statement.",
+      "Wrong: the prefix increment sees the effect of the earlier postfix one.",
+      "Wrong: postfix yields the value from before the increment."
+    ],
+    "explanation": "Automatic semicolon insertion after return is a classic bug; keep the brace on the same line. Postfix returns the old value, prefix the new one."
+  },
+  {
+    "id": "traps-035",
+    "topic": "traps",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const user = { age: 0, meta: { score: null } };\nconsole.log(user.age || 18, user.age ?? 18, user.meta.score?.toFixed() ?? 'n/a');",
+    "check": "output",
+    "options": [
+      "0 0 n/a",
+      "18 18 n/a",
+      "18 0 TypeError",
+      "18 0 n/a"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: zero is falsy, which matters to one of these operators.",
+      "Wrong: zero is neither null nor undefined.",
+      "Wrong: optional chaining stops before calling a method on null.",
+      "Correct: || replaces any falsy value, ?? only null and undefined, and ?. short-circuits on null."
+    ],
+    "explanation": "Use ?? for defaults when 0, false or empty string are valid values."
+  },
+  {
+    "id": "traps-036",
+    "topic": "traps",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const p = Promise.resolve('A');\nasync function run() {\n  setTimeout(() => console.log('T'), 0);\n  for (const v of [1, 2]) {\n    await p;\n    console.log(v);\n  }\n}\nrun();\np.then(() => console.log('B'));",
+    "check": "output",
+    "options": [
+      "1, 2, B, T",
+      "B, 1, 2, T",
+      "1, B, 2, T",
+      "1, T, B, 2"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: each await gives up the thread, so already queued callbacks get a turn between iterations.",
+      "Wrong: compare which microtask is registered first: run is called before then is attached.",
+      "Correct: the first resumption was queued before the then callback, and the second await queues behind it, all ahead of the timer.",
+      "Wrong: a timer callback cannot run while microtasks are still pending."
+    ],
+    "explanation": "Every await in a loop is a fresh suspension point that interleaves with other microtasks. Use Promise.all when the steps are independent."
+  },
+  {
+    "id": "traps-037",
+    "topic": "traps",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log('ba' + +'a' + 'a');",
+    "check": "output",
+    "options": [
+      "baaa",
+      "baNaNa",
+      "ba+aa",
+      "TypeError"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: The unary plus does not leave the letter as it is.",
+      "Correct: +'a' is NaN, which is then concatenated as text.",
+      "Wrong: A unary plus never stays in the string as a symbol.",
+      "Wrong: Converting a non-numeric string does not throw."
+    ],
+    "explanation": "A unary plus converts its operand to a number, giving NaN, which then joins the string. Read the two plus signs separately."
+  },
+  {
+    "id": "traps-038",
+    "topic": "traps",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log([1, 2] + [3, 4], [1] + 1);",
+    "check": "output",
+    "options": [
+      "[ 1, 2, 3, 4 ] 2",
+      "4,6 11",
+      "1,23,4 11",
+      "TypeError"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: + never merges arrays; use spread or concat for that.",
+      "Wrong: + does not add arrays element by element.",
+      "Correct: each array becomes a comma-joined string, and the strings are concatenated; [1] + 1 is '1' + 1.",
+      "Wrong: using + on arrays is allowed and coerces them."
+    ],
+    "explanation": "+ converts arrays to primitives through toString, which joins with commas, then concatenates. Use spread or concat to merge arrays."
+  },
+  {
+    "id": "traps-039",
+    "topic": "traps",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "var x = 1;\nconst o = { y: 2 };\nconsole.log(delete x, delete o.y, x);",
+    "check": "output",
+    "options": [
+      "true false 1",
+      "false false 1",
+      "false true 0",
+      "false true 1"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: This reverses which target is configurable.",
+      "Wrong: Deleting an ordinary own property succeeds.",
+      "Wrong: The failed delete leaves the variable with its value.",
+      "Correct: delete cannot remove a declared variable but does remove an object property."
+    ],
+    "explanation": "delete works on properties. Variables declared with var are non-configurable bindings."
+  }
+]

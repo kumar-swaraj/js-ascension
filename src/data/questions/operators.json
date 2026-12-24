@@ -1,0 +1,658 @@
+[
+  {
+    "id": "operators-001",
+    "topic": "operators",
+    "difficulty": 1,
+    "question": "What is the difference between == and ===?",
+    "options": [
+      "=== compares without converting types; == may convert first",
+      "== compares the values only, while === compares the memory addresses of both",
+      "=== converts both sides to strings before comparing",
+      "== is for primitives and === is for objects"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: strict equality returns false for different types, loose equality applies coercion rules.",
+      "Wrong: For primitives === compares values, so it is not an address check.",
+      "Wrong: No conversion at all happens with the strict operator.",
+      "Wrong: Both operators accept any kind of operand."
+    ],
+    "explanation": "Say: === checks type and value with no coercion; == coerces. Prefer ===, with x == null as the one common idiom."
+  },
+  {
+    "id": "operators-002",
+    "topic": "operators",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log(5 == \"5\", 5 === \"5\", 0 == false, 0 === false);",
+    "check": "output",
+    "options": [
+      "true true true true",
+      "false false false false",
+      "true false false false",
+      "true false true false"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: The strict operator does not ignore types.",
+      "Wrong: The loose operator does convert, so matching values compare as equal.",
+      "Wrong: A boolean compared loosely with a number is converted to a number.",
+      "Correct: loose equality converts the string and boolean to numbers, strict equality rejects differing types."
+    ],
+    "explanation": "With ==, strings and booleans are converted to numbers. With ===, different types are never equal."
+  },
+  {
+    "id": "operators-003",
+    "topic": "operators",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log({ a: 1 } === { a: 1 }, [] === []);",
+    "check": "output",
+    "options": [
+      "true true",
+      "true false",
+      "false false",
+      "false true"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: Equality never compares object contents.",
+      "Wrong: Plain objects get no structural comparison that arrays lack.",
+      "Correct: every literal creates a new object and objects are compared by identity.",
+      "Wrong: An empty array literal is still a fresh object each time."
+    ],
+    "explanation": "Objects are equal only if both operands reference the same object. For structural equality write or use a deep-equal function."
+  },
+  {
+    "id": "operators-004",
+    "topic": "operators",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "let i = 5;\nconsole.log(i++, i, ++i, i);",
+    "check": "output",
+    "options": [
+      "6 6 7 7",
+      "5 6 7 7",
+      "5 6 6 7",
+      "5 5 6 6"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: The postfix form hands back the value from before the increment.",
+      "Correct: postfix returns the old value then increments, prefix increments then returns.",
+      "Wrong: The prefix form returns the already updated value.",
+      "Wrong: Arguments are evaluated left to right, and each increment takes effect immediately."
+    ],
+    "explanation": "i++ yields the previous value, ++i yields the new one. Argument expressions are evaluated in order."
+  },
+  {
+    "id": "operators-005",
+    "topic": "operators",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log(1 < 2 < 3, 3 > 2 > 1);",
+    "check": "output",
+    "options": [
+      "true true",
+      "true false",
+      "false false",
+      "false true"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: JavaScript does not read this as a mathematical range.",
+      "Correct: comparisons chain left to right, so a boolean gets compared with the next number.",
+      "Wrong: For the first chain the boolean result converts to a number that still satisfies the test.",
+      "Wrong: Work out each step: the left comparison is evaluated first and turned into a number."
+    ],
+    "explanation": "3 > 2 > 1 is true > 1, which is 1 > 1, false. Write a > b && b > c for ranges."
+  },
+  {
+    "id": "operators-006",
+    "topic": "operators",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log(null || \"A\", 0 || \"B\", \"C\" || \"D\", 1 && \"E\", 0 && \"F\");",
+    "check": "output",
+    "options": [
+      "A B C E 0",
+      "true true true true false",
+      "A B D E 0",
+      "A B C 1 F"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: || returns the first truthy operand and && returns the first falsy one, else the last.",
+      "Wrong: These operators return one of the operands, not a boolean.",
+      "Wrong: || short-circuits as soon as the left side is truthy.",
+      "Wrong: && moves to the right side when the left is truthy and stops when it is falsy."
+    ],
+    "explanation": "Logical operators return operand values and short-circuit. This underlies default values and guard expressions."
+  },
+  {
+    "id": "operators-007",
+    "topic": "operators",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log(0 ?? 10, \"\" ?? \"x\", null ?? \"y\", undefined ?? \"z\");",
+    "check": "output",
+    "options": [
+      "10 x y z",
+      "0  null undefined",
+      "10  y z",
+      "0  y z"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: That is how a truthiness-based fallback behaves; this operator is narrower.",
+      "Wrong: The right side is used when the left is one of the two nullish values.",
+      "Wrong: Zero is a real value and is kept, just like an empty string.",
+      "Correct: ?? falls back only for null and undefined."
+    ],
+    "explanation": "?? is nullish coalescing: it keeps 0, \"\" and false. Use it for defaults when those are valid values."
+  },
+  {
+    "id": "operators-008",
+    "topic": "operators",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(1 || 2 && 3, (1 || 2) && 3);",
+    "check": "output",
+    "options": [
+      "3 3",
+      "1 1",
+      "1 3",
+      "true true"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: The two operators are not evaluated strictly left to right.",
+      "Wrong: When the left of && is truthy, it yields the right operand.",
+      "Correct: && binds tighter than ||, so the first expression is 1 || (2 && 3).",
+      "Wrong: Logical operators hand back operands rather than booleans."
+    ],
+    "explanation": "Precedence: ! then && then ||. ?? cannot be mixed with || or && without parentheses (SyntaxError)."
+  },
+  {
+    "id": "operators-009",
+    "topic": "operators",
+    "difficulty": 2,
+    "question": "What happens with the expression a || b ?? c?",
+    "options": [
+      "It evaluates as (a || b) ?? c",
+      "It evaluates as a || (b ?? c)",
+      "It is a SyntaxError without parentheses",
+      "It throws a TypeError at run time, but only when a happens to be null"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: The language does not assign a relative precedence for this mix.",
+      "Wrong: No implicit grouping is chosen for you here.",
+      "Correct: the grammar forbids mixing ?? with || or && directly, to avoid ambiguity.",
+      "Wrong: The problem is found while parsing, before any value is looked at."
+    ],
+    "explanation": "Mixing ?? with || or && requires explicit parentheses. It is an early error."
+  },
+  {
+    "id": "operators-010",
+    "topic": "operators",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const user = { profile: null, greet() { return \"hi\"; } };\nconsole.log(user.profile?.name, user.missing?.(), user.greet?.());",
+    "check": "output",
+    "options": [
+      "null undefined hi",
+      "undefined undefined hi",
+      "TypeError",
+      "undefined undefined undefined"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: Short-circuiting always produces the same value, even when it stopped at null.",
+      "Correct: ?. stops with undefined when the left side is null or undefined, and calls normally otherwise.",
+      "Wrong: Optional call exists precisely to avoid failing on a missing method.",
+      "Wrong: A method that exists is still invoked through optional call."
+    ],
+    "explanation": "Optional chaining works for property access, a?.[x] and calls fn?.(). It returns undefined, and does not help if the value exists but is not callable."
+  },
+  {
+    "id": "operators-011",
+    "topic": "operators",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "let a = null, b = 0, c = 1;\na ??= 5;\nb ||= 7;\nc &&= 9;\nconsole.log(a, b, c);",
+    "check": "output",
+    "options": [
+      "5 7 9",
+      "5 0 9",
+      "5 7 1",
+      "null 7 9"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: each logical assignment writes only when its own condition holds, and all three conditions hold here.",
+      "Wrong: ||= tests truthiness, not nullishness.",
+      "Wrong: &&= assigns when the current value is truthy.",
+      "Wrong: ??= assigns when the current value is null or undefined."
+    ],
+    "explanation": "ES2021 logical assignment: ||=, &&=, ??=. They short-circuit, so no assignment happens when the condition fails."
+  },
+  {
+    "id": "operators-012",
+    "topic": "operators",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(NaN === NaN, Object.is(NaN, NaN), 0 === -0, Object.is(0, -0));",
+    "check": "output",
+    "options": [
+      "false false true true",
+      "true true true false",
+      "false true false false",
+      "false true true false"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: Object.is is not an alias of ===; it differs in two edge cases.",
+      "Wrong: The strict operator follows IEEE 754 for NaN.",
+      "Wrong: Strict equality does not look at the sign of zero.",
+      "Correct: Object.is treats NaN as equal to itself and distinguishes the two zeros."
+    ],
+    "explanation": "Object.is is SameValue: NaN equals NaN and +0 differs from -0. includes, Set and Map use SameValueZero, where zeros are equal."
+  },
+  {
+    "id": "operators-013",
+    "topic": "operators",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(\"apple\" < \"banana\", \"10\" < \"9\", 10 < 9, \"10\" < 9);",
+    "check": "output",
+    "options": [
+      "true false false false",
+      "true true false true",
+      "false true false false",
+      "true true false false"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: Two strings are never converted to numbers for comparison.",
+      "Wrong: When only one side is a number the other is converted to a number.",
+      "Wrong: Lexicographic order goes by the first differing character, as in a dictionary.",
+      "Correct: two strings compare by code units, while a string and a number compare numerically."
+    ],
+    "explanation": "If both operands are strings, comparison is lexicographic by UTF-16 code units; otherwise ToNumber is used."
+  },
+  {
+    "id": "operators-014",
+    "topic": "operators",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const obj = { a: undefined };\nconsole.log(\"a\" in obj, \"toString\" in obj, obj.hasOwnProperty(\"toString\"), delete obj.a, \"a\" in obj);",
+    "check": "output",
+    "options": [
+      "false true false true false",
+      "true false false true false",
+      "true true false true false",
+      "true true false true true"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: in cares whether the key exists, not what it holds.",
+      "Wrong: in also walks the prototype chain.",
+      "Correct: in checks own and inherited keys regardless of value, hasOwnProperty checks own only, and delete removes the key.",
+      "Wrong: A successful delete removes the property entirely."
+    ],
+    "explanation": "Use Object.hasOwn(obj, key) for own properties, \"key\" in obj to include the prototype chain."
+  },
+  {
+    "id": "operators-015",
+    "topic": "operators",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(2 ** 3 ** 2, -7 % 3, 7 % -3);",
+    "check": "output",
+    "options": [
+      "64 -1 1",
+      "512 -1 1",
+      "512 2 -2",
+      "512 -1 -1"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: Exponentiation groups from the right, not the left.",
+      "Correct: ** is right associative and % keeps the sign of the dividend.",
+      "Wrong: JavaScript % is a remainder, not a mathematical modulo.",
+      "Wrong: The sign of the divisor does not decide the sign of the remainder."
+    ],
+    "explanation": "2 ** 3 ** 2 is 2 ** 9. For a positive modulo use ((n % m) + m) % m."
+  },
+  {
+    "id": "operators-016",
+    "topic": "operators",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const age = 20;\nconst label = age < 13 ? \"child\" : age < 20 ? \"teen\" : \"adult\";\nconsole.log(label);",
+    "check": "output",
+    "options": [
+      "adult",
+      "teen",
+      "child",
+      "false"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the ternaries chain to the right, and 20 fails both strict tests.",
+      "Wrong: The second test is strictly less than, so the boundary value does not pass.",
+      "Wrong: The first condition is false for this age.",
+      "Wrong: A conditional expression yields one of its branches, not the test result."
+    ],
+    "explanation": "The conditional operator is right associative, giving an if / else-if chain."
+  },
+  {
+    "id": "operators-017",
+    "topic": "operators",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(void 0, typeof void \"x\", (1, 2, 3));",
+    "check": "output",
+    "options": [
+      "undefined undefined 3",
+      "0 string 3",
+      "undefined undefined 1",
+      "null object 3"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: void evaluates its operand and yields undefined, and the comma operator yields the last value.",
+      "Wrong: void discards whatever the operand was.",
+      "Wrong: The comma operator evaluates all but returns the final one.",
+      "Wrong: void produces undefined, not null."
+    ],
+    "explanation": "void expr is always undefined. The comma operator returns its last operand."
+  },
+  {
+    "id": "operators-018",
+    "topic": "operators",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "function f() { console.log(\"called\"); return true; }\nfalse && f();\ntrue || f();\nconsole.log(\"end\");",
+    "check": "output",
+    "options": [
+      "called, end",
+      "called, called, end",
+      "false, true, end",
+      "end"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: check for each line whether the left operand already settles the result.",
+      "Wrong: Logical operators do not evaluate both sides eagerly.",
+      "Wrong: Bare expressions print nothing on their own.",
+      "Correct: both expressions are decided by the left operand, so the function never runs."
+    ],
+    "explanation": "Short-circuit evaluation skips the right operand when the left already decides the result."
+  },
+  {
+    "id": "operators-019",
+    "topic": "operators",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "console.log(null == undefined, null == 0, undefined == false, NaN == NaN);",
+    "check": "output",
+    "options": [
+      "true true true false",
+      "false false false false",
+      "true false false false",
+      "true false true false"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: The empty values are not converted to 0 or false by ==.",
+      "Wrong: There is one special rule that pairs the two empty values.",
+      "Correct: null and undefined are loosely equal only to each other, and NaN equals nothing.",
+      "Wrong: A falsy value is not automatically loosely equal to false."
+    ],
+    "explanation": "x == null is true exactly for null and undefined, the one widely accepted use of ==."
+  },
+  {
+    "id": "operators-020",
+    "topic": "operators",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "console.log(\"1\" == 1, \"1\" == true, \"true\" == true, [1] == 1);",
+    "check": "output",
+    "options": [
+      "true true true true",
+      "true true false true",
+      "true false false true",
+      "true true false false"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: The word \"true\" is not turned into a boolean; both sides move towards numbers.",
+      "Correct: booleans become numbers first, so true is compared as 1.",
+      "Wrong: After the boolean is converted, the string \"1\" matches it.",
+      "Wrong: An array is converted to a primitive and can match a number."
+    ],
+    "explanation": "Abstract equality: boolean to number, string to number against a number, object to primitive against a primitive."
+  },
+  {
+    "id": "operators-021",
+    "topic": "operators",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "console.log(5 & 3, 5 | 3, 5 ^ 3, ~5, 1 << 3);",
+    "check": "output",
+    "options": [
+      "1 7 6 -5 8",
+      "1 7 6 -6 8",
+      "1 8 2 -6 8",
+      "1 7 6 -6 3"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: Flipping all bits in two's complement is not the same as negating.",
+      "Correct: these are bitwise operations on 32-bit integers, and ~n equals -(n + 1).",
+      "Wrong: | and ^ work bit by bit; they are not addition and subtraction.",
+      "Wrong: Shifting left by three multiplies by two three times."
+    ],
+    "explanation": "Bitwise operators convert to Int32. ~n is -(n+1) and n << k multiplies by 2 to the k within 32 bits."
+  },
+  {
+    "id": "operators-022",
+    "topic": "operators",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "console.log(~~4.7, -4.7 | 0, Math.floor(-4.7), -5 >>> 0);",
+    "check": "output",
+    "options": [
+      "4 -4 -5 4294967291",
+      "4 -5 -5 4294967291",
+      "5 -4 -5 4294967291",
+      "4 -4 -5 5"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: bitwise conversion truncates toward zero, floor rounds down, and >>> reads the bits as unsigned.",
+      "Wrong: Converting to a 32-bit integer drops the fraction instead of rounding down.",
+      "Wrong: No rounding to nearest takes place in bitwise conversion.",
+      "Wrong: The unsigned shift does not produce an absolute value."
+    ],
+    "explanation": "~~x and x|0 truncate like Math.trunc but only within 32 bits. >>> 0 gives an unsigned 32-bit value."
+  },
+  {
+    "id": "operators-023",
+    "topic": "operators",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(-\"3\" + +\"4\", - -\"2\", !!+\"0\");",
+    "check": "output",
+    "options": [
+      "-34 2 false",
+      "1 -2 false",
+      "1 2 true",
+      "1 2 false"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: Both operands are numbers by the time + runs.",
+      "Wrong: Two unary minuses cancel each other.",
+      "Wrong: The unary plus produces the number zero before the boolean test.",
+      "Correct: unary operators convert to numbers before the binary addition."
+    ],
+    "explanation": "Unary + and - perform ToNumber. !!x converts to boolean."
+  },
+  {
+    "id": "operators-024",
+    "topic": "operators",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "console.log(\"b\" + \"a\" + +\"a\" + \"a\");",
+    "check": "output",
+    "options": [
+      "baaa",
+      "ba+aa",
+      "baNaNa",
+      "NaN"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: The second plus sign is unary and changes its operand.",
+      "Wrong: A plus sign outside quotes is an operator, never part of the text.",
+      "Correct: the unary plus on \"a\" yields NaN, which is then concatenated as text.",
+      "Wrong: Only one operand becomes NaN; the rest of the chain is still string concatenation."
+    ],
+    "explanation": "This famous puzzle is + +\"a\": a unary numeric conversion inside a concatenation."
+  },
+  {
+    "id": "operators-025",
+    "topic": "operators",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const a = { x: 1 };\nlet b = a;\nb.x = b = { y: 2 };\nconsole.log(a.x, b.x);",
+    "check": "output",
+    "options": [
+      "undefined { y: 2 }",
+      "1 undefined",
+      "{ y: 2 } undefined",
+      "1 { y: 2 }"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: The property is not written onto the new object, because the left reference was fixed first.",
+      "Wrong: The original object's property is overwritten by this statement.",
+      "Correct: the target b.x is resolved against the old object before b is reassigned.",
+      "Wrong: Assignment is right to left, but member targets are evaluated before the right side."
+    ],
+    "explanation": "In a.b = c = d, references on the left are evaluated first (left to right), then values are assigned right to left."
+  },
+  {
+    "id": "operators-026",
+    "topic": "operators",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const items = [];\nconsole.log(items.length && \"has items\", items.length > 0 && \"has items\");",
+    "check": "output",
+    "options": [
+      "false false",
+      "0 false",
+      "has items false",
+      "undefined false"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: The first expression returns the operand, not a boolean.",
+      "Correct: && returns the falsy left operand itself.",
+      "Wrong: Zero is falsy, so the right side is not reached.",
+      "Wrong: The length of an empty array is a defined number."
+    ],
+    "explanation": "This is the classic React / React Native bug: {list.length && <X/>} renders 0. Use a boolean condition or a ternary."
+  },
+  {
+    "id": "operators-027",
+    "topic": "operators",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log(10 + 5 * 2, (10 + 5) * 2, 10 / 0, -10 / 0);",
+    "check": "output",
+    "options": [
+      "20 30 Infinity -Infinity",
+      "30 30 Infinity -Infinity",
+      "20 30 NaN NaN",
+      "20 30 TypeError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: multiplication runs first and dividing by zero gives a signed infinity.",
+      "Wrong: Operators are not applied strictly left to right.",
+      "Wrong: A non-zero number divided by zero is not an invalid result.",
+      "Wrong: Division by zero does not throw for Numbers."
+    ],
+    "explanation": "Number division by zero yields Infinity or -Infinity; 0/0 is NaN. BigInt division by zero throws RangeError."
+  },
+  {
+    "id": "operators-028",
+    "topic": "operators",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log([1, 2] instanceof Object, \"s\" instanceof String, null instanceof Object);",
+    "check": "output",
+    "options": [
+      "true true false",
+      "false false false",
+      "true false true",
+      "true false false"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: A primitive is not wrapped when instanceof tests it.",
+      "Wrong: An array inherits through more than one prototype.",
+      "Wrong: Despite what typeof says, null has no prototype chain.",
+      "Correct: instanceof walks the prototype chain, which only objects have."
+    ],
+    "explanation": "x instanceof C checks whether C.prototype appears in the chain of x. It is always false for primitives."
+  },
+  {
+    "id": "operators-029",
+    "topic": "operators",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const a = {\n  n: 0,\n  valueOf() { return ++this.n; }\n};\nconsole.log(a == 1 && a == 2 && a == 3 ? \"yes\" : \"no\");",
+    "check": "output",
+    "options": [
+      "no",
+      "yes",
+      "TypeError",
+      "ReferenceError"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: == is allowed to run code on an object operand, so the three comparisons need not see one fixed value.",
+      "Correct: each comparison converts the object with valueOf, which returns the next number every time.",
+      "Wrong: comparing an object with a number is legal; the object is converted to a primitive.",
+      "Wrong: the variable is declared before it is used."
+    ],
+    "explanation": "This is the classic \"make a == 1 && a == 2 && a == 3 true\" puzzle. == calls valueOf (or toString, or Symbol.toPrimitive) on an object compared with a number, and that method can return a different value each time. With === you would need a getter on a global property instead."
+  },
+  {
+    "id": "operators-030",
+    "topic": "operators",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "let count = 0;\nObject.defineProperty(globalThis, \"a\", { get: () => ++count });\nconsole.log(a === 1 && a === 2 && a === 3, count);",
+    "check": "output",
+    "options": [
+      "true 3",
+      "false 0",
+      "false 3",
+      "TypeError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: every read of the bare name a runs the getter, which returns the next number.",
+      "Wrong: the name a resolves to a property of the global object, and reading it can run code.",
+      "Wrong: no type conversion is needed here; consider what each read of a returns.",
+      "Wrong: defining an accessor on the global object is allowed."
+    ],
+    "explanation": "Strict equality never converts, but reading an identifier that is backed by a global getter runs a function, so each read can return a new value. Interviewers use it to test that you know property access can execute code."
+  }
+]

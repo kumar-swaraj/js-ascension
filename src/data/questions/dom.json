@@ -1,0 +1,725 @@
+[
+  {
+    "id": "dom-001",
+    "topic": "dom",
+    "difficulty": 1,
+    "question": "In what order do the phases of a DOM event run?",
+    "options": [
+      "Capture, target, bubble",
+      "Bubble, target, capture",
+      "Target, capture, bubble",
+      "Target, bubble, capture"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: The event travels from window down to the target, is handled there, then travels back up.",
+      "Wrong: This reverses the journey: the event cannot climb back from the target before it has ever travelled down to it.",
+      "Wrong: The browser cannot start at the target; it first has to travel the propagation path to get there.",
+      "Wrong: This assumes capturing is a late clean-up step. The name refers to intercepting the event on its way in."
+    ],
+    "explanation": "An event goes through capturing (window to parent of target), target, and bubbling (back up). Listeners use the bubble phase unless you ask for capture. In an interview, draw the path and say where each listener fires."
+  },
+  {
+    "id": "dom-002",
+    "topic": "dom",
+    "difficulty": 1,
+    "question": "A button sits inside a div. Both have a click listener added with no third argument. The button is clicked. What runs?",
+    "options": [
+      "The div handler, then the button handler",
+      "Only the button handler",
+      "Only the div handler",
+      "The button handler, then the div handler"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: Outer-first order happens only when the outer listener is registered for a different phase than the default.",
+      "Wrong: Click events propagate to ancestors unless something explicitly stops them.",
+      "Wrong: The element actually clicked does not get skipped; its listener is part of the propagation path.",
+      "Correct: Default listeners run in the bubble phase, which goes from the target outward."
+    ],
+    "explanation": "By default addEventListener registers for the bubble phase, so handlers fire from the innermost element outward. Mention that passing { capture: true } changes this."
+  },
+  {
+    "id": "dom-003",
+    "topic": "dom",
+    "difficulty": 1,
+    "question": "What is event delegation?",
+    "options": [
+      "Attaching the same handler function to every child in a loop",
+      "Forwarding an event from one handler to another by dispatching a new one",
+      "Listening once on an ancestor and checking the event target",
+      "Letting a Web Worker process DOM events off the main thread"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: Reusing the function still registers one listener per element and misses children added later.",
+      "Wrong: That is manual re-dispatching with custom events, not the pattern the term describes.",
+      "Correct: Bubbling lets a single parent listener handle events from any number of current and future children.",
+      "Wrong: Workers have no DOM access and never receive DOM events."
+    ],
+    "explanation": "Delegation relies on bubbling: listen once on a container and inspect event.target (often with closest()). Say it saves memory and works for dynamically added nodes."
+  },
+  {
+    "id": "dom-004",
+    "topic": "dom",
+    "difficulty": 2,
+    "question": "A click handler is on a <ul>. Each <li> contains an <span> and an icon. Which is the most robust way to find the clicked item?",
+    "options": [
+      "if (e.target.tagName === 'LI') select(e.target); else if (e.target === ul) return;",
+      "const li = e.target.closest('li'); if (li && ul.contains(li)) select(li);",
+      "select(e.currentTarget);",
+      "if (e.target !== e.currentTarget) select(e.target.parentNode);"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: The click often lands on a descendant of the item, in which case the tag name test fails.",
+      "Correct: closest walks up from whatever was actually clicked, and the contains check rejects matches outside the list.",
+      "Wrong: currentTarget is the element the listener is attached to, which is the whole list and not one item.",
+      "Wrong: This hard-codes one level of nesting and picks the wrong node when the item itself or a deeper child is clicked."
+    ],
+    "explanation": "event.target is the deepest node hit, so delegated handlers should use closest() with a containment check. That is the production-safe answer interviewers want."
+  },
+  {
+    "id": "dom-005",
+    "topic": "dom",
+    "difficulty": 1,
+    "question": "What is the difference between event.target and event.currentTarget?",
+    "options": [
+      "target is the element holding the listener; currentTarget is the element the user actually clicked",
+      "target is where the event originated; currentTarget is the element whose listener is running",
+      "They are always the same element",
+      "currentTarget is the element that currently has keyboard focus"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: This assumes the word target means the element you aimed your listener at. Check which of the two stays the same as the event travels.",
+      "Correct: target stays fixed during propagation while currentTarget changes at each listener.",
+      "Wrong: They match only when the listener sits on the very element that originated the event.",
+      "Wrong: Focus is tracked by document.activeElement and has nothing to do with this property."
+    ],
+    "explanation": "target is the origin, currentTarget is the listener owner (and equals this in a non-arrow handler). This distinction is the core of delegation questions."
+  },
+  {
+    "id": "dom-006",
+    "topic": "dom",
+    "difficulty": 2,
+    "question": "What does calling event.stopPropagation() do?",
+    "options": [
+      "Stops the event travelling to further nodes",
+      "Cancels the default action, such as following a link",
+      "Stops all remaining listeners, including others on the same element",
+      "Removes the listener that called it"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: It cuts the journey after the current node finishes.",
+      "Wrong: Propagation and default behaviour are independent; this call does not cancel navigation or submission.",
+      "Wrong: That stronger behaviour belongs to a different, more aggressive method.",
+      "Wrong: Calling it does not unregister anything; the next event is handled as before."
+    ],
+    "explanation": "stopPropagation halts travel to other nodes; stopImmediatePropagation also skips remaining listeners on the same node; preventDefault cancels the default action. Name all three together."
+  },
+  {
+    "id": "dom-007",
+    "topic": "dom",
+    "difficulty": 2,
+    "question": "An element has two click listeners, A then B. A calls e.stopImmediatePropagation(). What happens?",
+    "options": [
+      "B runs, but ancestors do not receive the event",
+      "B does not run, but ancestors still receive the event",
+      "B runs and ancestors receive the event, but the default action is cancelled",
+      "B does not run and ancestors do not receive the event"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: That describes the weaker propagation-stopping method, not the immediate one.",
+      "Wrong: Skipping siblings while still bubbling is not something either stop method does.",
+      "Wrong: Cancelling the default action is a separate concern this method does not touch.",
+      "Correct: It blocks remaining listeners on this node and all further propagation."
+    ],
+    "explanation": "Listeners on one node run in registration order, and stopImmediatePropagation ends everything after the current one. Contrast it with stopPropagation."
+  },
+  {
+    "id": "dom-008",
+    "topic": "dom",
+    "difficulty": 1,
+    "question": "Which call stops a form from reloading the page when submitted, while you handle it in JavaScript?",
+    "options": [
+      "event.stopPropagation() in the submit handler",
+      "return false inside a listener added with addEventListener",
+      "event.preventDefault() in the submit handler",
+      "event.preventDefault() in the change handler of each input"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: This only limits which nodes hear the event; the browser still performs its default behaviour.",
+      "Wrong: The return value of such a listener is ignored.",
+      "Correct: It cancels the browser default submission, including the navigation.",
+      "Wrong: Changing a field is a different event from submitting, so cancelling there has no effect on the navigation."
+    ],
+    "explanation": "Handle the form submit event and call preventDefault there, which covers button clicks and Enter. Note that return false only works in inline or on* handlers (and in jQuery it means something else)."
+  },
+  {
+    "id": "dom-009",
+    "topic": "dom",
+    "difficulty": 3,
+    "question": "Why might calling preventDefault() inside a touchmove listener do nothing and log a console warning?",
+    "options": [
+      "touchmove events are never cancelable on any element type",
+      "preventDefault only works during the capture phase",
+      "The listener is passive, explicitly or by browser default",
+      "The handler is an arrow function, so it has no access to the event object"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: They can be cancelable; it depends on how the listener is registered and the scroll state.",
+      "Wrong: Cancellation works in any phase for a cancelable event.",
+      "Correct: A passive listener promises not to cancel, so the browser can scroll without waiting for it.",
+      "Wrong: Arrow functions receive arguments normally; only this and arguments differ."
+    ],
+    "explanation": "Passive listeners keep scrolling smooth. Chrome treats touchstart, touchmove and wheel listeners on window, document and body as passive by default. Pass { passive: false } when you truly need to cancel, or prefer CSS touch-action."
+  },
+  {
+    "id": "dom-010",
+    "topic": "dom",
+    "difficulty": 2,
+    "question": "Which of these does NOT bubble?",
+    "options": [
+      "click",
+      "focus",
+      "keydown",
+      "input"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: Click travels up the tree, which is why delegated click handlers work.",
+      "Correct: focus and blur fire on the element only; focusin and focusout are the bubbling versions.",
+      "Wrong: Keyboard events propagate to ancestors, enabling global shortcuts.",
+      "Wrong: The input event bubbles, so a form can watch all of its fields."
+    ],
+    "explanation": "focus, blur, mouseenter, mouseleave and load on resources do not bubble. For delegation use focusin/focusout, or listen in the capture phase."
+  },
+  {
+    "id": "dom-011",
+    "topic": "dom",
+    "difficulty": 2,
+    "question": "What is the difference between mouseover and mouseenter?",
+    "options": [
+      "mouseover also refires across descendants; mouseenter does not",
+      "mouseenter bubbles up through ancestors and mouseover does not",
+      "mouseover fires only for a mouse and mouseenter only for touch",
+      "They are aliases; the newer name replaced the older one"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: That is why hover menus built on the bubbling one can flicker.",
+      "Wrong: The word enter does not mean the event enters each ancestor in turn. Think about what happens as the pointer crosses child elements.",
+      "Wrong: Both are mouse events; neither is a touch-specific API.",
+      "Wrong: Their firing behaviour differs noticeably when the element has children."
+    ],
+    "explanation": "mouseenter/mouseleave treat the element and its subtree as one area; mouseover/mouseout fire on every boundary crossing. Mention pointer events as the unified modern API."
+  },
+  {
+    "id": "dom-012",
+    "topic": "dom",
+    "difficulty": 2,
+    "question": "How do you make a listener run at most once?",
+    "options": [
+      "el.addEventListener('click', fn, { passive: true })",
+      "el.addEventListener('click', fn, true)",
+      "el.onclickonce = fn",
+      "el.addEventListener('click', fn, { once: true })"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: This option is about not cancelling the default action; it does not limit how often the handler runs.",
+      "Wrong: A boolean third argument selects the propagation phase, not the number of calls.",
+      "Wrong: No such event handler property exists, so assigning it just creates an unused property.",
+      "Correct: The browser removes the listener automatically after its first invocation."
+    ],
+    "explanation": "addEventListener accepts { capture, once, passive, signal }. Listing these options is a quick way to show depth."
+  },
+  {
+    "id": "dom-013",
+    "topic": "dom",
+    "difficulty": 2,
+    "question": "Why does el.removeEventListener('click', () => save()) fail to remove a listener added with an identical arrow?",
+    "options": [
+      "Arrow functions cannot be used as event listeners",
+      "removeEventListener only works for listeners added in the capture phase",
+      "Listeners cannot be removed once an event has fired",
+      "Removal needs the same function reference"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: They work fine as listeners; only removal of an anonymous one is the problem.",
+      "Wrong: It works for either phase as long as the capture flag matches.",
+      "Wrong: Removal is allowed at any time.",
+      "Correct: Two functions with the same source are still different objects."
+    ],
+    "explanation": "Keep a reference to the handler, or pass an AbortSignal and call controller.abort() to drop many listeners at once. The signal approach is a strong modern answer."
+  },
+  {
+    "id": "dom-014",
+    "topic": "dom",
+    "difficulty": 2,
+    "question": "What does a <script defer src=\"...\"> do?",
+    "options": [
+      "Downloads in parallel and executes as soon as it arrives, in any order",
+      "Waits until the load event, then downloads and runs it",
+      "Downloads in parallel, runs after parsing, keeps order",
+      "Blocks the parser while downloading and runs immediately"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: That is the behaviour of the other non-blocking attribute.",
+      "Wrong: The download starts immediately; only execution is postponed, and not until load.",
+      "Correct: Deferred scripts keep their relative order and see the full DOM.",
+      "Wrong: That describes a plain script tag with no attributes."
+    ],
+    "explanation": "Plain scripts block parsing; async runs whenever ready; defer runs after parsing in order. Module scripts are deferred by default."
+  },
+  {
+    "id": "dom-015",
+    "topic": "dom",
+    "difficulty": 1,
+    "question": "Which script attribute suits an independent analytics snippet where execution order does not matter?",
+    "options": [
+      "defer",
+      "async",
+      "No attribute, placed in <head>",
+      "nomodule"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: It works, but it deliberately preserves order and waits for parsing, which this case does not require and which delays the snippet.",
+      "Correct: It fetches in parallel and runs as soon as available, independent of other scripts.",
+      "Wrong: That halts HTML parsing for a script nothing on the page depends on.",
+      "Wrong: This attribute only tells module-capable browsers to skip the script entirely."
+    ],
+    "explanation": "Use async for independent third-party scripts and defer for application code that needs the DOM or ordering."
+  },
+  {
+    "id": "dom-016",
+    "topic": "dom",
+    "difficulty": 1,
+    "question": "What is the difference between DOMContentLoaded and load?",
+    "options": [
+      "DOMContentLoaded: HTML parsed; load: all resources finished too",
+      "load: HTML parsed; DOMContentLoaded: all resources finished too",
+      "DOMContentLoaded waits for images and styles; load does not",
+      "They fire at the same moment; one is just the legacy name"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: The first is about the document tree, the second about the whole page.",
+      "Wrong: Full resource loading cannot finish before the document has been parsed.",
+      "Wrong: Image loading is precisely what the earlier event does not wait for.",
+      "Wrong: On pages with large assets they can be seconds apart."
+    ],
+    "explanation": "Initialise DOM code on DOMContentLoaded; use load only when you need dimensions of images or other resources. A defer or module script often needs neither."
+  },
+  {
+    "id": "dom-017",
+    "topic": "dom",
+    "difficulty": 2,
+    "question": "What is the difference between reflow (layout) and repaint?",
+    "options": [
+      "Reflow recalculates geometry; repaint only redraws pixels",
+      "Repaint recalculates geometry; reflow only redraws the colours",
+      "Reflow reloads the HTML from the server",
+      "They are the same step with two names"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: A layout change normally forces painting too, but a colour change does not force layout.",
+      "Wrong: The names mislead here: ask which word suggests arranging things on the page and which suggests only colouring them again.",
+      "Wrong: Nothing is refetched; this is purely in-memory rendering work.",
+      "Wrong: They are distinct pipeline stages with different costs."
+    ],
+    "explanation": "The pipeline is style, layout, paint, composite. Animating transform and opacity can stay on the compositor, which is the standard performance answer."
+  },
+  {
+    "id": "dom-018",
+    "topic": "dom",
+    "difficulty": 3,
+    "question": "Why is this loop slow on a large list?",
+    "code": "for (const el of document.querySelectorAll('.item')) {\n  const w = box.offsetWidth;\n  el.style.width = w + 'px';\n}",
+    "options": [
+      "querySelectorAll returns a live collection that grows during the loop",
+      "Setting style.width triggers a network request per item",
+      "for...of cannot iterate a NodeList efficiently, so an index loop fixes it",
+      "Reading layout after each write forces a reflow every time"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: The NodeList it returns is static.",
+      "Wrong: Inline style changes are local and never hit the network.",
+      "Wrong: NodeList is iterable and the iteration style is not the cost here.",
+      "Correct: Reading offsetWidth after mutating styles makes the browser flush pending layout immediately."
+    ],
+    "explanation": "Batch all reads first, then all writes, or schedule writes in requestAnimationFrame. Say the term forced synchronous layout."
+  },
+  {
+    "id": "dom-019",
+    "topic": "dom",
+    "difficulty": 2,
+    "question": "What is a DocumentFragment used for?",
+    "options": [
+      "Creating an isolated DOM with its own scoped styles",
+      "Caching nodes so they survive a page reload",
+      "Building a subtree off-document and inserting it in one operation",
+      "Splitting one HTML file into several network chunks"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: Style encapsulation comes from shadow DOM, not from this object.",
+      "Wrong: It lives only in memory for the current page.",
+      "Correct: Appending the fragment moves its children into the target without adding a wrapper element.",
+      "Wrong: It has nothing to do with how documents are delivered."
+    ],
+    "explanation": "A fragment is a lightweight parentless container. It avoids repeated live insertions and leaves no extra node behind."
+  },
+  {
+    "id": "dom-020",
+    "topic": "dom",
+    "difficulty": 2,
+    "question": "How does getElementsByClassName differ from querySelectorAll?",
+    "options": [
+      "The first returns a static array of elements; the second returns a live NodeList that auto-updates",
+      "The first returns a live HTMLCollection; the second returns a static NodeList",
+      "Both return live collections",
+      "querySelectorAll returns only the first match"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: Neither returns a real array, and the liveness is reversed.",
+      "Correct: A live collection updates as the DOM changes, which can surprise loops that remove or add matches.",
+      "Wrong: Only one of these two reflects later DOM changes.",
+      "Wrong: Returning a single element is what querySelector does."
+    ],
+    "explanation": "Live collections reflect mutations; static ones are snapshots. Convert with Array.from when you need array methods like map."
+  },
+  {
+    "id": "dom-021",
+    "topic": "dom",
+    "difficulty": 1,
+    "question": "A user types a comment that will be shown on the page. Which property is safe for inserting it as plain text?",
+    "options": [
+      "innerHTML",
+      "textContent",
+      "outerHTML",
+      "insertAdjacentHTML"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: The string is parsed as HTML, so attacker-supplied markup becomes real elements.",
+      "Correct: The string is inserted as a text node, so markup is never parsed.",
+      "Wrong: It parses the string as markup and replaces the element itself.",
+      "Wrong: As its name says, it parses the input as HTML."
+    ],
+    "explanation": "Use textContent for untrusted text; HTML-parsing sinks need sanitisation. textContent is also cheaper than innerText, which depends on layout."
+  },
+  {
+    "id": "dom-022",
+    "topic": "dom",
+    "difficulty": 2,
+    "question": "What is the difference between innerText and textContent?",
+    "options": [
+      "innerText follows rendering and CSS; textContent takes all text",
+      "textContent parses HTML markup, while innerText never does",
+      "innerText includes hidden content; textContent skips all of it",
+      "textContent works only on form inputs"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: Because it respects styling, innerText can force layout.",
+      "Wrong: Neither of them parses markup when assigned.",
+      "Wrong: innerText is meant to approximate what a user would see and copy, so consider what a user cannot see.",
+      "Wrong: Inputs expose their typed text through value, not through this."
+    ],
+    "explanation": "textContent is the raw text of the subtree; innerText approximates what the user sees. Prefer textContent unless you need the visual result."
+  },
+  {
+    "id": "dom-023",
+    "topic": "dom",
+    "difficulty": 2,
+    "question": "An input was rendered as <input value=\"a\">. The user types \"b\" so it shows \"ab\". What do the two reads return?",
+    "options": [
+      "Both return 'ab'",
+      "Both return 'a'",
+      "input.value is 'a', input.getAttribute('value') is 'ab'",
+      "input.value is 'ab', input.getAttribute('value') is 'a'"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: Typing does not rewrite the HTML attribute.",
+      "Wrong: The live property must reflect what the user sees in the field.",
+      "Wrong: This assumes typing edits the HTML source while the JavaScript object stays frozen at its initial state.",
+      "Correct: The property holds live state; the attribute keeps the initial markup value."
+    ],
+    "explanation": "Attributes come from HTML, properties live on the DOM object, and they do not always stay in sync. This is the root of controlled versus uncontrolled input discussions."
+  },
+  {
+    "id": "dom-024",
+    "topic": "dom",
+    "difficulty": 1,
+    "question": "How is data-user-id=\"7\" read from an element in JavaScript?",
+    "options": [
+      "el.dataset.userId, which gives the number 7",
+      "el.dataset['user-id']",
+      "el.dataset.userId, which gives the string '7'",
+      "el.data.userId"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: Attribute values are never converted to numbers automatically.",
+      "Wrong: The hyphenated form is not how dataset exposes the key, so this is undefined.",
+      "Correct: dataset converts hyphenated names to camelCase and all values are strings.",
+      "Wrong: Elements have no data property for this."
+    ],
+    "explanation": "data-* attributes map to el.dataset with camelCased keys, always as strings. Convert explicitly with Number()."
+  },
+  {
+    "id": "dom-025",
+    "topic": "dom",
+    "difficulty": 2,
+    "question": "What is the virtual DOM idea, as used by React, meant to do?",
+    "options": [
+      "Make every update faster than hand-written DOM code can be",
+      "Run the real DOM inside a Web Worker",
+      "Diff two UI descriptions and patch only what changed",
+      "Encapsulate component styles from the rest of the page"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: Diffing is extra work; carefully targeted manual updates can beat it.",
+      "Wrong: The structure is plain JavaScript objects and does not move the DOM anywhere.",
+      "Correct: It enables declarative code with targeted updates.",
+      "Wrong: Style isolation is a shadow DOM or tooling concern."
+    ],
+    "explanation": "A virtual DOM is a JavaScript representation reconciled against the previous one; keys help match list items. Say it buys developer ergonomics with good enough performance."
+  },
+  {
+    "id": "dom-026",
+    "topic": "dom",
+    "difficulty": 3,
+    "question": "What is the critical rendering path order?",
+    "options": [
+      "Paint, layout, build the render tree, composite",
+      "Build DOM and CSSOM, create the render tree, layout, paint, composite",
+      "Build DOM, layout, then download CSS, paint",
+      "Execute all JavaScript, then parse the HTML and CSS, then run layout and paint"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: Nothing can be painted before the browser knows what and where.",
+      "Correct: Geometry needs styled nodes, and painting needs geometry.",
+      "Wrong: Layout waits for stylesheets because styles determine sizes.",
+      "Wrong: Scripts are encountered during parsing, not necessarily all run beforehand."
+    ],
+    "explanation": "CSS is render-blocking and classic scripts are parser-blocking. Optimise by inlining critical CSS, deferring scripts and reducing blocking requests."
+  },
+  {
+    "id": "dom-027",
+    "topic": "dom",
+    "difficulty": 3,
+    "question": "Why is requestAnimationFrame preferred over setInterval for visual animation?",
+    "options": [
+      "It runs just before the next repaint and usually pauses in hidden tabs",
+      "It runs on a separate rendering thread, so a busy main thread can never delay it",
+      "It guarantees exactly 60 evenly spaced calls per second on every device and display",
+      "It is a microtask, so it runs before any other code"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: It aligns work with frames, avoiding wasted or doubled updates.",
+      "Wrong: The callback still runs on the main thread and can be delayed by long tasks.",
+      "Wrong: The rate follows the display and can be 120 Hz or lower under load.",
+      "Wrong: It is part of the rendering step and is not scheduled on the microtask queue."
+    ],
+    "explanation": "Use rAF with the timestamp argument to compute progress, so speed does not depend on refresh rate."
+  },
+  {
+    "id": "dom-028",
+    "topic": "dom",
+    "difficulty": 3,
+    "question": "A button is clicked by a real user. It has two listeners, each queueing a microtask. What is logged?",
+    "code": "btn.addEventListener('click', () => {\n  queueMicrotask(() => console.log('micro A'));\n  console.log('A');\n});\nbtn.addEventListener('click', () => {\n  queueMicrotask(() => console.log('micro B'));\n  console.log('B');\n});",
+    "options": [
+      "A, B, micro A, micro B",
+      "micro A, micro B, A, B",
+      "A, micro B, B, micro A",
+      "A, micro A, B, micro B"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: That ordering happens when the dispatch is triggered by script, such as el.click(), because the stack never empties in between.",
+      "Wrong: Microtasks cannot run before the synchronous code that queued them.",
+      "Wrong: A microtask cannot run before the listener that creates it has executed.",
+      "Correct: With a user-initiated dispatch the stack is empty between listeners, so the microtask checkpoint runs after each one."
+    ],
+    "explanation": "Microtasks run when the JS stack empties. User clicks give a checkpoint between listeners; button.click() does not. This is a favourite senior trap."
+  },
+  {
+    "id": "dom-029",
+    "topic": "dom",
+    "difficulty": 3,
+    "question": "Listeners are registered as shown and the inner button is clicked. What is the log order?",
+    "code": "outer.addEventListener('click', () => log('outer bubble'));\ninner.addEventListener('click', () => log('inner bubble'));\nouter.addEventListener('click', () => log('outer capture'), true);\ninner.addEventListener('click', () => log('inner capture'), true);",
+    "options": [
+      "outer capture, inner bubble, outer bubble, inner capture",
+      "outer capture, inner capture, inner bubble, outer bubble",
+      "inner bubble, inner capture, outer capture, outer bubble",
+      "outer capture, inner bubble, inner capture, outer bubble"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: This lets the event leave the button and reach the ancestor before the second listener on the button has run.",
+      "Correct: The capture pass calls the outer and then the inner capture listener; the bubble pass calls the inner and then the outer bubble listener.",
+      "Wrong: The ancestor capture listener is reached before the event ever arrives at the button.",
+      "Wrong: This runs the listeners on the clicked element purely in the order they were added. Current browsers look at the capture flag there too."
+    ],
+    "explanation": "Current browsers (following the DOM spec) run capture listeners before non-capture ones, even on the target itself: down the path with capture, then back up with bubble. Older explanations said target listeners fire in registration order, so say that this changed."
+  },
+  {
+    "id": "dom-030",
+    "topic": "dom",
+    "difficulty": 3,
+    "question": "What does shadow DOM provide?",
+    "options": [
+      "A security sandbox that stops page scripts from ever reading or changing the nodes inside",
+      "A hidden copy of the DOM used for diffing",
+      "An encapsulated subtree with selectors and styles scoped to it",
+      "A separate thread for rendering components"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: Open roots are reachable through shadowRoot, and it is not designed as a security boundary.",
+      "Wrong: Diffing structures are a framework technique, unrelated to this browser feature.",
+      "Correct: Outside selectors do not match inside, and inside styles do not leak out.",
+      "Wrong: It runs on the same main thread as the rest of the page."
+    ],
+    "explanation": "Shadow DOM is the encapsulation part of Web Components alongside custom elements and templates. Inherited properties and CSS variables still cross the boundary."
+  },
+  {
+    "id": "dom-031",
+    "topic": "dom",
+    "difficulty": 1,
+    "question": "How do you send a custom event with data from a component?",
+    "options": [
+      "el.emit(new CustomEvent('saved'), { detail: 1 })",
+      "el.dispatchEvent(new CustomEvent('saved', { detail: 1 }))",
+      "el.addEventListener('saved', { detail: 1 })",
+      "el.dispatchEvent('saved', { detail: 1 })"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: DOM elements have no emit method; that belongs to Node style emitters.",
+      "Correct: The payload goes in detail, and bubbling must be requested explicitly.",
+      "Wrong: This registers a listener and does not fire anything.",
+      "Wrong: dispatchEvent takes a single event object, not a name and a payload."
+    ],
+    "explanation": "CustomEvent carries data in detail; dispatchEvent runs listeners synchronously. Set bubbles and, for shadow DOM, composed."
+  },
+  {
+    "id": "dom-032",
+    "topic": "dom",
+    "difficulty": 2,
+    "question": "When the same element is appended to a second parent with appendChild, what happens?",
+    "options": [
+      "It is moved: removed from the first parent and added to the second",
+      "It appears in both places, and later edits show up in both",
+      "A deep copy, including listeners, is created in the second parent",
+      "It throws a HierarchyRequestError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: A node can have only one parent.",
+      "Wrong: One node object cannot be in two positions in the tree.",
+      "Wrong: Copying only happens when you call cloneNode yourself.",
+      "Wrong: That error is for invalid trees, such as appending an ancestor into its own descendant."
+    ],
+    "explanation": "DOM insertion methods move existing nodes. Use cloneNode(true) for a copy, remembering that listeners added with addEventListener are not copied."
+  },
+  {
+    "id": "dom-033",
+    "topic": "dom",
+    "difficulty": 2,
+    "question": "Which approach is best for rendering 100,000 rows in a scrollable list?",
+    "options": [
+      "Virtualise: keep only the visible rows plus a small buffer in the DOM",
+      "Insert all rows at once through a DocumentFragment to avoid repeated reflows",
+      "Set display: none on off-screen rows after creating them all",
+      "Use one event listener per row to keep handling local"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: DOM size stays roughly constant however long the data is.",
+      "Wrong: That reduces insertion churn but still leaves a huge tree to style and lay out.",
+      "Wrong: All the nodes are still created and held in memory.",
+      "Wrong: Adding listeners increases memory and does nothing about rendering cost."
+    ],
+    "explanation": "Windowing is the standard answer (FlatList does the same in React Native). CSS content-visibility can help for moderate sizes."
+  },
+  {
+    "id": "dom-034",
+    "topic": "dom",
+    "difficulty": 1,
+    "question": "What does el.classList.toggle('open') do?",
+    "options": [
+      "Replaces every class on the element with the single class open",
+      "Shows or hides the element by switching its display style",
+      "Adds the class if absent, removes it if present",
+      "Returns whether the class exists and leaves the element unchanged"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: Assigning className would overwrite the list; this method only touches the named token.",
+      "Wrong: It only edits the class list; any visual change comes from your CSS.",
+      "Correct: It also returns true when the class ends up present.",
+      "Wrong: It is a mutating call; contains is the read-only check."
+    ],
+    "explanation": "classList offers add, remove, toggle, contains and replace, and does not disturb other classes. toggle takes an optional boolean to force a state."
+  },
+  {
+    "id": "dom-035",
+    "topic": "dom",
+    "difficulty": 2,
+    "question": "What does element.getBoundingClientRect() report?",
+    "options": [
+      "The element's position measured from the top of the whole document",
+      "Only the CSS width and height written in the element's stylesheet rules",
+      "The size of the element's content before any CSS transform or border",
+      "The element's size and position relative to the viewport"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: Scrolling changes the values it returns, so they are not document based.",
+      "Wrong: It measures the rendered box, whatever produced it.",
+      "Wrong: The rectangle includes padding and border and reflects transforms.",
+      "Correct: Add window.scrollY if you need document coordinates."
+    ],
+    "explanation": "It returns top, left, width, height and friends for the rendered border box. Calling it after a style write forces layout, so batch reads."
+  },
+  {
+    "id": "dom-036",
+    "topic": "dom",
+    "difficulty": 2,
+    "question": "What is true of <script type=\"module\"> compared with a classic script?",
+    "options": [
+      "It is deferred by default and runs in strict mode",
+      "It blocks HTML parsing until it and all of its imports have run",
+      "Its top-level variables become properties of the window object",
+      "It runs again each time another script imports the same file"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: It also has its own top-level scope.",
+      "Wrong: Module fetching happens alongside parsing and execution waits until the document is parsed.",
+      "Wrong: Module scope is private, so nothing is added to the global object automatically.",
+      "Wrong: A module is evaluated once per URL and then shared."
+    ],
+    "explanation": "Modules are deferred, strict, scoped to the file and fetched with CORS rules. Add async if the module should run as soon as it is ready."
+  }
+]

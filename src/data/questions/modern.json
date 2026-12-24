@@ -1,0 +1,694 @@
+[
+  {
+    "id": "modern-001",
+    "topic": "modern",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const user = { profile: null };\nconsole.log(user.profile?.name);\nconsole.log(user.settings?.theme);",
+    "check": "output",
+    "options": [
+      "null, undefined",
+      "undefined, undefined",
+      "TypeError",
+      "null, null"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: it is tempting to think the null is passed through, but a short-circuited chain does not hand back the value it stopped on.",
+      "Correct: optional chaining short-circuits to undefined when the value on its left is null or undefined.",
+      "Wrong: a plain dot access would throw here, but `?.` exists precisely to guard the access on a nullish value.",
+      "Wrong: a short-circuited chain never produces null, whatever the nullish input was."
+    ],
+    "explanation": "`?.` stops evaluating and yields undefined when its left side is null or undefined. In an interview, say it guards only the reference immediately before it and is not a substitute for validating required data."
+  },
+  {
+    "id": "modern-002",
+    "topic": "modern",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log(0 || 'a', 0 ?? 'a', '' || 'b', null ?? 'c');",
+    "check": "output",
+    "options": [
+      "a 0 b c",
+      "a a b c",
+      "0 0  c",
+      "a 0 b null"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: `||` falls back on any falsy value, while `??` falls back only on null or undefined.",
+      "Wrong: this treats `??` like `||`. Zero is falsy but it is not nullish.",
+      "Wrong: this treats `||` like `??`. Zero and the empty string are falsy, so `||` moves past them.",
+      "Wrong: null is exactly one of the two values that makes `??` use its right side."
+    ],
+    "explanation": "`??` was added in ES2020 so that legitimate values such as 0, '' and false survive defaulting. Say: use `??` for defaults, `||` only when every falsy value should be replaced."
+  },
+  {
+    "id": "modern-003",
+    "topic": "modern",
+    "difficulty": 2,
+    "question": "What happens with `const x = a || b ?? c;`?",
+    "options": [
+      "It evaluates left to right, exactly as `(a || b) ?? c` would",
+      "It evaluates as `a || (b ?? c)` because `??` binds more tightly",
+      "It parses fine but throws a TypeError whenever `a` is falsy",
+      "It is a SyntaxError, because mixing these two operators needs parentheses"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: the language deliberately refuses to pick a grouping for you, so there is no implicit left-to-right reading.",
+      "Wrong: no relative precedence between these two was defined for unparenthesised mixing.",
+      "Wrong: the problem is detected while parsing, before any value is looked at.",
+      "Correct: the grammar forbids combining `??` directly with `||` or `&&` without parentheses."
+    ],
+    "explanation": "To avoid silent precedence bugs, mixing `??` with `||` or `&&` is an early error. Write `(a || b) ?? c` or `a || (b ?? c)` to state your intent."
+  },
+  {
+    "id": "modern-004",
+    "topic": "modern",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "let a = 0, b = 1, c = null;\na ||= 5;\nb &&= 9;\nc ??= 7;\nconsole.log(a, b, c);",
+    "check": "output",
+    "options": [
+      "0 9 7",
+      "5 1 7",
+      "5 9 7",
+      "5 9 null"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: zero is falsy, so the OR assignment does write to that variable.",
+      "Wrong: `&&=` assigns precisely when the current value is truthy, and 1 is truthy.",
+      "Correct: `||=` assigns when the left is falsy, `&&=` when it is truthy, `??=` when it is nullish.",
+      "Wrong: null is nullish, which is the exact condition under which `??=` assigns."
+    ],
+    "explanation": "ES2021 logical assignment operators short-circuit: the right side is not evaluated and no assignment happens unless the condition holds. That matters for setters and frozen objects."
+  },
+  {
+    "id": "modern-005",
+    "topic": "modern",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "let calls = 0;\nconst obj = null;\nconst r = obj?.items[++calls].name;\nconsole.log(r, calls);",
+    "check": "output",
+    "options": [
+      "undefined 1",
+      "undefined 0",
+      "TypeError",
+      "null 0"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: short-circuiting is not limited to the one property access; the bracket expression is never evaluated.",
+      "Correct: once `obj?.` short-circuits, the rest of the whole chain, including the index expression, is skipped.",
+      "Wrong: you do not need another `?.` after items, because nothing after the nullish point runs.",
+      "Wrong: the result of a short-circuited chain is not the nullish value that stopped it."
+    ],
+    "explanation": "Optional chaining short-circuits the entire remaining member chain, side effects included. Parentheses would end the chain and change that behaviour."
+  },
+  {
+    "id": "modern-006",
+    "topic": "modern",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const arr = [10, 20, 30];\nconsole.log(arr.at(-1), arr[-1], 'abc'.at(-2));",
+    "check": "output",
+    "options": [
+      "30 undefined b",
+      "30 30 b",
+      "undefined undefined undefined",
+      "30 undefined c"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: `at()` counts negative indexes from the end; bracket access treats -1 as an ordinary property name.",
+      "Wrong: square brackets have no negative indexing in JavaScript, unlike Python.",
+      "Wrong: `at()` was designed (ES2022) to accept negative integers.",
+      "Wrong: -2 means the second from the end, not the last character."
+    ],
+    "explanation": "`at()` exists on arrays, strings and typed arrays and replaces `arr[arr.length - 1]`. `arr[-1]` looks up the string key \"-1\"."
+  },
+  {
+    "id": "modern-007",
+    "topic": "modern",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const nums = [3, 1, 2];\nconst sorted = nums.toSorted();\nconst changed = nums.with(0, 9);\nconsole.log(nums, sorted, changed);",
+    "check": "output",
+    "options": [
+      "[ 1, 2, 3 ] [ 1, 2, 3 ] [ 9, 2, 3 ]",
+      "[ 9, 1, 2 ] [ 1, 2, 3 ] [ 9, 1, 2 ]",
+      "[ 3, 1, 2 ] [ 3, 1, 2 ] [ 9, 1, 2 ]",
+      "[ 3, 1, 2 ] [ 1, 2, 3 ] [ 9, 1, 2 ]"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: this assumes `toSorted` sorts in place like `sort` does. The \"to\" versions copy.",
+      "Wrong: `with` is not an assignment to the source array.",
+      "Wrong: `toSorted` really does sort the copy it returns.",
+      "Correct: both methods return new arrays and leave the original untouched."
+    ],
+    "explanation": "ES2023 added `toSorted`, `toReversed`, `toSpliced` and `with` as non-mutating counterparts. They are the natural choice for React state updates."
+  },
+  {
+    "id": "modern-008",
+    "topic": "modern",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const items = [1, 2, 3, 4, 5];\nconst g = Object.groupBy(items, n => n % 2 ? 'odd' : 'even');\nconsole.log(g.odd, g.even);",
+    "check": "output",
+    "options": [
+      "[ 2, 4 ] [ 1, 3, 5 ]",
+      "3 2",
+      "[ 1, 3, 5 ] [ 2, 4 ]",
+      "TypeError"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: `n % 2` is 1, which is truthy, for odd numbers, so follow the ternary again.",
+      "Wrong: groupBy collects the elements themselves, it does not count them.",
+      "Correct: each element is pushed into the array under the key returned by the callback, keeping original order.",
+      "Wrong: this is a standard static method (ES2024); it is `Array.prototype.group` that never shipped."
+    ],
+    "explanation": "`Object.groupBy` returns a null-prototype object; `Map.groupBy` is the variant for non-string keys. Before ES2024 this was written with `reduce`."
+  },
+  {
+    "id": "modern-009",
+    "topic": "modern",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const g = Object.groupBy(['a', 'b'], x => x);\nconsole.log(typeof g.toString, Object.getPrototypeOf(g));",
+    "check": "output",
+    "options": [
+      "function null",
+      "undefined null",
+      "function [Object: null prototype] {}",
+      "TypeError"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: with a null prototype there is nowhere for toString to be inherited from.",
+      "Correct: the result has no prototype, so inherited methods such as toString are absent.",
+      "Wrong: this expects the usual object prototype, but the grouped result is not created like an object literal.",
+      "Wrong: reading a missing property is just undefined, and getPrototypeOf works on any object."
+    ],
+    "explanation": "A null prototype means group names such as \"toString\" or \"__proto__\" cannot collide with inherited members. Use `Object.hasOwn(g, key)` rather than `g.hasOwnProperty`."
+  },
+  {
+    "id": "modern-010",
+    "topic": "modern",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "class Counter {\n  #count = 0;\n  inc() { this.#count++; return this; }\n  get value() { return this.#count; }\n}\nconst c = new Counter().inc().inc();\nconsole.log(c.value, c['#count'], Object.keys(c));",
+    "check": "output",
+    "options": [
+      "2 undefined []",
+      "2 2 []",
+      "2 undefined [ '#count' ]",
+      "TypeError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: private fields are not properties, so bracket access and key enumeration cannot see them.",
+      "Wrong: `'#count'` is just an ordinary string key that was never defined.",
+      "Wrong: private names never show up in reflection APIs.",
+      "Wrong: only real `#name` syntax outside the class is rejected; a string key is a normal lookup."
+    ],
+    "explanation": "`#` fields are enforced by the language, unlike the underscore convention or TypeScript's `private`. Accessing `obj.#x` outside the class body is a SyntaxError."
+  },
+  {
+    "id": "modern-011",
+    "topic": "modern",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "class Box {\n  #v = 1;\n  static isBox(o) { return #v in o; }\n}\nconsole.log(Box.isBox(new Box()), Box.isBox({ '#v': 1 }));",
+    "check": "output",
+    "options": [
+      "true true",
+      "SyntaxError",
+      "false false",
+      "true false"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: a string property that happens to start with # has nothing to do with the private name.",
+      "Wrong: `#name in obj` is valid inside the declaring class since ES2022.",
+      "Wrong: a real instance does receive the private field during construction.",
+      "Correct: `#v in o` is the brand check that is true only for objects that carry that private field."
+    ],
+    "explanation": "The ergonomic brand check avoids wrapping private access in try/catch. It is a stronger test than `instanceof`, which can be faked through the prototype chain."
+  },
+  {
+    "id": "modern-012",
+    "topic": "modern",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "class A {\n  static count;\n  static { this.count = 40 + 2; }\n}\nconsole.log(A.count);",
+    "check": "output",
+    "options": [
+      "undefined",
+      "SyntaxError",
+      "42",
+      "NaN"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: this assumes the block waits for `new`. Static blocks do not depend on instances.",
+      "Wrong: static initialization blocks are standard since ES2022.",
+      "Correct: a static block runs once when the class is evaluated, with `this` bound to the class.",
+      "Wrong: nothing here is added to undefined; the block assigns a fresh value."
+    ],
+    "explanation": "Static blocks allow multi-statement static setup with access to private fields. They run in declaration order alongside static field initializers."
+  },
+  {
+    "id": "modern-013",
+    "topic": "modern",
+    "difficulty": 2,
+    "question": "Which statement about top-level `await` is correct?",
+    "options": [
+      "Any script file, as long as the engine supports ES2022 or newer",
+      "Only ES modules, and importers wait for it to finish",
+      "It blocks the whole thread until the awaited promise settles",
+      "Importers run at once and receive the exports as pending promises"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: classic scripts and CommonJS files are not parsed with await allowed at the top level.",
+      "Correct: the awaiting module delays evaluation of the modules that depend on it.",
+      "Wrong: nothing is blocked; timers, events and unrelated module branches keep running.",
+      "Wrong: import bindings are not turned into promises; the module graph orders evaluation instead."
+    ],
+    "explanation": "Top-level await (ES2022) is a module-only feature. Mention its cost: a slow await delays every module that depends on it."
+  },
+  {
+    "id": "modern-014",
+    "topic": "modern",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const e = new Error('save failed', { cause: new TypeError('bad id') });\nconsole.log(e.message, e.cause.name, e.cause.message);",
+    "check": "output",
+    "options": [
+      "save failed TypeError bad id",
+      "bad id TypeError bad id",
+      "save failed: bad id TypeError bad id",
+      "TypeError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the `cause` option is stored as is on the new error, leaving its own message unchanged.",
+      "Wrong: a cause does not overwrite the outer message.",
+      "Wrong: messages are not concatenated automatically.",
+      "Wrong: passing an options object to Error is valid since ES2022, so nothing throws."
+    ],
+    "explanation": "`{ cause }` preserves the original failure while adding context. It is the standard way to wrap and rethrow."
+  },
+  {
+    "id": "modern-015",
+    "topic": "modern",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const a = new Set([1, 2, 3]);\nconst b = new Set([3, 4]);\nconsole.log([...a.intersection(b)], [...a.difference(b)], a.size);",
+    "check": "output",
+    "options": [
+      "[ 3 ] [ 1, 2, 4 ] 3",
+      "[ 3 ] [ 1, 2 ] 2",
+      "TypeError",
+      "[ 3 ] [ 1, 2 ] 3"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: that describes the symmetric difference; `difference` only keeps members of the receiver.",
+      "Wrong: `difference` does not delete anything from the original set.",
+      "Wrong: these methods are standard since ES2025 and available in current runtimes.",
+      "Correct: the ES2025 set methods return new Sets and do not modify either input."
+    ],
+    "explanation": "ES2025 added union, intersection, difference, symmetricDifference, isSubsetOf, isSupersetOf and isDisjointFrom. They replace spread-and-filter helpers."
+  },
+  {
+    "id": "modern-016",
+    "topic": "modern",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "function* naturals() { let n = 1; while (true) yield n++; }\nconst r = naturals().filter(n => n % 2).map(n => n * 10).take(3).toArray();\nconsole.log(r);",
+    "check": "output",
+    "options": [
+      "[ 10, 20, 30 ]",
+      "[ 10, 30 ]",
+      "[ 10, 30, 50 ]",
+      "RangeError"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: the filter keeps only values where `n % 2` is non-zero.",
+      "Wrong: `take(3)` limits the number of results after filtering, not the number of source values read.",
+      "Correct: iterator helpers are lazy, so values are pulled one at a time until three have passed.",
+      "Wrong: the infinite source is never materialised, so memory does not blow up."
+    ],
+    "explanation": "ES2025 sync iterator helpers (map, filter, take, drop, flatMap, reduce, toArray and more) work lazily on any iterator. Array methods would need the whole collection first."
+  },
+  {
+    "id": "modern-017",
+    "topic": "modern",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "Promise.try(() => { throw new RangeError('x'); })\n  .catch(e => console.log('caught', e.name));\nconsole.log('after');",
+    "check": "output",
+    "options": [
+      "caught RangeError, after",
+      "after, caught RangeError",
+      "RangeError",
+      "after"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the callback runs synchronously, but check when promise reactions run.",
+      "Correct: `Promise.try` turns a synchronous throw into a rejection, which the catch handles later.",
+      "Wrong: the throw does not escape, because the helper captures it.",
+      "Wrong: the rejection is real and it does reach the attached handler."
+    ],
+    "explanation": "`Promise.try(fn)` (ES2025) calls fn immediately and wraps either its result or its exception in a promise. It is handy when fn may be sync or async."
+  },
+  {
+    "id": "modern-018",
+    "topic": "modern",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const { promise, resolve } = Promise.withResolvers();\npromise.then(v => console.log('got', v));\nresolve(1);\nresolve(2);\nconsole.log('sync');",
+    "check": "output",
+    "options": [
+      "sync, got 1",
+      "sync, got 2",
+      "got 1, sync",
+      "sync, got 1, got 2"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: a promise settles only once, and its handlers run asynchronously.",
+      "Wrong: later calls to resolve are ignored once the promise has been resolved.",
+      "Wrong: even an already resolved promise defers its callbacks.",
+      "Wrong: a then handler fires a single time; promises are not event emitters."
+    ],
+    "explanation": "`Promise.withResolvers()` (ES2024) exposes resolve and reject without the old \"deferred\" boilerplate. It is useful for bridging event-based APIs."
+  },
+  {
+    "id": "modern-019",
+    "topic": "modern",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const src = { when: new Date(0), tags: new Set(['a']) };\nconst copy = structuredClone(src);\nconsole.log(copy.when.getTime(), copy.tags.has('a'), copy.tags === src.tags);",
+    "check": "output",
+    "options": [
+      "TypeError false false",
+      "0 true true",
+      "DataCloneError",
+      "0 true false"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: that is closer to a JSON round trip, which turns dates into strings and sets into empty objects.",
+      "Wrong: a deep clone creates new nested objects rather than sharing them.",
+      "Wrong: Date and Set are cloneable; functions and DOM nodes are the usual failures.",
+      "Correct: structuredClone deep-copies built-ins such as Date and Set, preserving their types."
+    ],
+    "explanation": "`structuredClone` is a platform API (HTML standard, available in browsers and Node) that handles cycles, Maps, Sets and Dates. It drops prototypes of class instances and cannot clone functions."
+  },
+  {
+    "id": "modern-020",
+    "topic": "modern",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const big = 9007199254740993n;\nconsole.log(big + 1n, typeof big, 5n == 5, 5n === 5);",
+    "check": "output",
+    "options": [
+      "9007199254740992n bigint true false",
+      "9007199254740994n number true false",
+      "9007199254740994n bigint true false",
+      "TypeError"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: that is floating point rounding, which BigInt arithmetic does not suffer from.",
+      "Wrong: BigInt is a separate primitive with its own typeof result.",
+      "Correct: BigInt is exact, is its own primitive type, loosely equals a Number of the same value but never strictly.",
+      "Wrong: only arithmetic that mixes BigInt and Number throws; comparisons are allowed."
+    ],
+    "explanation": "BigInt (ES2020) handles integers beyond Number.MAX_SAFE_INTEGER. Mixing it with Number in arithmetic throws, and JSON.stringify cannot serialise it by default."
+  },
+  {
+    "id": "modern-021",
+    "topic": "modern",
+    "difficulty": 1,
+    "question": "What is the main reason to use `globalThis`?",
+    "options": [
+      "It creates a variable scope shared by all modules that is isolated from the real global object",
+      "It gives the global object under one name in browsers, workers and Node",
+      "It is a faster alias for `this` inside any function",
+      "It makes `let` and `const` declarations accessible as properties"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: it refers to the actual global object, so assignments are visible everywhere in that realm.",
+      "Correct: ES2020 standardised it so code no longer has to probe window, self or global.",
+      "Wrong: `this` depends on how a function is called, which is unrelated to this name.",
+      "Wrong: lexical declarations never become properties of the global object."
+    ],
+    "explanation": "Each environment used a different name for its global object. `globalThis` unifies them; globals are still best avoided."
+  },
+  {
+    "id": "modern-022",
+    "topic": "modern",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "(async () => {\n  const r = await Promise.allSettled([Promise.resolve(1), Promise.reject(2)]);\n  console.log(r.map(x => x.status), r[1].reason);\n})();",
+    "check": "output",
+    "options": [
+      "[ 'fulfilled', 'rejected' ] 2",
+      "[ 'resolved', 'rejected' ] 2",
+      "[ 'fulfilled' ] undefined",
+      "Uncaught 2"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: allSettled waits for every input and reports each outcome without rejecting.",
+      "Wrong: the status string for success is not spelled that way.",
+      "Wrong: a rejection does not cut the result list short.",
+      "Wrong: only `Promise.all` or `Promise.race` style methods would propagate that rejection here."
+    ],
+    "explanation": "`Promise.allSettled` (ES2020) is the choice when partial failure is acceptable. Each entry has status plus either value or reason."
+  },
+  {
+    "id": "modern-023",
+    "topic": "modern",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log('a-b-c'.replaceAll('-', '+'), 'a-b-c'.replace('-', '+'));\nconsole.log('a.b'.replaceAll('.', '!'));",
+    "check": "output",
+    "options": [
+      "a+b+c a+b+c, a!b",
+      "a+b+c a+b-c, !!!",
+      "TypeError",
+      "a+b+c a+b-c, a!b"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: `replace` with a string pattern stops after one match.",
+      "Wrong: a string dot is not a regex wildcard.",
+      "Wrong: `replaceAll` requires the g flag only when the pattern is a regex.",
+      "Correct: a string pattern is literal; replace changes the first match and replaceAll changes all."
+    ],
+    "explanation": "`replaceAll` (ES2021) removes the need for a global regex and escaping. Passing a non-global regex to it throws a TypeError."
+  },
+  {
+    "id": "modern-024",
+    "topic": "modern",
+    "difficulty": 3,
+    "question": "What is `WeakRef` with `FinalizationRegistry` suitable for?",
+    "options": [
+      "Guaranteed release of file handles once the last reference is gone",
+      "Forcing the garbage collector to free a chosen object immediately",
+      "Optional caches where correctness never relies on GC timing",
+      "Keeping a target object alive for as long as its registry exists"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: there is no promise that a finalizer runs promptly, or at all.",
+      "Wrong: neither API can trigger a collection.",
+      "Correct: garbage collection timing is unspecified, so they are only good for optimisation.",
+      "Wrong: the purpose is to observe an object without holding it strongly."
+    ],
+    "explanation": "ES2021 added both, and the specification itself advises avoiding them where possible. Use explicit dispose methods, or `using`, for deterministic cleanup."
+  },
+  {
+    "id": "modern-025",
+    "topic": "modern",
+    "difficulty": 3,
+    "question": "What does this log? (`using` is explicit resource management.)",
+    "code": "const res = name => ({ [Symbol.dispose]() { console.log('close', name); } });\n{\n  using a = res('a');\n  using b = res('b');\n  console.log('work');\n}",
+    "check": "output",
+    "options": [
+      "work, close a, close b",
+      "work, close b, close a",
+      "close a, close b, work",
+      "work"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: resources are released like a stack, so later ones that may depend on earlier ones go first.",
+      "Correct: disposal happens at block exit in reverse order of declaration.",
+      "Wrong: declaring with `using` does not dispose immediately.",
+      "Wrong: `[Symbol.dispose]` is called automatically when the scope ends; no explicit call is needed."
+    ],
+    "explanation": "Explicit resource management reached Stage 4 (slated for ES2027) and is already in current V8, Node 24 and TypeScript. It replaces try/finally cleanup; `await using` handles async disposal."
+  },
+  {
+    "id": "modern-026",
+    "topic": "modern",
+    "difficulty": 3,
+    "question": "What is the status and purpose of `Temporal`, as of late 2026?",
+    "options": [
+      "Stage 4: an immutable, time-zone-aware API for dates and times",
+      "Stage 2: a proposal for adding time limits and timeouts to promises",
+      "Stage 3: new syntax changing the temporal dead zone of let and const",
+      "Stage 4: a replacement for `Date`, which has now been removed"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: it finished in 2026 and is slated for ES2027, though engine support still varies.",
+      "Wrong: it is unrelated to promises and far past that stage.",
+      "Wrong: the similar name is a coincidence; it is a library object, not scoping syntax.",
+      "Wrong: the language does not remove long-standing built-ins, because that would break the web."
+    ],
+    "explanation": "Temporal fixes Date's mutability, weak time zone support and parsing quirks with types such as PlainDate, Instant and ZonedDateTime. Feature-detect or polyfill before relying on it."
+  },
+  {
+    "id": "modern-027",
+    "topic": "modern",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(Math.max(...[1_000_000, 2]) === 1000000);\nconsole.log(Number('1_000'), 2 ** 3 ** 2);",
+    "check": "output",
+    "options": [
+      "true, 1000 512",
+      "true, NaN 64",
+      "false, NaN 512",
+      "true, NaN 512"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: string-to-number conversion does not accept underscores.",
+      "Wrong: `**` groups from the right, not from the left.",
+      "Wrong: the underscores in a literal do not change its value.",
+      "Correct: separators are allowed in numeric literals only, and exponentiation is right-associative."
+    ],
+    "explanation": "Numeric separators (ES2021) are purely visual. `**` (ES2016) is one of the few right-associative operators."
+  },
+  {
+    "id": "modern-028",
+    "topic": "modern",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const u = { name: 'A', address: undefined };\nconsole.log(Object.hasOwn(u, 'address'), u.address?.city ?? 'none', u.getName?.());",
+    "check": "output",
+    "options": [
+      "false none undefined",
+      "true undefined undefined",
+      "true none undefined",
+      "TypeError"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: hasOwn checks for the key, not for a defined value.",
+      "Wrong: the chain yields undefined, which is nullish, so the fallback applies.",
+      "Correct: the key exists even with an undefined value, and `?.()` skips calling a missing method.",
+      "Wrong: optional call returns undefined instead of invoking a method that is not there."
+    ],
+    "explanation": "`Object.hasOwn` (ES2022) is the safe replacement for `hasOwnProperty.call`. `fn?.()` only guards nullish values; a non-function such as a number would still throw."
+  },
+  {
+    "id": "modern-029",
+    "topic": "modern",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const arr = [5, 12, 8, 130, 44];\nconsole.log(arr.findLast(n => n > 10), arr.findLastIndex(n => n > 200));",
+    "check": "output",
+    "options": [
+      "12 -1",
+      "44 -1",
+      "44 undefined",
+      "4 -1"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the search starts from the last element, not the first.",
+      "Correct: findLast searches from the end and returns the element; findLastIndex returns -1 when nothing matches.",
+      "Wrong: index-returning methods signal \"not found\" with a number.",
+      "Wrong: findLast gives the value, not its position."
+    ],
+    "explanation": "ES2023 added `findLast` and `findLastIndex`, avoiding the old `[...arr].reverse().find()` which copies the array."
+  },
+  {
+    "id": "modern-030",
+    "topic": "modern",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "(async () => {\n  const a = await Array.fromAsync([Promise.resolve(1), 2], x => x * 10);\n  console.log(a);\n})();",
+    "check": "output",
+    "options": [
+      "[ 10, 20 ]",
+      "[ Promise { 1 }, 2 ]",
+      "[ NaN, 20 ]",
+      "TypeError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: fromAsync awaits each element before mapping it and resolves with a real array.",
+      "Wrong: the items are awaited, not copied as they are.",
+      "Wrong: the mapper receives the resolved value, not the promise object.",
+      "Wrong: a plain array with mixed promises and values is a valid input."
+    ],
+    "explanation": "`Array.fromAsync` (ES2026) collects async iterables or arrays of promises into an array, awaiting sequentially. `Promise.all` is the concurrent choice for promises already in flight."
+  },
+  {
+    "id": "modern-031",
+    "topic": "modern",
+    "difficulty": 2,
+    "question": "Which of these is part of the ES2026 standard?",
+    "options": [
+      "The pipeline operator `|>`",
+      "Records and Tuples `#{}`",
+      "Built-in `@decorator` syntax",
+      "`Error.isError()`"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: it is still an early-stage proposal and not part of any edition.",
+      "Wrong: that proposal was withdrawn in 2025.",
+      "Wrong: decorators are still a proposal that has not reached Stage 4, despite TypeScript support.",
+      "Correct: it reliably detects real errors across realms and is one of the ES2026 additions."
+    ],
+    "explanation": "Interviewers like to see that you separate shipped standard features from proposals. Stage 4 means finished; anything lower can still change or be dropped."
+  },
+  {
+    "id": "modern-032",
+    "topic": "modern",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const cache = new Map();\nconst get = k => cache.has(k) ? cache.get(k) : cache.set(k, []).get(k);\nget('x').push(1);\nget('x').push(2);\nconsole.log(cache.get('x'), cache.size);",
+    "check": "output",
+    "options": [
+      "[ 2 ] 1",
+      "[ 1 ] 2",
+      "[ 1, 2 ] 1",
+      "TypeError"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: the second call finds the key, so it does not create a fresh array.",
+      "Wrong: the same key cannot appear twice in a Map.",
+      "Correct: the first call inserts one array and every later call returns that same array.",
+      "Wrong: `set` returns the map itself, so `.get` can be chained onto it."
+    ],
+    "explanation": "This get-or-create pattern is now built in as `Map.prototype.getOrInsert` and `getOrInsertComputed` (upsert, ES2026). Feature-detect it on older runtimes."
+  }
+]

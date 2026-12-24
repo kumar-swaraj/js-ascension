@@ -1,0 +1,634 @@
+[
+  {
+    "id": "scope-001",
+    "topic": "scope",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log(a);\nvar a = 5;\nconsole.log(a);",
+    "check": "output",
+    "options": [
+      "undefined, 5",
+      "5, 5",
+      "ReferenceError",
+      "null, 5"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the var declaration is hoisted and initialised to undefined, the assignment stays in place.",
+      "Wrong: Only the declaration moves up in effect; the value does not.",
+      "Wrong: A var binding already exists when the first line runs.",
+      "Wrong: The automatic initial value of a var is not null."
+    ],
+    "explanation": "var declarations are created and set to undefined before execution. Assignments happen where written."
+  },
+  {
+    "id": "scope-002",
+    "topic": "scope",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log(b);\nlet b = 5;",
+    "check": "output",
+    "options": [
+      "undefined",
+      "5",
+      "SyntaxError",
+      "ReferenceError"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: let is not pre-filled with a value the way var is.",
+      "Wrong: Values are never hoisted.",
+      "Wrong: The code parses fine; the failure happens while it runs.",
+      "Correct: the binding exists but is uninitialised until its declaration runs, the temporal dead zone."
+    ],
+    "explanation": "let and const are hoisted but stay in the TDZ until the declaration is evaluated. Accessing them throws ReferenceError."
+  },
+  {
+    "id": "scope-003",
+    "topic": "scope",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "hello();\nfunction hello() { console.log(\"hi\"); }",
+    "check": "output",
+    "options": [
+      "undefined",
+      "TypeError",
+      "hi",
+      "ReferenceError"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: The function is not an empty placeholder at call time.",
+      "Wrong: The name already refers to a callable function.",
+      "Correct: function declarations are hoisted together with their body.",
+      "Wrong: The name is known in the whole scope from the start."
+    ],
+    "explanation": "Function declarations are fully hoisted. Function expressions follow the rules of the variable holding them."
+  },
+  {
+    "id": "scope-004",
+    "topic": "scope",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "greet();\nvar greet = function () { console.log(\"yo\"); };",
+    "check": "output",
+    "options": [
+      "yo",
+      "TypeError",
+      "ReferenceError",
+      "undefined"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: A function expression is not hoisted with its body.",
+      "Correct: greet is undefined at call time, and calling undefined throws.",
+      "Wrong: The var name does exist on the first line.",
+      "Wrong: Calling a non-function does not quietly return anything."
+    ],
+    "explanation": "Only the var greet is hoisted. With let or const the same code would throw ReferenceError."
+  },
+  {
+    "id": "scope-005",
+    "topic": "scope",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "if (true) {\n  var x = 1;\n  let y = 2;\n}\nconsole.log(x);\nconsole.log(y);",
+    "check": "output",
+    "options": [
+      "1, 2",
+      "1, ReferenceError",
+      "ReferenceError",
+      "1, undefined"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: let does not leak out of the braces.",
+      "Correct: var ignores blocks while let is confined to them.",
+      "Wrong: var is not scoped to the if block.",
+      "Wrong: Outside its block the name does not exist at all."
+    ],
+    "explanation": "var is function scoped; let and const are block scoped."
+  },
+  {
+    "id": "scope-006",
+    "topic": "scope",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const list = [1];\nlist.push(2);\nconsole.log(list);\nlist = [];",
+    "check": "output",
+    "options": [
+      "[ 1, 2 ], TypeError",
+      "TypeError",
+      "[ 1 ], TypeError",
+      "[ 1, 2 ], SyntaxError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: const blocks reassigning the binding, not mutating the object.",
+      "Wrong: Changing the contents of the array is permitted.",
+      "Wrong: push does modify the array held by a const.",
+      "Wrong: Reassigning a const is detected when the statement runs."
+    ],
+    "explanation": "const makes the binding immutable, not the value. Use Object.freeze for shallow immutability."
+  },
+  {
+    "id": "scope-007",
+    "topic": "scope",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "let n = 1;\nfunction f() {\n  let n = 2;\n  if (true) { let n = 3; console.log(n); }\n  console.log(n);\n}\nf();\nconsole.log(n);",
+    "check": "output",
+    "options": [
+      "3, 3, 3",
+      "3, 2, 2",
+      "1, 1, 1",
+      "3, 2, 1"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: Inner declarations do not overwrite outer variables.",
+      "Wrong: The function's local variable is not visible outside it.",
+      "Wrong: Lookup starts at the innermost scope, not the outermost.",
+      "Correct: each scope declares its own n, which shadows the outer one."
+    ],
+    "explanation": "Shadowing: the nearest declaration wins."
+  },
+  {
+    "id": "scope-008",
+    "topic": "scope",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "// classic script, non-strict mode\nfunction f() {\n  total = 10;\n}\nf();\nconsole.log(total);",
+    "check": "output",
+    "options": [
+      "ReferenceError",
+      "undefined",
+      "10",
+      "TypeError"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: That would happen in strict mode or modules, but this is a plain sloppy script.",
+      "Wrong: The assignment does store the value.",
+      "Correct: in sloppy mode assigning to an undeclared name creates a global property.",
+      "Wrong: Nothing here is called or read from an empty value."
+    ],
+    "explanation": "Implicit globals are a sloppy-mode trap. In strict mode the assignment throws ReferenceError."
+  },
+  {
+    "id": "scope-009",
+    "topic": "scope",
+    "difficulty": 1,
+    "question": "What is lexical scope?",
+    "options": [
+      "Variable lookup is determined by the place a function is called from",
+      "Every variable is visible in the whole file",
+      "Variable lookup is determined by where code is written",
+      "A scope that exists only while the parser reads the file"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: That describes dynamic scoping, which JavaScript does not use for variables.",
+      "Wrong: Functions and blocks limit visibility.",
+      "Correct: the nesting in the source fixes which outer variables a function can see.",
+      "Wrong: Scopes matter at run time too; the word refers to how they are decided."
+    ],
+    "explanation": "JavaScript is lexically scoped: the scope chain follows source nesting. this is the thing that depends on the call site."
+  },
+  {
+    "id": "scope-010",
+    "topic": "scope",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "var a = 1;\nfunction f() {\n  console.log(a);\n  var a = 2;\n}\nf();",
+    "check": "output",
+    "options": [
+      "1",
+      "undefined",
+      "2",
+      "ReferenceError"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: The lookup finds a local binding before it reaches the outer one.",
+      "Correct: the local var is hoisted within the function and shadows the global from the first line.",
+      "Wrong: The assignment has not happened when the log runs.",
+      "Wrong: A var is readable before its declaration line."
+    ],
+    "explanation": "Hoisting is per scope, so an inner var shadows the outer variable across the whole function."
+  },
+  {
+    "id": "scope-011",
+    "topic": "scope",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "let a = 1;\nfunction f() {\n  console.log(a);\n  let a = 2;\n}\nf();",
+    "check": "output",
+    "options": [
+      "ReferenceError",
+      "1",
+      "undefined",
+      "2"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the inner let shadows the outer a for the whole block, and it is still uninitialised.",
+      "Wrong: The engine does not fall back to the outer variable when an inner one is declared later in the block.",
+      "Wrong: let does not receive an initial value on hoisting.",
+      "Wrong: The assignment comes after the log."
+    ],
+    "explanation": "This shows that let is hoisted: otherwise the outer value would be seen."
+  },
+  {
+    "id": "scope-012",
+    "topic": "scope",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "var x = 10;\nfunction f() {\n  x = 20;\n  return;\n  function x() {}\n}\nf();\nconsole.log(x);",
+    "check": "output",
+    "options": [
+      "20",
+      "undefined",
+      "TypeError",
+      "10"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: The assignment resolves to a binding inside the function.",
+      "Wrong: The global was initialised and nothing clears it.",
+      "Wrong: Assigning a number over a function binding is allowed.",
+      "Correct: the inner function declaration creates a local x, so the assignment never touches the global."
+    ],
+    "explanation": "Function declarations are hoisted even when placed after return, and they create local bindings."
+  },
+  {
+    "id": "scope-013",
+    "topic": "scope",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "function f() { return typeof g; }\nconsole.log(f());\nvar g = 1;\nfunction g() {}\nconsole.log(f());",
+    "check": "output",
+    "options": [
+      "undefined, number",
+      "function, function",
+      "number, number",
+      "function, number"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: A function declaration of the same name is already in place before any line runs.",
+      "Wrong: The later assignment still executes.",
+      "Wrong: The assignment has not run at the first call.",
+      "Correct: the function declaration wins during setup, then the var assignment replaces it."
+    ],
+    "explanation": "During instantiation functions are initialised first; a duplicate var does not reset them. Assignments then run in order."
+  },
+  {
+    "id": "scope-014",
+    "topic": "scope",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(typeof undeclared);\nconsole.log(typeof later);\nlet later = 1;",
+    "check": "output",
+    "options": [
+      "undefined, undefined",
+      "ReferenceError",
+      "undefined, ReferenceError",
+      "undefined, number"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: typeof does not protect against the temporal dead zone.",
+      "Wrong: typeof on a name that does not exist anywhere does not throw.",
+      "Correct: typeof is safe for names that were never declared but not for bindings in the TDZ.",
+      "Wrong: The declaration has not been evaluated yet."
+    ],
+    "explanation": "typeof undeclaredName is \"undefined\", but typeof on a let or const in its TDZ throws."
+  },
+  {
+    "id": "scope-015",
+    "topic": "scope",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "for (var i = 0; i < 3; i++) {}\nfor (let j = 0; j < 3; j++) {}\nconsole.log(i);\nconsole.log(typeof j);",
+    "check": "output",
+    "options": [
+      "2, undefined",
+      "3, undefined",
+      "3, number",
+      "ReferenceError"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: The loop ends only after the counter has gone past the last valid value.",
+      "Correct: the var counter survives the loop with its final value, the let counter does not exist outside.",
+      "Wrong: A let loop variable is limited to the loop.",
+      "Wrong: The var counter remains accessible after the loop."
+    ],
+    "explanation": "var in a for header belongs to the enclosing function; let belongs to the loop."
+  },
+  {
+    "id": "scope-016",
+    "topic": "scope",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const fns = [];\nfor (let i = 0; i < 3; i++) fns.push(() => i);\nfor (var k = 0; k < 3; k++) fns.push(() => k);\nconsole.log(fns.map((f) => f()).join(\"\"));",
+    "check": "output",
+    "options": [
+      "012333",
+      "012012",
+      "333333",
+      "222222"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: let gives each iteration a fresh binding while var shares one.",
+      "Wrong: The var closures do not capture a snapshot of each value.",
+      "Wrong: The let loop creates a separate variable per iteration.",
+      "Wrong: Neither kind of loop leaves all closures at the last iteration value."
+    ],
+    "explanation": "Closures capture bindings, not values. let in a loop creates a per-iteration binding."
+  },
+  {
+    "id": "scope-017",
+    "topic": "scope",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "var name = \"global\";\n(function () {\n  var name = \"iife\";\n  console.log(name);\n})();\nconsole.log(name);",
+    "check": "output",
+    "options": [
+      "iife, global",
+      "iife, iife",
+      "global, global",
+      "undefined, global"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the IIFE creates its own function scope.",
+      "Wrong: A var inside a function does not overwrite the outer one.",
+      "Wrong: The local declaration takes priority inside the function.",
+      "Wrong: The local value is assigned before the log runs."
+    ],
+    "explanation": "IIFEs were the pre-ES2015 way to get private scope; blocks and modules do that now."
+  },
+  {
+    "id": "scope-018",
+    "topic": "scope",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "// classic script, non-strict mode\nvar a = 1;\nlet b = 2;\nconsole.log(this.a, this.b);",
+    "check": "output",
+    "options": [
+      "1 2",
+      "undefined undefined",
+      "TypeError",
+      "1 undefined"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: Lexical declarations live in a separate scope record, not on the global object.",
+      "Wrong: Top-level var in a script does become a global property.",
+      "Wrong: At the top level of this sloppy script this is an object.",
+      "Correct: a top-level var creates a property on the global object, let does not."
+    ],
+    "explanation": "In browser scripts, var and function declarations attach to window; let, const and class do not. Modules differ: nothing attaches."
+  },
+  {
+    "id": "scope-019",
+    "topic": "scope",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "switch (1) {\n  case 0:\n    let z = 0;\n  case 1:\n    z = 1;\n    console.log(z);\n}",
+    "check": "output",
+    "options": [
+      "1",
+      "SyntaxError",
+      "ReferenceError",
+      "0"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: Jumping past the let line means it was never initialised.",
+      "Wrong: There is only one declaration, so parsing succeeds.",
+      "Correct: all cases share one block, and the declaration was skipped so z is still uninitialised.",
+      "Wrong: The first case does not run when matching the second."
+    ],
+    "explanation": "A switch body is a single block scope. Wrap each case in braces when declaring variables."
+  },
+  {
+    "id": "scope-020",
+    "topic": "scope",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "let a = 1;\nfunction show() { console.log(a); }\nfunction run() {\n  let a = 2;\n  show();\n}\nrun();",
+    "check": "output",
+    "options": [
+      "2",
+      "1",
+      "undefined",
+      "ReferenceError"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: The caller's local variables are not on the callee's scope chain.",
+      "Correct: show resolves a from where it was defined, not from its caller.",
+      "Wrong: The outer variable is found through the scope chain.",
+      "Wrong: A global-level a is visible to the function."
+    ],
+    "explanation": "Lexical scoping: the scope chain is set at function creation."
+  },
+  {
+    "id": "scope-021",
+    "topic": "scope",
+    "difficulty": 2,
+    "question": "Which statement about the temporal dead zone is correct?",
+    "options": [
+      "It covers every line that appears textually before the declaration, whenever it runs",
+      "It runs from entering the scope until the declaration executes",
+      "It applies to var, let and const equally",
+      "It exists because let and const are not hoisted"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: A function written earlier can use the variable safely if it is called after initialisation.",
+      "Correct: it is about time of execution, not position in the file.",
+      "Wrong: var is initialised immediately, so it has no such period.",
+      "Wrong: They are hoisted; that is why they shadow outer names from the top of the block."
+    ],
+    "explanation": "The TDZ is temporal. It also applies to class declarations and default parameters referring to later ones."
+  },
+  {
+    "id": "scope-022",
+    "topic": "scope",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "function f(a, b = a * 2) { console.log(a, b); }\nfunction g(x = y, y = 1) {}\nf(2);\ng();",
+    "check": "output",
+    "options": [
+      "2 4, ReferenceError",
+      "2 4, TypeError",
+      "2 4",
+      "2 NaN, ReferenceError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: parameters initialise left to right, so a later one is in the TDZ.",
+      "Wrong: Reading an uninitialised binding is a different kind of failure.",
+      "Wrong: The second call does not complete silently.",
+      "Wrong: An earlier parameter is available to a later default."
+    ],
+    "explanation": "Default expressions can use parameters to their left only; referring to a later one hits the TDZ."
+  },
+  {
+    "id": "scope-023",
+    "topic": "scope",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "let p = new Person();\nclass Person {}\nconsole.log(p);",
+    "check": "output",
+    "options": [
+      "Person {}",
+      "TypeError",
+      "undefined",
+      "ReferenceError"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: Classes are not usable before their declaration the way function declarations are.",
+      "Wrong: The name is not holding undefined at that point.",
+      "Wrong: Nothing gets that far silently.",
+      "Correct: class declarations have a temporal dead zone like let."
+    ],
+    "explanation": "Classes are hoisted but uninitialised until evaluated."
+  },
+  {
+    "id": "scope-024",
+    "topic": "scope",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "console.log(f());\nfunction f() { return 1; }\nfunction f() { return 2; }",
+    "check": "output",
+    "options": [
+      "1",
+      "SyntaxError",
+      "2",
+      "TypeError"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: The first declaration does not take priority.",
+      "Wrong: Redeclaring a function is allowed at the top level of a script.",
+      "Correct: with duplicate declarations the last one replaces the earlier before execution starts.",
+      "Wrong: The name refers to a function throughout."
+    ],
+    "explanation": "Function declarations are processed in order during setup, so the last wins. In a module or block with strict mode this is an error."
+  },
+  {
+    "id": "scope-025",
+    "topic": "scope",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const f = function inner() {\n  return typeof inner;\n};\nconsole.log(f());\nconsole.log(typeof inner);",
+    "check": "output",
+    "options": [
+      "function, function",
+      "undefined, undefined",
+      "function, undefined",
+      "function, ReferenceError"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: The name is not added to the surrounding scope.",
+      "Wrong: Inside the body the function can refer to itself.",
+      "Correct: the name of a named function expression is visible only inside the function.",
+      "Wrong: typeof on a completely unknown name does not throw."
+    ],
+    "explanation": "Named function expressions bind their name in their own inner scope, useful for recursion and stack traces."
+  },
+  {
+    "id": "scope-026",
+    "topic": "scope",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "// classic script, non-strict mode\nlet x = 1;\n{\n  function x2() { return \"in block\"; }\n}\nconsole.log(typeof x2);",
+    "check": "output",
+    "options": [
+      "undefined",
+      "function",
+      "ReferenceError",
+      "SyntaxError"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: That ignores the legacy web-compatibility rule for sloppy scripts.",
+      "Correct: sloppy mode also copies a block-level function to the enclosing function or global scope once the block runs.",
+      "Wrong: typeof does not throw for a name with no TDZ.",
+      "Wrong: A function declaration inside a block is legal."
+    ],
+    "explanation": "In strict mode block functions stay block scoped; sloppy mode has Annex B behaviour. Say so, and avoid relying on it."
+  },
+  {
+    "id": "scope-027",
+    "topic": "scope",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "var a = 1;\nfunction outer() {\n  var a = 2;\n  function inner() {\n    a++;\n    var a = 10;\n    return a;\n  }\n  console.log(inner(), a);\n}\nouter();\nconsole.log(a);",
+    "check": "output",
+    "options": [
+      "10 2, 1",
+      "11 2, 1",
+      "10 3, 1",
+      "10 2, 2"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: inner has its own hoisted a, so neither outer variable is modified.",
+      "Wrong: The assignment of 10 happens after the increment and replaces its result.",
+      "Wrong: The increment acts on the local binding, not on the outer function's one.",
+      "Wrong: The global variable is never touched by either function."
+    ],
+    "explanation": "Trace each scope separately: hoisted locals capture every reference in that function, including lines before the declaration."
+  },
+  {
+    "id": "scope-029",
+    "topic": "scope",
+    "difficulty": 1,
+    "question": "Which keyword should you reach for by default in modern code?",
+    "options": [
+      "var, because it is available everywhere in a function",
+      "let for everything, since const makes objects immutable and limits you",
+      "No keyword, so that the variable is global",
+      "const, moving to let only for reassignment"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: Wide visibility and silent undefined are the reasons var is avoided.",
+      "Wrong: const does not freeze objects.",
+      "Wrong: That creates implicit globals and fails in strict mode.",
+      "Correct: it signals intent and prevents accidental reassignment."
+    ],
+    "explanation": "Default to const, use let for reassignment, avoid var."
+  },
+  {
+    "id": "scope-030",
+    "topic": "scope",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "var v = \"a\";\nfunction f() {\n  if (!v) {\n    var v = \"b\";\n  }\n  console.log(v);\n}\nf();",
+    "check": "output",
+    "options": [
+      "a",
+      "undefined",
+      "b",
+      "ReferenceError"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: The global is hidden by a local declaration anywhere in the function.",
+      "Wrong: The if branch does run.",
+      "Correct: the local v is hoisted as undefined, so the condition passes and assigns it.",
+      "Wrong: var can be read before its declaration line."
+    ],
+    "explanation": "A var declared inside a block still belongs to the whole function, even if the branch looks unreachable."
+  }
+]

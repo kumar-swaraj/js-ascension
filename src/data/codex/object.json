@@ -1,0 +1,417 @@
+{
+  "id": "object",
+  "name": "Object",
+  "methods": [
+    {
+      "name": "Object.keys",
+      "signature": "Object.keys(obj)",
+      "summary": "Own enumerable string keys.",
+      "returns": "array of keys",
+      "mutates": false,
+      "example": "const o = { b: 1, 2: 'x', a: 3, 1: 'y', [Symbol('s')]: 4 };\nconsole.log(Object.keys(o));\nconsole.log(Object.keys('hi'));",
+      "output": [
+        "[ '1', '2', 'b', 'a' ]",
+        "[ '0', '1' ]"
+      ],
+      "gotcha": "Integer-like keys come first in ascending order, and symbol keys are skipped.",
+      "category": "Iterate"
+    },
+    {
+      "name": "Object.values",
+      "signature": "Object.values(obj)",
+      "summary": "Own enumerable string-keyed values.",
+      "returns": "array of values",
+      "mutates": false,
+      "example": "console.log(Object.values({ a: 1, b: { c: 2 } }));\nconsole.log(Object.values('hi'));",
+      "output": [
+        "[ 1, { c: 2 } ]",
+        "[ 'h', 'i' ]"
+      ],
+      "gotcha": "Nested objects are returned by reference.",
+      "category": "Iterate"
+    },
+    {
+      "name": "Object.entries",
+      "signature": "Object.entries(obj)",
+      "summary": "Own enumerable [key, value] pairs.",
+      "returns": "array of pairs",
+      "mutates": false,
+      "example": "const o = { a: 1, b: 2 };\nconsole.log(Object.entries(o));\nconsole.log(new Map(Object.entries(o)));",
+      "output": [
+        "[ [ 'a', 1 ], [ 'b', 2 ] ]",
+        "Map(2) { 'a' => 1, 'b' => 2 }"
+      ],
+      "gotcha": "Keys are always strings, even if you wrote numbers.",
+      "category": "Iterate"
+    },
+    {
+      "name": "Object.fromEntries",
+      "signature": "Object.fromEntries(iterable)",
+      "summary": "Builds an object from key/value pairs.",
+      "returns": "a new object",
+      "mutates": false,
+      "example": "const p = { a: 1, b: 2 };\nconsole.log(Object.fromEntries(Object.entries(p).map(([k, v]) => [k, v * 10])));\nconsole.log(Object.fromEntries([['x', 1], ['x', 2]]));\nconsole.log(p);",
+      "output": [
+        "{ a: 10, b: 20 }",
+        "{ x: 2 }",
+        "{ a: 1, b: 2 }"
+      ],
+      "gotcha": "Duplicate keys are overwritten by the last pair.",
+      "category": "Convert"
+    },
+    {
+      "name": "Object.assign",
+      "signature": "Object.assign(target, ...sources)",
+      "summary": "Copies own enumerable properties onto target.",
+      "returns": "the target object",
+      "mutates": true,
+      "example": "const t = { a: 1 };\nconst r = Object.assign(t, { b: { c: 1 } }, null, { a: 2 });\nconsole.log(t);\nconsole.log(r === t);",
+      "output": [
+        "{ a: 2, b: { c: 1 } }",
+        "true"
+      ],
+      "gotcha": "It mutates the target and is shallow; pass {} first to copy.",
+      "category": "Create / copy"
+    },
+    {
+      "name": "Object.create",
+      "signature": "Object.create(proto, descriptors?)",
+      "summary": "New object with a chosen prototype.",
+      "returns": "the new object",
+      "mutates": false,
+      "example": "const base = { hi() { return 'hi'; } };\nconst o = Object.create(base);\nconsole.log(o.hi(), Object.keys(o));\nconsole.log(Object.create(null).toString);",
+      "output": [
+        "hi []",
+        "undefined"
+      ],
+      "gotcha": "Object.create(null) has no toString or hasOwnProperty, and descriptor flags default to false.",
+      "category": "Create / copy"
+    },
+    {
+      "name": "Object.groupBy",
+      "signature": "Object.groupBy(items, (item, i) => key)",
+      "summary": "Groups items into a null-prototype object (ES2024).",
+      "returns": "a new object of arrays",
+      "mutates": false,
+      "example": "const g = Object.groupBy([1, 2, 3], n => (n > 1 ? 'big' : 'small'));\nconsole.log(g.big, g.small);\nconsole.log(Object.getPrototypeOf(g));",
+      "output": [
+        "[ 2, 3 ] [ 1 ]",
+        "null"
+      ],
+      "gotcha": "The result has a null prototype, so g.hasOwnProperty is not available.",
+      "category": "Convert"
+    },
+    {
+      "name": "Object.defineProperty",
+      "signature": "Object.defineProperty(obj, key, descriptor)",
+      "summary": "Defines or changes one property with flags.",
+      "returns": "the same object",
+      "mutates": true,
+      "example": "const o = Object.defineProperty({}, 'id', { value: 1 });\no.id = 2;\nconsole.log(o.id);\nconsole.log(Object.keys(o));\nconsole.log(JSON.stringify(o));",
+      "output": [
+        "1",
+        "[]",
+        "{}"
+      ],
+      "gotcha": "writable, enumerable and configurable all default to false here.",
+      "category": "Descriptors"
+    },
+    {
+      "name": "Object.defineProperties",
+      "signature": "Object.defineProperties(obj, descriptors)",
+      "summary": "Defines several properties at once.",
+      "returns": "the same object",
+      "mutates": true,
+      "example": "const o = {};\nObject.defineProperties(o, {\n  first: { value: 'A', enumerable: true },\n  upper: { get() { return this.first + '!'; } },\n});\nconsole.log(o.upper);\nconsole.log(Object.keys(o));",
+      "output": [
+        "A!",
+        "[ 'first' ]"
+      ],
+      "gotcha": "A descriptor cannot mix value/writable with get/set.",
+      "category": "Descriptors"
+    },
+    {
+      "name": "Object.getOwnPropertyDescriptor",
+      "signature": "Object.getOwnPropertyDescriptor(obj, key)",
+      "summary": "Reads the flags of one own property.",
+      "returns": "descriptor object or undefined",
+      "mutates": false,
+      "example": "console.log(Object.getOwnPropertyDescriptor({ a: 1 }, 'a'));\nconsole.log(Object.getOwnPropertyDescriptor({}, 'toString'));",
+      "output": [
+        "{ value: 1, writable: true, enumerable: true, configurable: true }",
+        "undefined"
+      ],
+      "gotcha": "Inherited properties give undefined.",
+      "category": "Descriptors"
+    },
+    {
+      "name": "Object.getOwnPropertyDescriptors",
+      "signature": "Object.getOwnPropertyDescriptors(obj)",
+      "summary": "All own descriptors.",
+      "returns": "object of descriptors",
+      "mutates": false,
+      "example": "const src = { n: 1, get double() { return this.n * 2; } };\nconst a = Object.assign({}, src);\nconst b = Object.defineProperties({}, Object.getOwnPropertyDescriptors(src));\na.n = b.n = 5;\nconsole.log(a.double, b.double);",
+      "output": [
+        "2 10"
+      ],
+      "gotcha": "Object.assign and spread invoke getters and copy the value; descriptors preserve the accessor.",
+      "category": "Descriptors"
+    },
+    {
+      "name": "Object.getOwnPropertyNames",
+      "signature": "Object.getOwnPropertyNames(obj)",
+      "summary": "All own string keys, including non-enumerable.",
+      "returns": "array of strings",
+      "mutates": false,
+      "example": "console.log(Object.getOwnPropertyNames([1, 2]));\nconsole.log(Object.keys([1, 2]));",
+      "output": [
+        "[ '0', '1', 'length' ]",
+        "[ '0', '1' ]"
+      ],
+      "gotcha": "It reveals non-enumerable properties like length but not symbols.",
+      "category": "Inspect"
+    },
+    {
+      "name": "Object.getOwnPropertySymbols",
+      "signature": "Object.getOwnPropertySymbols(obj)",
+      "summary": "Own symbol keys.",
+      "returns": "array of symbols",
+      "mutates": false,
+      "example": "const id = Symbol('id');\nconst o = { [id]: 1, a: 2 };\nconsole.log(Object.getOwnPropertySymbols(o));\nconsole.log(JSON.stringify(o));",
+      "output": [
+        "[ Symbol(id) ]",
+        "{\"a\":2}"
+      ],
+      "gotcha": "Symbols are hidden from keys and JSON but are not private.",
+      "category": "Inspect"
+    },
+    {
+      "name": "Object.hasOwn",
+      "signature": "Object.hasOwn(obj, key)",
+      "summary": "Whether a property is own (ES2022).",
+      "returns": "boolean",
+      "mutates": false,
+      "example": "const o = Object.create(null);\no.a = undefined;\nconsole.log(Object.hasOwn(o, 'a'));\nconsole.log(Object.hasOwn({}, 'toString'), 'toString' in {});",
+      "output": [
+        "true",
+        "false true"
+      ],
+      "gotcha": "Prefer it over obj.hasOwnProperty, which can be missing or overridden.",
+      "category": "Inspect"
+    },
+    {
+      "name": "Object.is",
+      "signature": "Object.is(a, b)",
+      "summary": "SameValue comparison.",
+      "returns": "boolean",
+      "mutates": false,
+      "example": "console.log(Object.is(NaN, NaN), NaN === NaN);\nconsole.log(Object.is(0, -0), 0 === -0);\nconsole.log(Object.is({}, {}));",
+      "output": [
+        "true false",
+        "false true",
+        "false"
+      ],
+      "gotcha": "React uses it to compare state and dependencies, so mutated objects look unchanged.",
+      "category": "Inspect"
+    },
+    {
+      "name": "Object.getPrototypeOf",
+      "signature": "Object.getPrototypeOf(obj)",
+      "summary": "The object's prototype.",
+      "returns": "object or null",
+      "mutates": false,
+      "example": "console.log(Object.getPrototypeOf([]) === Array.prototype);\nconsole.log(Object.getPrototypeOf(Object.prototype));\nconsole.log(Object.getPrototypeOf(1) === Number.prototype);",
+      "output": [
+        "true",
+        "null",
+        "true"
+      ],
+      "gotcha": "Do not confuse an instance's prototype with a function's .prototype property.",
+      "category": "Prototype"
+    },
+    {
+      "name": "Object.setPrototypeOf",
+      "signature": "Object.setPrototypeOf(obj, proto)",
+      "summary": "Changes an object's prototype.",
+      "returns": "the same object",
+      "mutates": true,
+      "example": "const o = {};\nObject.setPrototypeOf(o, { greet: 'yo' });\nconsole.log(o.greet, Object.keys(o));",
+      "output": [
+        "yo []"
+      ],
+      "gotcha": "It deoptimizes engine caches; prefer Object.create or classes.",
+      "category": "Prototype"
+    },
+    {
+      "name": "Object.freeze",
+      "signature": "Object.freeze(obj)",
+      "summary": "No add, delete or change of own properties.",
+      "returns": "the same object",
+      "mutates": true,
+      "example": "const o = Object.freeze({ a: 1, n: { b: 1 } });\no.a = 2;\no.n.b = 2;\nconsole.log(o);",
+      "output": [
+        "{ a: 1, n: { b: 2 } }"
+      ],
+      "gotcha": "It is shallow, and writes fail silently in sloppy mode but throw in strict mode.",
+      "category": "Lock down"
+    },
+    {
+      "name": "Object.isFrozen",
+      "signature": "Object.isFrozen(obj)",
+      "summary": "Whether an object is frozen.",
+      "returns": "boolean",
+      "mutates": false,
+      "example": "console.log(Object.isFrozen(Object.freeze({})));\nconsole.log(Object.isFrozen(Object.preventExtensions({})));\nconsole.log(Object.isFrozen(1));",
+      "output": [
+        "true",
+        "true",
+        "true"
+      ],
+      "gotcha": "An empty non-extensible object counts as frozen, and primitives are frozen.",
+      "category": "Lock down"
+    },
+    {
+      "name": "Object.seal",
+      "signature": "Object.seal(obj)",
+      "summary": "No add or delete; existing values stay writable.",
+      "returns": "the same object",
+      "mutates": true,
+      "example": "const o = Object.seal({ a: 1 });\no.a = 2;\no.b = 3;\ndelete o.a;\nconsole.log(o);",
+      "output": [
+        "{ a: 2 }"
+      ],
+      "gotcha": "Sealed is not read-only: that is freeze.",
+      "category": "Lock down"
+    },
+    {
+      "name": "Object.isSealed",
+      "signature": "Object.isSealed(obj)",
+      "summary": "Whether an object is sealed.",
+      "returns": "boolean",
+      "mutates": false,
+      "example": "console.log(Object.isSealed(Object.seal({ a: 1 })));\nconsole.log(Object.isSealed(Object.freeze({ a: 1 })));\nconsole.log(Object.isSealed({ a: 1 }));",
+      "output": [
+        "true",
+        "true",
+        "false"
+      ],
+      "gotcha": "Every frozen object is also sealed.",
+      "category": "Lock down"
+    },
+    {
+      "name": "Object.preventExtensions",
+      "signature": "Object.preventExtensions(obj)",
+      "summary": "Blocks new properties only.",
+      "returns": "the same object",
+      "mutates": true,
+      "example": "const o = Object.preventExtensions({ a: 1, b: 2 });\no.c = 3;\ndelete o.a;\no.b = 9;\nconsole.log(o);",
+      "output": [
+        "{ b: 9 }"
+      ],
+      "gotcha": "Deleting and editing are still allowed, and it cannot be undone.",
+      "category": "Lock down"
+    },
+    {
+      "name": "Object.isExtensible",
+      "signature": "Object.isExtensible(obj)",
+      "summary": "Whether properties can be added.",
+      "returns": "boolean",
+      "mutates": false,
+      "example": "console.log(Object.isExtensible({}));\nconsole.log(Object.isExtensible(Object.seal({})));\nconsole.log(Object.isExtensible('s'));",
+      "output": [
+        "true",
+        "false",
+        "false"
+      ],
+      "gotcha": "Sealed and frozen objects are not extensible.",
+      "category": "Lock down"
+    },
+    {
+      "name": "hasOwnProperty",
+      "signature": "obj.hasOwnProperty(key)",
+      "summary": "Own property check inherited from Object.prototype.",
+      "returns": "boolean",
+      "mutates": false,
+      "example": "const o = { a: 1 };\nconsole.log(o.hasOwnProperty('a'), o.hasOwnProperty('toString'));\nconst bad = { hasOwnProperty: () => false, a: 1 };\nconsole.log(bad.hasOwnProperty('a'), Object.hasOwn(bad, 'a'));",
+      "output": [
+        "true false",
+        "false true"
+      ],
+      "gotcha": "It can be shadowed or absent; use Object.hasOwn.",
+      "category": "Inspect"
+    },
+    {
+      "name": "isPrototypeOf",
+      "signature": "proto.isPrototypeOf(obj)",
+      "summary": "Whether proto is in obj's chain.",
+      "returns": "boolean",
+      "mutates": false,
+      "example": "class A {}\nclass B extends A {}\nconsole.log(A.prototype.isPrototypeOf(new B()));\nconsole.log(A.isPrototypeOf(B), A.isPrototypeOf(new B()));",
+      "output": [
+        "true",
+        "true false"
+      ],
+      "gotcha": "Call it on the prototype object, not on the constructor.",
+      "category": "Prototype"
+    },
+    {
+      "name": "propertyIsEnumerable",
+      "signature": "obj.propertyIsEnumerable(key)",
+      "summary": "Whether an own property is enumerable.",
+      "returns": "boolean",
+      "mutates": false,
+      "example": "console.log([1].propertyIsEnumerable(0));\nconsole.log([1].propertyIsEnumerable('length'));\nconsole.log({}.propertyIsEnumerable('toString'));",
+      "output": [
+        "true",
+        "false",
+        "false"
+      ],
+      "gotcha": "Inherited properties are always false.",
+      "category": "Inspect"
+    },
+    {
+      "name": "toString",
+      "signature": "obj.toString()",
+      "summary": "Default string tag of an object.",
+      "returns": "string",
+      "mutates": false,
+      "example": "console.log({}.toString());\nconsole.log(Object.prototype.toString.call([]));\nconsole.log(Object.prototype.toString.call(null));",
+      "output": [
+        "[object Object]",
+        "[object Array]",
+        "[object Null]"
+      ],
+      "gotcha": "Object.prototype.toString.call(x) is the classic type check.",
+      "category": "Convert"
+    },
+    {
+      "name": "toLocaleString",
+      "signature": "obj.toLocaleString()",
+      "summary": "Calls toString(); overridden by Date, Number, Array.",
+      "returns": "string",
+      "mutates": false,
+      "example": "console.log(({}).toLocaleString());\nconst o = { toString: () => 'me' };\nconsole.log(o.toLocaleString());",
+      "output": [
+        "[object Object]",
+        "me"
+      ],
+      "gotcha": "The base version ignores locale arguments.",
+      "category": "Convert"
+    },
+    {
+      "name": "valueOf",
+      "signature": "obj.valueOf()",
+      "summary": "Primitive conversion hook; returns the object by default.",
+      "returns": "the object or a primitive",
+      "mutates": false,
+      "example": "const money = { valueOf: () => 5, toString: () => 'five' };\nconsole.log(money + 1);\nconsole.log(String(money));\nconsole.log(money > 4);",
+      "output": [
+        "6",
+        "five",
+        "true"
+      ],
+      "gotcha": "Numeric and + coercion try valueOf first, String() tries toString first.",
+      "category": "Convert"
+    }
+  ]
+}

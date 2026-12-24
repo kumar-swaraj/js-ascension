@@ -1,0 +1,545 @@
+[
+  {
+    "id": "security-001",
+    "topic": "security",
+    "difficulty": 1,
+    "question": "What is Cross-Site Scripting (XSS)?",
+    "options": [
+      "Attacker-controlled script running in the context of a trusted site",
+      "Another site tricking the browser into sending a request with your cookies",
+      "Injecting commands into a database query",
+      "Intercepting traffic between browser and server"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: It can then act as the user and read what the page can read.",
+      "Wrong: That is a different attack which does not need to run script inside your page.",
+      "Wrong: That targets the server database layer.",
+      "Wrong: That is a network man-in-the-middle attack."
+    ],
+    "explanation": "XSS is injection of script into your origin: stored, reflected or DOM-based. Defence is output encoding, safe APIs, sanitising and CSP."
+  },
+  {
+    "id": "security-002",
+    "topic": "security",
+    "difficulty": 2,
+    "question": "A page does el.innerHTML = location.hash.slice(1) after decoding it. Which XSS type is this?",
+    "options": [
+      "Stored XSS",
+      "Reflected XSS",
+      "CSRF",
+      "DOM-based XSS"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: Nothing is persisted on the server here.",
+      "Wrong: That involves the server echoing input into its response, and the fragment is never sent to the server.",
+      "Wrong: No forged request is being made; the issue is markup execution.",
+      "Correct: Client code moves untrusted data into a dangerous sink without the server involved."
+    ],
+    "explanation": "Know source to sink: location, postMessage and storage are sources; innerHTML, eval and document.write are sinks."
+  },
+  {
+    "id": "security-003",
+    "topic": "security",
+    "difficulty": 2,
+    "question": "Will this run the attacker code?",
+    "code": "el.innerHTML = '<img src=x onerror=alert(1)>';",
+    "options": [
+      "No, innerHTML never executes any script",
+      "No, the browser strips event handler attributes from anything set via innerHTML",
+      "Yes, the onerror handler runs when the image fails to load",
+      "Only if the page was served over plain HTTP"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: This overstates the protection. The HTML spec only disables one particular kind of element inserted this way.",
+      "Wrong: The browser performs no such sanitisation by default.",
+      "Correct: Inline event handlers on inserted elements execute.",
+      "Wrong: Transport security does not affect how markup is interpreted."
+    ],
+    "explanation": "innerHTML does not run inserted script tags, but event handler attributes do fire. Use textContent or a sanitiser such as DOMPurify."
+  },
+  {
+    "id": "security-004",
+    "topic": "security",
+    "difficulty": 1,
+    "question": "Does React protect against XSS automatically?",
+    "options": [
+      "Yes, completely; React escapes everything, so no XSS is possible in a React app",
+      "It escapes JSX text, but raw HTML still needs your care",
+      "No, JSX inserts strings as raw HTML",
+      "Only in production builds, where JSX is compiled"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: Escape hatches and attribute sinks can still be abused.",
+      "Correct: Escaping covers interpolation, not every sink.",
+      "Wrong: Interpolated strings are rendered as text.",
+      "Wrong: Escaping behaviour is the same in development."
+    ],
+    "explanation": "Say: interpolated text is auto-escaped, but dangerouslySetInnerHTML needs sanitising and user-supplied URLs need their scheme checked. React 19 blocks javascript: URLs, while older versions only warn."
+  },
+  {
+    "id": "security-005",
+    "topic": "security",
+    "difficulty": 1,
+    "question": "What is CSRF?",
+    "options": [
+      "A malicious script gets injected into your own pages and runs with your users' privileges",
+      "Another site makes your browser send a request with your cookies",
+      "Guessing passwords with many login attempts",
+      "Loading your site inside a hidden frame to steal user clicks"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: That is script injection, a different class of attack.",
+      "Correct: The attacker does not need to read the response.",
+      "Wrong: That is brute forcing.",
+      "Wrong: That is clickjacking."
+    ],
+    "explanation": "CSRF abuses automatic cookie sending. Defences: SameSite cookies, anti-CSRF tokens, checking Origin, and no state changes on GET."
+  },
+  {
+    "id": "security-006",
+    "topic": "security",
+    "difficulty": 2,
+    "question": "Why are APIs that authenticate only with an Authorization: Bearer header largely immune to CSRF?",
+    "options": [
+      "The browser never attaches that header automatically",
+      "Bearer tokens are encrypted by the browser",
+      "CORS blocks every cross-site request from being sent",
+      "Tokens in headers cannot be stolen by XSS"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: CSRF depends on credentials being sent without the attacker knowing them.",
+      "Wrong: The browser does not treat the header specially for encryption.",
+      "Wrong: Simple requests are still sent; CORS mostly controls reading.",
+      "Wrong: Script on your origin can often access a token it can attach itself."
+    ],
+    "explanation": "Cookies are ambient authority; headers are explicit. The trade-off is that a JS-readable token is exposed to XSS."
+  },
+  {
+    "id": "security-007",
+    "topic": "security",
+    "difficulty": 2,
+    "question": "What does SameSite=Lax do?",
+    "options": [
+      "Never sends the cookie on any cross-site request, including top-level navigation by a link",
+      "Sends the cookie on all cross-site requests if HTTPS is used",
+      "Hides the cookie from JavaScript",
+      "Sends it same-site, plus top-level cross-site GETs only"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: That is the stricter setting.",
+      "Wrong: That matches the permissive setting paired with Secure.",
+      "Wrong: Script visibility is controlled by another flag.",
+      "Correct: Cross-site POSTs and subresource requests do not carry it."
+    ],
+    "explanation": "Strict, Lax, None (requires Secure). Lax is the default in Chromium but not every browser, so set it explicitly."
+  },
+  {
+    "id": "security-008",
+    "topic": "security",
+    "difficulty": 1,
+    "question": "Where is the safest common place to keep a web session token?",
+    "options": [
+      "localStorage",
+      "sessionStorage",
+      "An HttpOnly, Secure, SameSite cookie",
+      "A query string parameter"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: Any script on the page, including injected script, can read it.",
+      "Wrong: A shorter lifetime does not stop injected script from reading it.",
+      "Correct: Scripts cannot read it, and the flags limit transport and cross-site sending.",
+      "Wrong: URLs leak into history, logs and referrers."
+    ],
+    "explanation": "Cookies need CSRF protection; XSS can still act as the user even if it cannot steal the cookie. Pair short access tokens with rotating refresh tokens."
+  },
+  {
+    "id": "security-009",
+    "topic": "security",
+    "difficulty": 2,
+    "question": "What is Content Security Policy?",
+    "options": [
+      "A header listing which origins may read API responses",
+      "A cookie attribute that blocks third-party access",
+      "A header restricting what a page may load and execute",
+      "A TLS setting that forces encrypted connections"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: That is what CORS headers do.",
+      "Wrong: Cookie behaviour is set by cookie flags.",
+      "Correct: It is defence in depth that limits the damage of injection.",
+      "Wrong: Forcing HTTPS is done with a different header."
+    ],
+    "explanation": "A strong CSP uses nonces or hashes with strict-dynamic and avoids unsafe-inline. Roll out with Report-Only first."
+  },
+  {
+    "id": "security-010",
+    "topic": "security",
+    "difficulty": 3,
+    "question": "Which script-src value best stops injected inline scripts while allowing your own inline bootstrap?",
+    "options": [
+      "script-src 'self' 'unsafe-inline'",
+      "A per-response random nonce, e.g. script-src 'nonce-R4nd0m'",
+      "script-src *",
+      "script-src 'self' 'unsafe-eval' https://cdn.example.com"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: Allowing all inline code lets injected inline script run too.",
+      "Correct: Only scripts carrying the unpredictable nonce run.",
+      "Wrong: This permits scripts from any network source.",
+      "Wrong: This concerns string evaluation and gives no safe way to identify your script."
+    ],
+    "explanation": "Nonces must be random per response; hashes suit static inline scripts."
+  },
+  {
+    "id": "security-011",
+    "topic": "security",
+    "difficulty": 2,
+    "question": "What is the same-origin policy?",
+    "options": [
+      "It stops scripts of one origin from reading another origin's data",
+      "It blocks the browser from sending any request at all to a different origin",
+      "A server setting that only accepts traffic from its own domain",
+      "A requirement that all pages use the same TLS certificate"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: It isolates sites while still allowing many cross-origin embeds and requests.",
+      "Wrong: Images, forms and many requests are sent cross-origin all the time.",
+      "Wrong: The restriction is applied by the browser, not the server.",
+      "Wrong: Certificates are unrelated to this isolation."
+    ],
+    "explanation": "It restricts reading, not necessarily sending, which is why CSRF exists. CORS and postMessage are the sanctioned exceptions."
+  },
+  {
+    "id": "security-012",
+    "topic": "security",
+    "difficulty": 3,
+    "question": "What is the safe way to receive a postMessage?",
+    "options": [
+      "Trust messages whose data has type: 'trusted'",
+      "Check that event.data is valid JSON",
+      "Nothing extra, because browsers already block messages arriving from other origins",
+      "Check event.origin against an allow list and validate the data shape"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: An attacker controls the whole payload, including that field.",
+      "Wrong: Well-formed input says nothing about who sent it.",
+      "Wrong: Cross-origin messaging is exactly what the API allows.",
+      "Correct: Any window holding a reference can post to you."
+    ],
+    "explanation": "Validate origin on receive and give an explicit targetOrigin when sending, never * for sensitive data."
+  },
+  {
+    "id": "security-013",
+    "topic": "security",
+    "difficulty": 2,
+    "question": "What is clickjacking and how is it mitigated?",
+    "options": [
+      "Stealing cookies through script; use HttpOnly",
+      "Forged cross-site form posts; use anti-CSRF tokens",
+      "Tampered CDN files; use Subresource Integrity",
+      "Hidden framing hijacks clicks; use frame-ancestors"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: That concerns script access to cookies, not deceptive framing.",
+      "Wrong: That describes request forgery, where no visual deception is needed.",
+      "Wrong: That protects against modified third-party files.",
+      "Correct: Refusing to be framed removes the overlay trick."
+    ],
+    "explanation": "frame-ancestors is the modern control; X-Frame-Options is the legacy header."
+  },
+  {
+    "id": "security-014",
+    "topic": "security",
+    "difficulty": 2,
+    "question": "What does the integrity attribute on a script tag do?",
+    "options": [
+      "It encrypts the script during download",
+      "It runs the script in an isolated sandbox",
+      "The browser refuses to run the file if its hash does not match",
+      "It asks the browser to scan the file for known vulnerabilities before running it"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: Encryption comes from HTTPS.",
+      "Wrong: The script still runs with full page privileges.",
+      "Correct: This protects against a compromised CDN serving altered code.",
+      "Wrong: A hash only confirms the bytes are the expected ones."
+    ],
+    "explanation": "This is Subresource Integrity; cross-origin files also need crossorigin and CORS headers."
+  },
+  {
+    "id": "security-015",
+    "topic": "security",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "function merge(t, s) {\n  for (const k in s) {\n    if (typeof s[k] === 'object') merge(t[k] ??= {}, s[k]);\n    else t[k] = s[k];\n  }\n}\nmerge({}, JSON.parse('{\"__proto__\":{\"admin\":true}}'));\nconst user = {};\nconsole.log(user.admin);\nconsole.log(Object.hasOwn(user, 'admin'));",
+    "check": "output",
+    "options": [
+      "undefined, true",
+      "true, false",
+      "undefined, false",
+      "true, true"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: The merge does not copy the flag onto the target itself, and the fresh object does inherit it.",
+      "Correct: JSON.parse makes __proto__ a normal own key, but reading target.__proto__ during the merge reaches Object.prototype, which then gets polluted.",
+      "Wrong: This assumes the merge is harmless, but recursing through that key writes into a shared object.",
+      "Wrong: Check which objects actually own the property: a fresh literal gets nothing of its own."
+    ],
+    "explanation": "Prototype pollution happens when recursive merge writes through __proto__ or constructor.prototype. Block those keys, use Object.create(null) or Map, and check Object.hasOwn."
+  },
+  {
+    "id": "security-016",
+    "topic": "security",
+    "difficulty": 3,
+    "question": "Which best defends a deep merge of untrusted JSON against prototype pollution?",
+    "options": [
+      "Reject keys like __proto__, constructor and prototype",
+      "Wrap the whole merge in try/catch and discard the result if anything throws",
+      "Parse the input with JSON.parse instead of eval",
+      "Freeze the source object before merging"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: This removes the paths that lead to shared prototypes.",
+      "Wrong: Pollution succeeds silently and throws nothing.",
+      "Wrong: Parsing safely still produces the dangerous key as data for the merge to follow.",
+      "Wrong: The write goes into the target chain, so freezing the input changes nothing."
+    ],
+    "explanation": "Layer defences: key filtering, schema validation, null-prototype containers, and optionally freezing Object.prototype."
+  },
+  {
+    "id": "security-017",
+    "topic": "security",
+    "difficulty": 1,
+    "question": "Why is using eval on user input dangerous?",
+    "options": [
+      "It executes the string as code with the privileges of the current scope",
+      "It only makes the code slower",
+      "It converts all values to strings and loses types",
+      "It runs the input in an isolated sandbox that silently swallows every error it raises"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: Attackers can run anything your code can.",
+      "Wrong: Performance is a minor concern next to what the string can do.",
+      "Wrong: It evaluates code rather than converting data.",
+      "Wrong: There is no sandbox at all."
+    ],
+    "explanation": "Use JSON.parse for data; CSP blocks eval unless unsafe-eval is allowed. new Function has similar risks."
+  },
+  {
+    "id": "security-018",
+    "topic": "security",
+    "difficulty": 2,
+    "question": "Which statement about JWTs is correct?",
+    "options": [
+      "The payload is encrypted so passwords can be stored in it",
+      "The client should verify the signature using the same secret the server signs with",
+      "A JWT can always be revoked instantly by the server",
+      "A signed JWT is only encoded, so any holder can read it"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: Base64url decoding reveals the content without any key.",
+      "Wrong: Shipping a secret to the client would let anyone forge tokens.",
+      "Wrong: Stateless validation needs an extra deny list or short expiry for that.",
+      "Correct: The signature protects integrity, not confidentiality."
+    ],
+    "explanation": "Verify signature, algorithm and expiry on the server; keep claims minimal and lifetimes short."
+  },
+  {
+    "id": "security-019",
+    "topic": "security",
+    "difficulty": 3,
+    "question": "Why add rel=\"noopener\" to target=\"_blank\" links?",
+    "options": [
+      "It prevents the newly opened page from receiving or setting any cookies for its own site",
+      "It blocks the destination from being framed",
+      "It stops the new page from reaching your tab via window.opener",
+      "It makes the link open in a private window"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: Cookie sending is unaffected by this value.",
+      "Wrong: Framing is controlled by response headers of the destination.",
+      "Correct: Modern browsers imply it for such anchors, but window.open still needs care.",
+      "Wrong: The browsing mode does not change."
+    ],
+    "explanation": "This attack is reverse tabnabbing. noreferrer also hides the referrer."
+  },
+  {
+    "id": "security-020",
+    "topic": "security",
+    "difficulty": 1,
+    "question": "How should a server store user passwords?",
+    "options": [
+      "Encrypted with AES so they can be recovered",
+      "A slow salted hash such as Argon2 or bcrypt",
+      "A single SHA-256 hash",
+      "Base64 encoded"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: Anyone who gets the key gets every password back.",
+      "Correct: Slowness and unique salts make offline cracking expensive.",
+      "Wrong: Fast hashes allow enormous numbers of guesses per second.",
+      "Wrong: This is a reversible encoding with no secrecy."
+    ],
+    "explanation": "Never store or encrypt passwords reversibly; hash with a work factor and compare safely."
+  },
+  {
+    "id": "security-021",
+    "topic": "security",
+    "difficulty": 2,
+    "question": "What does HTTPS with HSTS add?",
+    "options": [
+      "It encrypts the data kept in localStorage",
+      "It makes the browser insist on HTTPS for the domain",
+      "It prevents XSS by filtering injected scripts",
+      "HSTS replaces the need for a TLS certificate"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: It concerns transport only.",
+      "Correct: After the first secure visit (or preload) plain requests are upgraded locally.",
+      "Wrong: Script restrictions come from a different header.",
+      "Wrong: It only works over a valid TLS connection."
+    ],
+    "explanation": "Strict-Transport-Security with max-age, includeSubDomains and preload defeats SSL stripping."
+  },
+  {
+    "id": "security-022",
+    "topic": "security",
+    "difficulty": 1,
+    "question": "Is client-side form validation enough to secure input?",
+    "options": [
+      "No, the server must validate since the UI can be bypassed",
+      "Yes, if the JavaScript is minified",
+      "Yes, if the submit button stays disabled until every field passes validation",
+      "Yes, if HTTPS is used"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: Client checks are a usability aid only.",
+      "Wrong: Minification does not stop anyone crafting requests.",
+      "Wrong: Developer tools or curl bypass any button state.",
+      "Wrong: Encryption protects data in transit, not its correctness."
+    ],
+    "explanation": "Never trust the client: validate and authorise on the server. The same applies to hiding UI for permissions and to secrets in bundles."
+  },
+  {
+    "id": "security-023",
+    "topic": "security",
+    "difficulty": 2,
+    "question": "Which is the right defence against SQL or NoSQL injection?",
+    "options": [
+      "Escaping quote characters in the browser before sending the form",
+      "Hiding database error messages from the responses users receive",
+      "Sending every query over HTTPS with a strict CORS allow list",
+      "Parameterised queries plus type validation on the server"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: Attackers can call the API directly and skip your client code.",
+      "Wrong: That hides clues but the injected query still runs.",
+      "Wrong: These protect transport and browser reads, not how the server builds queries.",
+      "Correct: Data stays data, and checking types stops objects such as { $ne: null } reaching a NoSQL filter."
+    ],
+    "explanation": "Never build queries by concatenating input. In MongoDB, validate that fields are strings and not operator objects."
+  },
+  {
+    "id": "security-024",
+    "topic": "security",
+    "difficulty": 2,
+    "question": "Where should a React Native app keep a long-lived auth token?",
+    "options": [
+      "In Keychain or Keystore through a secure storage library",
+      "In AsyncStorage, because each app's storage is private and encrypted",
+      "In a constant inside the JavaScript bundle shipped with the app",
+      "In Redux state persisted to plain files so it survives restarts"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: The operating system protects these entries with hardware-backed keys where available.",
+      "Wrong: AsyncStorage is sandboxed but not encrypted.",
+      "Wrong: Anyone can unpack the app and read the bundle, and a per-user token cannot be a constant.",
+      "Wrong: Plain persisted state is readable on a compromised or backed-up device."
+    ],
+    "explanation": "Use react-native-keychain or expo-secure-store for secrets, keep access tokens short-lived and never log them."
+  },
+  {
+    "id": "security-025",
+    "topic": "security",
+    "difficulty": 2,
+    "question": "Is a secret API key safe in a frontend .env variable baked into the build?",
+    "options": [
+      "Yes, because .env files are never committed to the repository",
+      "No, anyone can extract it from the shipped code",
+      "Yes, provided the production bundle is minified and obfuscated",
+      "Yes, as long as the variable is only read inside one module"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: Keeping the file out of git does not remove the value from the built output.",
+      "Correct: Build tools inline the value, so keep real secrets on your own server and proxy the call.",
+      "Wrong: Minifying renames identifiers but leaves string values readable.",
+      "Wrong: Module scope is not a security boundary once code reaches the client."
+    ],
+    "explanation": "Everything shipped to a browser or app is public. Only publishable keys belong there."
+  },
+  {
+    "id": "security-026",
+    "topic": "security",
+    "difficulty": 3,
+    "question": "What is PKCE for in OAuth?",
+    "options": [
+      "Encrypting the access token so that the app can store it anywhere",
+      "Replacing HTTPS for redirects back into a mobile application",
+      "Stopping a stolen authorization code from being exchanged",
+      "Letting a public client keep its client secret safely in the bundle"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: It does not encrypt tokens at all.",
+      "Wrong: Redirects still need secure transport and verified links.",
+      "Correct: The app proves it started the flow by sending the verifier that matches the earlier challenge.",
+      "Wrong: Public clients cannot hold secrets, which is exactly why this exists."
+    ],
+    "explanation": "Proof Key for Code Exchange sends a hashed challenge first and the verifier at exchange time. It is expected for mobile and single page apps."
+  },
+  {
+    "id": "security-027",
+    "topic": "security",
+    "difficulty": 2,
+    "question": "What is an open redirect?",
+    "options": [
+      "A 301 response that a browser caches permanently on the device",
+      "A server that accepts cross-origin requests from any website",
+      "A link that opens in a new tab without the noopener attribute",
+      "Following a user-supplied URL without checking the destination"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: Permanent redirects are normal HTTP behaviour.",
+      "Wrong: That is a permissive CORS setup.",
+      "Wrong: That risk is about the opener reference, not about where your server sends people.",
+      "Correct: Attackers use your trusted domain to bounce victims to a phishing page."
+    ],
+    "explanation": "Allow only relative paths or an allow list of hosts for parameters such as ?next=."
+  }
+]

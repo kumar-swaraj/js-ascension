@@ -1,0 +1,650 @@
+[
+  {
+    "id": "asyncawait-001",
+    "topic": "asyncawait",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "async function f() { return 5; }\nconst r = f();\nconsole.log(r instanceof Promise, typeof r);\nr.then((v) => console.log(v));",
+    "check": "output",
+    "options": [
+      "false number, 5",
+      "true function, 5",
+      "true object, undefined",
+      "true object, 5"
+    ],
+    "answer": 3,
+    "why": [
+      "The caller never receives the raw value from an async function.",
+      "A promise is an object, not a function.",
+      "The returned value becomes the fulfilment value of the promise.",
+      "Correct: an async function always returns a promise that fulfils with the returned value."
+    ],
+    "explanation": "async wraps the result in a promise, and a throw becomes a rejection."
+  },
+  {
+    "id": "asyncawait-002",
+    "topic": "asyncawait",
+    "difficulty": 1,
+    "question": "Where is await allowed?",
+    "options": [
+      "Inside any function, whether or not it is marked async",
+      "Only inside async functions, and nowhere else at all",
+      "In async functions, and at the top of ES modules",
+      "Anywhere at all, including the top of classic script files"
+    ],
+    "answer": 2,
+    "why": [
+      "A regular function body cannot use it.",
+      "This misses a feature added to modules.",
+      "Correct: top level await has been standard since ES2022 for modules.",
+      "Classic scripts do not support it at the top level."
+    ],
+    "explanation": "In CommonJS or classic scripts wrap code in an async IIFE."
+  },
+  {
+    "id": "asyncawait-003",
+    "topic": "asyncawait",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "async function f() {\n  const a = await 1;\n  const b = await Promise.resolve(2);\n  console.log(a + b);\n}\nf();",
+    "check": "output",
+    "options": [
+      "NaN",
+      "3",
+      "1[object Promise]",
+      "TypeError"
+    ],
+    "answer": 1,
+    "why": [
+      "Both awaits produce numbers.",
+      "Correct: await returns plain values unchanged and unwraps promises.",
+      "await gives the fulfilment value, not the promise object.",
+      "Awaiting a non promise is legal."
+    ],
+    "explanation": "await works on any value; thenables are unwrapped."
+  },
+  {
+    "id": "asyncawait-004",
+    "topic": "asyncawait",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "async function f() {\n  try {\n    await Promise.reject(new Error('nope'));\n    console.log('after');\n  } catch (e) {\n    console.log(e.message);\n  }\n  console.log('end');\n}\nf();",
+    "check": "output",
+    "options": [
+      "nope, end",
+      "after, nope, end",
+      "nope",
+      "end"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the rejection is thrown at the await and handled, then execution continues.",
+      "Lines following a rejected await inside try are skipped.",
+      "After the catch block the function carries on normally.",
+      "try/catch does work with await, so the handler runs."
+    ],
+    "explanation": "await turns a rejection into a throw, which lets normal try/catch work."
+  },
+  {
+    "id": "asyncawait-005",
+    "topic": "asyncawait",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "async function f() { throw new Error('bad'); }\nf().catch((e) => console.log('caught', e.message));\nconsole.log('next');",
+    "check": "output",
+    "options": [
+      "next, caught bad",
+      "caught bad, next",
+      "Error, next",
+      "next"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the throw becomes a rejected promise and the handler runs asynchronously.",
+      "catch handlers are never run synchronously.",
+      "A throw inside an async function does not crash the caller.",
+      "The rejection does reach the attached handler."
+    ],
+    "explanation": "An async function never throws synchronously to its caller."
+  },
+  {
+    "id": "asyncawait-006",
+    "topic": "asyncawait",
+    "difficulty": 1,
+    "question": "What does await do to the rest of the program?",
+    "options": [
+      "Blocks the whole thread until the awaited promise settles",
+      "Moves the rest of the function onto a new background thread",
+      "Pauses every async function until this promise has settled",
+      "Pauses only this async function while other code keeps running"
+    ],
+    "answer": 3,
+    "why": [
+      "The call stack is released while waiting.",
+      "No threads are created.",
+      "Each invocation suspends independently.",
+      "Correct: the function is suspended and resumed by a microtask."
+    ],
+    "explanation": "await is syntax over promise then. The thread stays free."
+  },
+  {
+    "id": "asyncawait-007",
+    "topic": "asyncawait",
+    "difficulty": 1,
+    "question": "Two independent requests each take 1 second. About how long does this take?",
+    "code": "const a = await getUsers();\nconst b = await getPosts();",
+    "options": [
+      "1 second",
+      "0 seconds, since await is non blocking",
+      "2 seconds",
+      "4 seconds"
+    ],
+    "answer": 2,
+    "why": [
+      "Writing them on consecutive lines does not make them overlap.",
+      "Non blocking means the thread is free, not that the function skips the wait.",
+      "Correct: the second request is not started until the first has finished.",
+      "Each request is waited for once only."
+    ],
+    "explanation": "Sequential awaits add up. Use Promise.all for independent work."
+  },
+  {
+    "id": "asyncawait-008",
+    "topic": "asyncawait",
+    "difficulty": 1,
+    "question": "Which code runs both requests in parallel?",
+    "options": [
+      "const [a, b] = [await getUsers(), await getPosts()];",
+      "const [a, b] = await Promise.all([getUsers(), getPosts()]);",
+      "const a = await getUsers(), b = await getPosts();",
+      "const [a, b] = await Promise.resolve([getUsers, getPosts]);"
+    ],
+    "answer": 1,
+    "why": [
+      "Array elements are evaluated in order, so the first await finishes before the second call.",
+      "Correct: both calls happen before any waiting starts.",
+      "One declaration statement still evaluates its initialisers one after another.",
+      "The functions are never called, so you get the functions themselves back."
+    ],
+    "explanation": "Start the work first, then await. Promise.all also fails fast."
+  },
+  {
+    "id": "asyncawait-009",
+    "topic": "asyncawait",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "async function f() {\n  console.log('f start');\n  await g();\n  console.log('f end');\n}\nasync function g() {\n  console.log('g');\n}\nconsole.log('A');\nf();\nconsole.log('B');",
+    "check": "output",
+    "options": [
+      "A, f start, g, f end, B",
+      "A, f start, g, B, f end",
+      "A, B, f start, g, f end",
+      "A, f start, B, g, f end"
+    ],
+    "answer": 1,
+    "why": [
+      "f cannot resume before the script that called it finishes.",
+      "Correct: calls run synchronously until the first await suspends f.",
+      "The body of an async function starts immediately when called.",
+      "g is called before there is anything to await."
+    ],
+    "explanation": "Read await g() as: run g now, then suspend."
+  },
+  {
+    "id": "asyncawait-010",
+    "topic": "asyncawait",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "async function f() {\n  try {\n    return Promise.reject(new Error('x'));\n  } catch (e) {\n    return 'caught';\n  }\n}\nf().then(console.log, (e) => console.log('rejected', e.message));",
+    "check": "output",
+    "options": [
+      "rejected x",
+      "caught",
+      "undefined",
+      "x"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: without await the promise is returned as is, so the local catch never sees it fail.",
+      "The rejection happens after control has already left the try block.",
+      "The function promise adopts the returned one, so it does not fulfil empty.",
+      "Check which arguments each of the two handlers actually logs."
+    ],
+    "explanation": "Inside try, write return await so the catch and finally apply. Very common interview question."
+  },
+  {
+    "id": "asyncawait-011",
+    "topic": "asyncawait",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "async function f() {\n  try {\n    return await Promise.reject(new Error('x'));\n  } catch (e) {\n    return 'caught';\n  } finally {\n    console.log('finally');\n  }\n}\nf().then(console.log);",
+    "check": "output",
+    "options": [
+      "caught, finally",
+      "caught",
+      "finally",
+      "finally, caught"
+    ],
+    "answer": 3,
+    "why": [
+      "finally executes while the function is returning, before any then handler.",
+      "finally always runs, even after a return in catch.",
+      "The value returned from catch still reaches the then handler.",
+      "Correct: finally runs before the function promise delivers the catch result."
+    ],
+    "explanation": "finally runs on every exit path of try and catch."
+  },
+  {
+    "id": "asyncawait-012",
+    "topic": "asyncawait",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "async function f() {\n  [1, 2, 3].forEach(async (n) => {\n    await null;\n    console.log(n);\n  });\n  console.log('done');\n}\nf();",
+    "check": "output",
+    "options": [
+      "1, 2, 3, done",
+      "1, done, 2, 3",
+      "done, 1, 2, 3",
+      "done"
+    ],
+    "answer": 2,
+    "why": [
+      "forEach discards the promises the callbacks return.",
+      "No callback can get past its await before the synchronous code ends.",
+      "Correct: forEach does not wait for async callbacks, so the line after it runs first.",
+      "The callbacks do resume later and log."
+    ],
+    "explanation": "Use for...of to run in sequence, or await Promise.all(arr.map(...)) for parallel."
+  },
+  {
+    "id": "asyncawait-013",
+    "topic": "asyncawait",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const wait = (ms, v) => new Promise((r) => setTimeout(r, ms, v));\nasync function f() {\n  for (const ms of [30, 10, 20]) {\n    console.log(await wait(ms, ms));\n  }\n}\nf();",
+    "check": "output",
+    "options": [
+      "10, 20, 30",
+      "30",
+      "30, 10, 20",
+      "20, 10, 30"
+    ],
+    "answer": 2,
+    "why": [
+      "That would require all timers to be running at the same time.",
+      "The loop continues after each await.",
+      "Correct: each iteration waits before the next timer is even created.",
+      "Loop order follows the array, not a reversed or random order."
+    ],
+    "explanation": "await inside for...of is sequential by design."
+  },
+  {
+    "id": "asyncawait-014",
+    "topic": "asyncawait",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const wait = (ms) => new Promise((r) => setTimeout(r, ms, ms));\nasync function f() {\n  const res = await Promise.all([30, 10, 20].map(async (ms) => {\n    await wait(ms);\n    console.log(ms);\n    return ms;\n  }));\n  console.log(res);\n}\nf();",
+    "check": "output",
+    "options": [
+      "30, 10, 20, [ 30, 10, 20 ]",
+      "10, 20, 30, [ 30, 10, 20 ]",
+      "10, 20, 30, [ 10, 20, 30 ]",
+      "[ 30, 10, 20 ], 10, 20, 30"
+    ],
+    "answer": 1,
+    "why": [
+      "The callbacks overlap, so their logs follow the timers.",
+      "Correct: side effects happen in completion order, results stay in input order.",
+      "Promise.all keeps each result at its input index.",
+      "The final log waits for every callback to finish."
+    ],
+    "explanation": "map with an async callback yields an array of promises that run concurrently."
+  },
+  {
+    "id": "asyncawait-015",
+    "topic": "asyncawait",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "async function f() {\n  const arr = [1, 2].map(async (n) => n * 2);\n  console.log(arr.length, arr[0] instanceof Promise);\n  const same = await arr;\n  console.log(same === arr, typeof same[0]);\n  console.log(await Promise.all(arr));\n}\nf();",
+    "check": "output",
+    "options": [
+      "2 true, true object, [ 2, 4 ]",
+      "2 false, true number, [ 2, 4 ]",
+      "2 true, false number, [ 2, 4 ]",
+      "TypeError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: awaiting a plain array gives back that same array, still holding promises, while Promise.all unwraps them.",
+      "Wrong: an async callback always returns a promise, even when its body computes a plain number.",
+      "Wrong: await only unwraps a promise or thenable, and an array is neither, so look again at its elements.",
+      "Wrong: awaiting a value that is not a promise is allowed and does not throw."
+    ],
+    "explanation": "await on an array does not wait for the promises inside it; it just returns the same array. Use await Promise.all(arr) for the values. Forgetting Promise.all around an async map is a frequent bug."
+  },
+  {
+    "id": "asyncawait-016",
+    "topic": "asyncawait",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "async function f() {\n  const x = await new Promise((r) => {\n    r(1);\n    console.log('executor continues');\n  });\n  console.log(x);\n}\nf();\nconsole.log('sync');",
+    "check": "output",
+    "options": [
+      "sync, executor continues, 1",
+      "1, executor continues, sync",
+      "sync, 1",
+      "executor continues, sync, 1"
+    ],
+    "answer": 3,
+    "why": [
+      "The executor runs immediately, before f returns to its caller.",
+      "The awaited value is not delivered until a later microtask.",
+      "Code after resolve in the executor still runs.",
+      "Correct: resolve does not stop the executor, and the await resumes after the script ends."
+    ],
+    "explanation": "resolve is not return. Add return resolve(x) if nothing else should run."
+  },
+  {
+    "id": "asyncawait-017",
+    "topic": "asyncawait",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "async function f() {\n  await new Promise((resolve) => {});\n  console.log('reached');\n}\nf().then(() => console.log('then')).finally(() => console.log('finally'));\nconsole.log('end');",
+    "check": "output",
+    "options": [
+      "end, finally",
+      "end, reached, then, finally",
+      "end, TypeError",
+      "end"
+    ],
+    "answer": 3,
+    "why": [
+      "finally also needs the promise to settle first.",
+      "There is no automatic timeout on await.",
+      "A forever pending promise raises no error.",
+      "Correct: the awaited promise never settles, so nothing after it runs."
+    ],
+    "explanation": "A promise that is never settled silently hangs the function."
+  },
+  {
+    "id": "asyncawait-018",
+    "topic": "asyncawait",
+    "difficulty": 2,
+    "question": "Where should error handling go so that one failing item does not lose all the other results?",
+    "code": "await Promise.all(ids.map((id) => load(id)));",
+    "options": [
+      "In one try/catch wrapped around the whole Promise.all line",
+      "In a .finally handler chained onto the Promise.all call",
+      "Inside each mapped call, or by using allSettled",
+      "Nowhere extra: swap Promise.all for Promise.race instead"
+    ],
+    "answer": 2,
+    "why": [
+      "That prevents a crash, but you still get none of the successful values.",
+      "finally neither handles errors nor recovers values.",
+      "Correct: each item then settles on its own and successful data survives.",
+      "race returns just one outcome."
+    ],
+    "explanation": "Choose per item handling when partial success is acceptable."
+  },
+  {
+    "id": "asyncawait-019",
+    "topic": "asyncawait",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const obj = {\n  name: 'js',\n  async hi() {\n    await null;\n    console.log(this.name);\n  },\n};\nobj.hi();\nobj.name = 'ts';",
+    "check": "output",
+    "options": [
+      "js",
+      "ts",
+      "undefined",
+      "TypeError"
+    ],
+    "answer": 1,
+    "why": [
+      "The assignment runs before the continuation, so the old value is gone.",
+      "Correct: this is still obj after await, and the property is read when the function resumes.",
+      "await preserves the this binding.",
+      "this remains a valid object after suspension."
+    ],
+    "explanation": "State can change while you are suspended, which causes race conditions."
+  },
+  {
+    "id": "asyncawait-020",
+    "topic": "asyncawait",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "let total = 0;\nasync function add(n) {\n  total += await n;\n}\nPromise.all([add(1), add(2)]).then(() => console.log(total));",
+    "check": "output",
+    "options": [
+      "2",
+      "3",
+      "1",
+      "0"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: total is read as 0 by both calls before either await resumes, so the last write wins.",
+      "The compound assignment reads the left side before suspending, not after.",
+      "The calls resume in order, so the later write is the one that remains.",
+      "Both continuations finish before the then handler reads the variable."
+    ],
+    "explanation": "Write const v = await n; total += v; to avoid the stale read. A favourite senior question."
+  },
+  {
+    "id": "asyncawait-021",
+    "topic": "asyncawait",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "async function f() {\n  const a = new Promise((_, j) => setTimeout(j, 20, 'A'));\n  const b = new Promise((_, j) => setTimeout(j, 10, 'B'));\n  a.catch(() => {});\n  b.catch(() => {});\n  try {\n    await a;\n    await b;\n  } catch (e) {\n    console.log(e);\n  }\n}\nf();",
+    "check": "output",
+    "options": [
+      "A",
+      "B",
+      "B, A",
+      "AggregateError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the function is waiting on a, so the throw it sees comes from a even though b failed earlier.",
+      "b has not been awaited yet, so its rejection cannot throw inside this function at that moment.",
+      "After the first throw control leaves the try block.",
+      "Sequential awaits never combine errors."
+    ],
+    "explanation": "Without the extra catch calls, b would be briefly unhandled. Promise.all is the safer way to await both."
+  },
+  {
+    "id": "asyncawait-022",
+    "topic": "asyncawait",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "async function a() {\n  console.log(1);\n  await b();\n  console.log(2);\n}\nasync function b() {\n  console.log(3);\n  await null;\n  console.log(4);\n}\na();\nPromise.resolve().then(() => console.log(5));\nconsole.log(6);",
+    "check": "output",
+    "options": [
+      "1, 3, 6, 4, 2, 5",
+      "1, 3, 4, 2, 6, 5",
+      "1, 3, 6, 5, 4, 2",
+      "1, 3, 6, 4, 5, 2"
+    ],
+    "answer": 3,
+    "why": [
+      "a has to wait for the promise from b to settle, which queues it behind the other microtask.",
+      "Neither function can pass its await before the script ends.",
+      "The continuation of b was queued before the then callback.",
+      "Correct: b resumes first, and a can only resume one tick after b finishes."
+    ],
+    "explanation": "Each await level adds its own microtask hop."
+  },
+  {
+    "id": "asyncawait-023",
+    "topic": "asyncawait",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "async function f() {\n  console.log('a');\n  await { then(r) { console.log('b'); r(); } };\n  console.log('c');\n}\nf();\nconsole.log('d');",
+    "check": "output",
+    "options": [
+      "a, b, d, c",
+      "a, b, c, d",
+      "a, d, b, c",
+      "a, d, c, b"
+    ],
+    "answer": 2,
+    "why": [
+      "await does not call a custom then on the current stack.",
+      "Even a thenable that resolves at once still suspends the function.",
+      "Correct: the thenable then method is called from a microtask after the script finishes.",
+      "The function cannot resume before then has called its resolver."
+    ],
+    "explanation": "await treats any object with a then method like a promise."
+  },
+  {
+    "id": "asyncawait-024",
+    "topic": "asyncawait",
+    "difficulty": 3,
+    "question": "You need to fetch 500 URLs with at most 5 requests in flight. Which approach is right?",
+    "options": [
+      "Pass all 500 fetch calls to one Promise.all and await it",
+      "Run 5 worker loops that each keep pulling the next URL",
+      "Use a for loop that awaits each fetch before starting the next",
+      "Call urls.slice(0, 5).forEach and let the rest follow on"
+    ],
+    "answer": 1,
+    "why": [
+      "Every request starts at once, with no limit.",
+      "Correct: each worker holds one request at a time, so concurrency never exceeds five.",
+      "Only one request is in flight, far slower than allowed.",
+      "forEach neither waits nor schedules the remaining items."
+    ],
+    "explanation": "This is the promise pool. Batching in groups of five also limits concurrency but idles while the slowest one finishes."
+  },
+  {
+    "id": "asyncawait-025",
+    "topic": "asyncawait",
+    "difficulty": 3,
+    "question": "A React screen fetches search results on each keystroke with async/await. Old responses sometimes overwrite newer ones. What fixes it?",
+    "options": [
+      "Make the useEffect callback itself async and await the fetch",
+      "Abort or ignore any stale request in the effect cleanup",
+      "Add more await keywords before each call that sets the state",
+      "Rely on responses arriving in the order the requests were sent"
+    ],
+    "answer": 1,
+    "why": [
+      "An async effect returns a promise instead of a cleanup function and still races.",
+      "Correct: only the latest request is allowed to update state, for example by using an AbortController.",
+      "Extra waiting does not guarantee response order.",
+      "The network gives no such ordering guarantee."
+    ],
+    "explanation": "Async race conditions are about which completion you accept. RTK Query and similar libraries handle this for you."
+  },
+  {
+    "id": "asyncawait-026",
+    "topic": "asyncawait",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "async function f() {\n  try {\n    await Promise.all([\n      Promise.reject('first'),\n      Promise.reject('second'),\n    ]);\n  } catch (e) {\n    console.log(e);\n  }\n}\nf().then(() => console.log('done'));",
+    "check": "output",
+    "options": [
+      "first, done",
+      "first, second, done",
+      "AggregateError, done",
+      "second, done"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: all rejects with the first rejection and marks the others as handled.",
+      "The catch block runs once, with a single reason.",
+      "That error type belongs to Promise.any.",
+      "The earliest rejection settles the combined promise, and later ones are ignored."
+    ],
+    "explanation": "Extra rejections inside all are not reported as unhandled, so they can go unnoticed."
+  },
+  {
+    "id": "asyncawait-027",
+    "topic": "asyncawait",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const sleep = () => new Promise((r) => setTimeout(r));\nasync function f() {\n  try {\n    setTimeout(() => console.log('timer'));\n    await sleep();\n    throw new Error('x');\n  } finally {\n    console.log('cleanup');\n  }\n}\nf().catch(() => console.log('handled'));",
+    "check": "output",
+    "options": [
+      "cleanup, timer, handled",
+      "timer, handled, cleanup",
+      "timer, handled",
+      "timer, cleanup, handled"
+    ],
+    "answer": 3,
+    "why": [
+      "The finally block cannot run until the awaited sleep completes.",
+      "finally is part of the function, so it runs before the returned promise rejects.",
+      "finally runs even when no local catch exists.",
+      "Correct: the earlier timer fires first, finally runs as the error unwinds, then the caller handles it."
+    ],
+    "explanation": "Order: finish awaited work, run finally, reject the function promise."
+  },
+  {
+    "id": "asyncawait-028",
+    "topic": "asyncawait",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "async function f() {\n  const results = await Promise.allSettled([\n    (async () => { throw new Error('a'); })(),\n    (async () => 'b')(),\n  ]);\n  console.log(results.map((r) => r.status));\n}\nf();",
+    "check": "output",
+    "options": [
+      "[ 'fulfilled', 'rejected' ]",
+      "Error",
+      "[ 'rejected', 'fulfilled' ]",
+      "[ 'rejected' ]"
+    ],
+    "answer": 2,
+    "why": [
+      "Entries are not reordered by which one succeeded.",
+      "allSettled does not throw into the awaiting function when an input fails.",
+      "Correct: each async function yields a promise, and allSettled reports every outcome in input order.",
+      "It does not stop at the first failure."
+    ],
+    "explanation": "Combine async functions with allSettled when you need every result, success or not."
+  },
+  {
+    "id": "asyncawait-029",
+    "topic": "asyncawait",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "async function f() {\n  try {\n    new Promise(async (resolve) => {\n      await null;\n      throw new Error('x');\n    }).catch(() => console.log('caught'));\n  } finally {\n    console.log('end');\n  }\n}\nf();",
+    "check": "output",
+    "options": [
+      "end, Error",
+      "end, caught",
+      "caught, end",
+      "end"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the throw rejects the promise of the async executor, which nothing listens to, and the outer promise stays pending.",
+      "Wrong: the catch is attached to the outer promise, which is not the one the throw rejects.",
+      "Wrong: nothing can be handled before the current call stack finishes, and check which promise is rejected.",
+      "Wrong: the error does not vanish; some promise is still rejected by it."
+    ],
+    "explanation": "An async executor is an anti-pattern: errors thrown inside it reject its own ignored promise, not the one being constructed. Keep executors synchronous, or just write an async function."
+  },
+  {
+    "id": "asyncawait-030",
+    "topic": "asyncawait",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "async function f() {\n  const jobs = [\n    new Promise((r) => setTimeout(r, 20, 'slow')),\n    new Promise((r) => setTimeout(r, 5, 'fast')),\n  ];\n  for await (const v of jobs) console.log(v);\n}\nf();",
+    "check": "output",
+    "options": [
+      "slow, fast",
+      "fast, slow",
+      "[object Promise], [object Promise]",
+      "TypeError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: for await goes through the array in order and waits for each promise in turn.",
+      "Wrong: the loop does not reorder by completion time; it follows the array.",
+      "Wrong: the loop awaits each element, so the body receives values and not promises.",
+      "Wrong: for await accepts ordinary iterables as well as async iterables."
+    ],
+    "explanation": "for await...of works on sync iterables of promises and keeps iteration order. The promises already run concurrently, but a later rejection can be unhandled for a while, so Promise.all is often safer."
+  }
+]

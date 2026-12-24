@@ -1,0 +1,686 @@
+[
+  {
+    "id": "functions-001",
+    "topic": "functions",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log(typeof foo, typeof bar);\nfunction foo() {}\nvar bar = function () {};",
+    "check": "output",
+    "options": [
+      "function undefined",
+      "function function",
+      "undefined undefined",
+      "function ReferenceError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the declaration is hoisted with its body, while the var is hoisted with no value yet.",
+      "Wrong: this assumes function expressions are hoisted with their value. Only the variable name is hoisted; the assignment waits for its line.",
+      "Wrong: this assumes nothing is usable before its line. Function declarations are set up before any code runs.",
+      "Wrong: a var is not in a temporal dead zone, so reading it early does not throw."
+    ],
+    "explanation": "Function declarations are hoisted completely; function expressions follow the hoisting rules of the variable that holds them. In an interview say: \"declaration is callable anywhere in its scope, expression only after assignment\"."
+  },
+  {
+    "id": "functions-002",
+    "topic": "functions",
+    "difficulty": 1,
+    "question": "What is a higher-order function?",
+    "options": [
+      "A function declared at the top level of a file, above all of its callers",
+      "A function that calls itself until a base case is reached",
+      "A function that runs before other functions because it is hoisted",
+      "A function that takes or returns another function"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: position in the file is about scope, not about what \"order\" means here.",
+      "Wrong: that describes recursion, a different idea.",
+      "Wrong: hoisting affects when a name is available, it does not give a function a rank.",
+      "Correct: map, filter, addEventListener and bind all fit this definition."
+    ],
+    "explanation": "Higher-order functions work because functions are first-class values that can be passed and returned. Name examples you use daily: map, filter, reduce, and wrappers like debounce."
+  },
+  {
+    "id": "functions-003",
+    "topic": "functions",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "function greet(name, msg = 'Hi') {\n  return msg + ' ' + name;\n}\nconsole.log(greet('Ann', undefined));\nconsole.log(greet('Bob', null));",
+    "check": "output",
+    "options": [
+      "Hi Ann, Hi Bob",
+      "undefined Ann, null Bob",
+      "Hi Ann, null Bob",
+      "Hi Ann, TypeError"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: this treats null like undefined. Default parameters do not.",
+      "Wrong: this assumes an explicit undefined overrides the default. It triggers the default instead.",
+      "Correct: a default applies only when the argument is missing or undefined; null is a real value.",
+      "Wrong: concatenating null with a string is legal and does not throw."
+    ],
+    "explanation": "Default parameters are used only for undefined, unlike the || operator which reacts to any falsy value. Mention that defaults are evaluated at call time, on each call."
+  },
+  {
+    "id": "functions-004",
+    "topic": "functions",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "function sum(...nums) {\n  return nums.reduce((a, b) => a + b, 0);\n}\nconsole.log(sum(1, 2, 3), sum(), sum.length);",
+    "check": "output",
+    "options": [
+      "6 0 1",
+      "6 0 0",
+      "6 0 3",
+      "6 undefined 0"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: this counts the rest parameter in length. length ignores it.",
+      "Correct: rest collects all arguments into a real array, an empty call gives the initial value, and rest parameters are not counted by length.",
+      "Wrong: length describes the declared parameter list, not the last call.",
+      "Wrong: reduce was given an initial value, so an empty array returns that value."
+    ],
+    "explanation": "Rest parameters give a true array, unlike arguments. fn.length counts parameters before the first default or rest parameter."
+  },
+  {
+    "id": "functions-005",
+    "topic": "functions",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "function f(a, b = 1, c) {}\nfunction g(a, b, ...rest) {}\nconsole.log(f.length, g.length);",
+    "check": "output",
+    "options": [
+      "3 3",
+      "1 2",
+      "2 2",
+      "3 2"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: this counts every name in the parentheses. length has stricter rules.",
+      "Correct: counting stops at the first parameter with a default, and a rest parameter is never counted.",
+      "Wrong: this skips only the defaulted parameter itself. Check the exact counting rule for the parameters around it.",
+      "Wrong: the first function is affected by its default value, not only the second by its rest."
+    ],
+    "explanation": "Function length is the number of parameters before the first one with a default or the rest parameter. Libraries such as auto-curry rely on it, which is why defaults can break them."
+  },
+  {
+    "id": "functions-006",
+    "topic": "functions",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "function test(a) {\n  arguments[0] = 99;\n  return a;\n}\nfunction strictTest(a) {\n  'use strict';\n  arguments[0] = 99;\n  return a;\n}\nconsole.log(test(1), strictTest(1));",
+    "check": "output",
+    "options": [
+      "99 1",
+      "1 1",
+      "99 99",
+      "1 99"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: in sloppy mode with simple parameters arguments is linked to the named parameters; strict mode gives an independent copy.",
+      "Wrong: this assumes arguments is always a copy. One of the two functions behaves differently.",
+      "Wrong: this assumes both functions treat arguments the same way. Look at the first line of each body.",
+      "Wrong: the linking is the legacy behaviour, so it does not belong to the strict function."
+    ],
+    "explanation": "The arguments object is \"mapped\" only in sloppy functions with a simple parameter list. Say you avoid arguments entirely and use rest parameters."
+  },
+  {
+    "id": "functions-007",
+    "topic": "functions",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "function outer() {\n  const inner = () => arguments.length;\n  return inner(1, 2, 3, 4);\n}\nconsole.log(outer('a', 'b'));",
+    "check": "output",
+    "options": [
+      "4",
+      "6",
+      "ReferenceError",
+      "2"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: this assumes the arrow builds its own arguments from its call. It does not.",
+      "Wrong: the two argument lists are never merged.",
+      "Wrong: the name is found through the scope chain, because there is a normal function around the arrow.",
+      "Correct: arrows have no arguments object of their own, so the name resolves to the one belonging to the enclosing function."
+    ],
+    "explanation": "Arrow functions have no own this, arguments, super or new.target. Use ...args when an arrow needs its arguments."
+  },
+  {
+    "id": "functions-008",
+    "topic": "functions",
+    "difficulty": 2,
+    "question": "Which of these is NOT true of arrow functions?",
+    "options": [
+      "They have no own this binding",
+      "They cannot be called with new",
+      "They can be used as generator functions with the yield keyword",
+      "They have no prototype property"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: this is true: this is taken from the surrounding scope.",
+      "Wrong: this is true: arrows have no internal construct behaviour.",
+      "Correct: there is no arrow generator syntax, so this claim is false.",
+      "Wrong: this is true: without construction there is no need for one."
+    ],
+    "explanation": "Arrows lack their own this, arguments, super, new.target and prototype, and cannot be constructors or generators. Arrows can be async, though."
+  },
+  {
+    "id": "functions-009",
+    "topic": "functions",
+    "difficulty": 2,
+    "question": "What does this IIFE log?",
+    "code": "var x = 'global';\n(function () {\n  console.log(x);\n  var x = 'local';\n  console.log(x);\n})();",
+    "check": "output",
+    "options": [
+      "global, local",
+      "ReferenceError",
+      "undefined, local",
+      "local, local"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: this reads the outer x first, ignoring that the inner declaration covers the whole function.",
+      "Wrong: var has no temporal dead zone.",
+      "Correct: the inner var is hoisted to the top of the IIFE and shadows the outer x before it is assigned.",
+      "Wrong: only the declaration moves up, not the assigned value."
+    ],
+    "explanation": "An IIFE creates a function scope immediately. A var inside it is hoisted within that scope and shadows outer names from the first line."
+  },
+  {
+    "id": "functions-010",
+    "topic": "functions",
+    "difficulty": 1,
+    "question": "Why were IIFEs widely used before ES modules and block scope?",
+    "options": [
+      "To make code run asynchronously after the page loads",
+      "To create a private scope and avoid leaking globals",
+      "To make the engine compile that function ahead of everything else in the file",
+      "To allow the function to be called again later by name"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: an IIFE runs synchronously, right where it is written.",
+      "Correct: before let, const and modules, a function was the only way to get a new scope for var.",
+      "Wrong: the purpose is about naming and visibility, not compilation order.",
+      "Wrong: the whole point is that it is invoked once and usually not kept."
+    ],
+    "explanation": "An Immediately Invoked Function Expression isolates variables and can return a public API (module pattern). Today modules and blocks cover most uses, but async IIFEs still appear."
+  },
+  {
+    "id": "functions-011",
+    "topic": "functions",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const f = function fact(n) {\n  return n <= 1 ? 1 : n * fact(n - 1);\n};\nconsole.log(f(4), typeof fact);",
+    "check": "output",
+    "options": [
+      "24 undefined",
+      "24 function",
+      "ReferenceError",
+      "4 undefined"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the name of a named function expression is visible only inside its own body.",
+      "Wrong: this assumes the expression name is added to the outer scope like a declaration.",
+      "Wrong: the recursive call works inside the body, and typeof on an unknown name does not throw.",
+      "Wrong: the recursion does multiply down to the base case."
+    ],
+    "explanation": "Named function expressions help recursion and stack traces without polluting the outer scope. typeof is safe on undeclared identifiers."
+  },
+  {
+    "id": "functions-012",
+    "topic": "functions",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const add = (a, b) => { a + b };\nconst box = () => ({ ok: true });\nconsole.log(add(1, 2), box().ok);",
+    "check": "output",
+    "options": [
+      "3 true",
+      "3 undefined",
+      "undefined undefined",
+      "undefined true"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: this expects an implicit return from a braced body. Implicit return exists only without braces.",
+      "Wrong: both functions were read the other way round: check which one has a block body.",
+      "Wrong: the wrapping parentheses do turn the second braces into an object.",
+      "Correct: braces make a function body that needs return; parentheses make the object literal an expression."
+    ],
+    "explanation": "A concise arrow body returns its expression; a block body needs return. Wrap object literals in parentheses."
+  },
+  {
+    "id": "functions-014",
+    "topic": "functions",
+    "difficulty": 2,
+    "question": "What does this curried function log?",
+    "code": "const add = a => b => c => a + b + c;\nconst add1 = add(1);\nconsole.log(add1(2)(3), add1(10)(10), typeof add1(2));",
+    "check": "output",
+    "options": [
+      "6 33 function",
+      "6 21 number",
+      "6 21 function",
+      "TypeError"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: calls on add1 do not accumulate. Each chain starts from only the value fixed in add1.",
+      "Wrong: think about how many arguments are still missing after add1(2).",
+      "Correct: each call fixes one argument and returns the next function, and add1 can be reused.",
+      "Wrong: every intermediate call returns a function, so each () is valid."
+    ],
+    "explanation": "Currying turns f(a, b, c) into f(a)(b)(c). It enables partial application and reusable specialised functions through closures."
+  },
+  {
+    "id": "functions-015",
+    "topic": "functions",
+    "difficulty": 2,
+    "question": "What is the difference between currying and partial application?",
+    "options": [
+      "They are two names for the same operation",
+      "Currying yields one-argument steps; partial application pre-fills some arguments",
+      "Currying runs the function early using defaults; partial application waits until every argument is optional",
+      "Currying only works with arrow functions, partial application only with bind"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: they are related and often combined, but the resulting function shapes differ.",
+      "Correct: one is a transformation of shape, the other is pre-filling values.",
+      "Wrong: neither runs the original with guessed values.",
+      "Wrong: both can be written with any function style."
+    ],
+    "explanation": "bind gives partial application: add.bind(null, 1) takes all remaining arguments at once. A curried function takes them one call at a time."
+  },
+  {
+    "id": "functions-016",
+    "topic": "functions",
+    "difficulty": 3,
+    "question": "Which implementation of curry works for both curry(fn)(1)(2)(3) and curry(fn)(1, 2)(3), where fn takes 3 parameters?",
+    "options": [
+      "const curry = fn => function next(...a) { return a.length >= fn.length ? fn.apply(this, a) : (...b) => next.apply(this, a.concat(b)); };",
+      "const curry = fn => (...a) => a.length >= fn.length ? fn(...a) : (...b) => fn(...a, ...b);",
+      "const curry = fn => a => b => c => fn(a, b, c);",
+      "const curry = fn => function next(...a) { return a.length >= fn.length ? fn.apply(this, a) : (...b) => next.apply(this, b); };"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: it collects arguments until fn.length is reached and builds a new array on every step.",
+      "Wrong: the second step calls fn directly, so it cannot keep collecting across three calls.",
+      "Wrong: each step accepts exactly one argument, so extra arguments are dropped.",
+      "Wrong: every follow-up step starts over with only its own arguments, so the earlier ones are lost."
+    ],
+    "explanation": "Generic curry recurses until enough arguments have been collected, concatenating old and new ones into a fresh array and keeping no shared mutable state. Mention that it depends on fn.length, so defaults and rest parameters break it."
+  },
+  {
+    "id": "functions-017",
+    "topic": "functions",
+    "difficulty": 3,
+    "question": "What does this infinite-style sum log?",
+    "code": "function sum(a) {\n  const next = b => sum(a + b);\n  next.valueOf = () => a;\n  return next;\n}\nconsole.log(+sum(1)(2)(3), sum(5)(5) + 1);",
+    "check": "output",
+    "options": [
+      "6 11",
+      "3 6",
+      "NaN NaN",
+      "TypeError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: each call returns a new function carrying the total, and numeric coercion calls valueOf.",
+      "Wrong: the total is carried forward in every call, it is not replaced by the last argument.",
+      "Wrong: converting a function to a number does consult valueOf first.",
+      "Wrong: the returned value is a function every time, so it can be called again."
+    ],
+    "explanation": "The sum(1)(2)(3) puzzle relies on returning a function and overriding valueOf or toString for coercion. An alternative design ends the chain with an empty call."
+  },
+  {
+    "id": "functions-018",
+    "topic": "functions",
+    "difficulty": 2,
+    "question": "What does compose log?",
+    "code": "const compose = (...fns) => x => fns.reduceRight((v, f) => f(v), x);\nconst pipe = (...fns) => x => fns.reduce((v, f) => f(v), x);\nconst inc = n => n + 1;\nconst dbl = n => n * 2;\nconsole.log(compose(inc, dbl)(5), pipe(inc, dbl)(5));",
+    "check": "output",
+    "options": [
+      "12 11",
+      "11 11",
+      "12 12",
+      "11 12"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: the two directions are swapped here: check which helper uses reduceRight.",
+      "Wrong: order matters because the two operations do not commute.",
+      "Wrong: the helpers iterate in opposite directions.",
+      "Correct: compose applies the rightmost function first, pipe the leftmost first."
+    ],
+    "explanation": "compose(f, g)(x) is f(g(x)); pipe(f, g)(x) is g(f(x)). Redux middleware and many FP libraries are built on compose."
+  },
+  {
+    "id": "functions-019",
+    "topic": "functions",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "function once(fn) {\n  let done = false, result;\n  return function (...args) {\n    if (!done) { done = true; result = fn.apply(this, args); }\n    return result;\n  };\n}\nlet n = 0;\nconst init = once(x => { n++; return x * 2; });\nconsole.log(init(5), init(50), n);",
+    "check": "output",
+    "options": [
+      "10 100 2",
+      "10 undefined 1",
+      "10 10 1",
+      "100 100 1"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: the flag blocks any further call to the original function.",
+      "Wrong: later calls still return the stored result.",
+      "Correct: the wrapped function runs a single time and its first result is cached.",
+      "Wrong: the cached value comes from the first run, not the latest arguments."
+    ],
+    "explanation": "once is a standard higher-order utility built on a closure. Forwarding this and arguments with apply is what interviewers look for."
+  },
+  {
+    "id": "functions-020",
+    "topic": "functions",
+    "difficulty": 3,
+    "question": "You write memoize(fn) using a cache keyed by JSON.stringify(args). Which is a real limitation?",
+    "options": [
+      "A cache held in a closure is cleared after every call",
+      "Different arguments, such as two different functions, can share a key",
+      "It can only memoize functions that take exactly one argument",
+      "It turns a pure function into an impure one, so its results start to differ between calls"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: closed-over variables live as long as the returned function does.",
+      "Correct: JSON drops functions and turns undefined and NaN in arrays into null, so distinct calls collide.",
+      "Wrong: the whole argument list can be serialised.",
+      "Wrong: for a pure function, returning a stored result gives the same value."
+    ],
+    "explanation": "JSON.stringify writes null for functions and undefined inside arrays, so distinct calls can collide. Stringified keys are also order-sensitive for object properties and fail on cycles and BigInt. Discuss WeakMap for object keys and a size limit to avoid unbounded growth."
+  },
+  {
+    "id": "functions-021",
+    "topic": "functions",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "function modify(obj, num) {\n  obj.a = 2;\n  obj = { a: 3 };\n  num = 10;\n}\nconst o = { a: 1 };\nlet k = 5;\nmodify(o, k);\nconsole.log(o.a, k);",
+    "check": "output",
+    "options": [
+      "3 5",
+      "2 5",
+      "1 5",
+      "3 10"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: this assumes pass-by-reference. Reassigning a parameter does not touch the caller.",
+      "Correct: the parameter holds a copy of the reference: mutation is shared, reassignment is local.",
+      "Wrong: property writes through the copied reference do reach the original object.",
+      "Wrong: primitives are copied by value, and parameters are local variables."
+    ],
+    "explanation": "JavaScript is always pass-by-value; for objects the value is a reference (\"call by sharing\")."
+  },
+  {
+    "id": "functions-022",
+    "topic": "functions",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "function f() {\n  return\n  {\n    ok: true\n  };\n}\nconsole.log(f());",
+    "check": "output",
+    "options": [
+      "undefined",
+      "{ ok: true }",
+      "SyntaxError",
+      "true"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: automatic semicolon insertion ends the statement right after return.",
+      "Wrong: the line break after return matters. Look at where the statement ends.",
+      "Wrong: what follows parses as a valid block containing a label.",
+      "Wrong: nothing returns the property value."
+    ],
+    "explanation": "ASI inserts a semicolon after return when a newline follows. Start the returned object on the same line."
+  },
+  {
+    "id": "functions-023",
+    "topic": "functions",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "function make() {\n  return function () { return 'x'; };\n}\nconsole.log(typeof make, typeof make(), typeof make()());",
+    "check": "output",
+    "options": [
+      "function string string",
+      "object function string",
+      "function object string",
+      "function function string"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: calling make once gives back the inner function, not its result.",
+      "Wrong: typeof reports functions with their own label.",
+      "Wrong: a returned function is still reported as a function.",
+      "Correct: each pair of parentheses peels off one level."
+    ],
+    "explanation": "Functions are first-class objects but typeof says \"function\". Returning functions is the basis of factories and closures."
+  },
+  {
+    "id": "functions-024",
+    "topic": "functions",
+    "difficulty": 2,
+    "question": "What makes a function \"pure\"?",
+    "options": [
+      "It never declares variables with let or var, and only ever reads its parameters",
+      "It takes no arguments and returns a constant",
+      "Same input gives same output, with no side effects",
+      "It never calls another function"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: local mutable variables are fine if nothing outside can observe them.",
+      "Wrong: that would be a narrow special case, not the definition.",
+      "Correct: both conditions are needed: determinism and no effects on the outside world.",
+      "Wrong: calling other pure functions keeps a function pure."
+    ],
+    "explanation": "Pure functions are predictable, testable and safe to memoize. React reducers and render logic are expected to be pure."
+  },
+  {
+    "id": "functions-025",
+    "topic": "functions",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const x = 1;\nfunction show() { console.log(x); }\nfunction run(fn) {\n  const x = 2;\n  fn();\n}\nrun(show);",
+    "check": "output",
+    "options": [
+      "2",
+      "undefined",
+      "1",
+      "ReferenceError"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: this is dynamic scoping. JavaScript variables are lexically scoped.",
+      "Wrong: x is found through the scope chain of show.",
+      "Correct: a function resolves free variables where it was defined, not where it is called.",
+      "Wrong: an outer x exists at the place show is written."
+    ],
+    "explanation": "JavaScript uses lexical scope for variables; only this is decided by the call. Saying that contrast clearly is a strong interview answer."
+  },
+  {
+    "id": "functions-026",
+    "topic": "functions",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "let y = 1;\nfunction f(a, b = () => a) {\n  var a = 2;\n  return [a, b()];\n}\nconsole.log(f(y));",
+    "check": "output",
+    "options": [
+      "[ 2, 2 ]",
+      "[ 2, 1 ]",
+      "[ 1, 1 ]",
+      "SyntaxError"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the arrow was created in the parameter list and cannot see the new binding in the body.",
+      "Correct: with default values, parameters get their own scope; the body var is a separate binding initialised from the parameter.",
+      "Wrong: the body assignment does change the body variable.",
+      "Wrong: redeclaring a parameter with var is allowed; only let or const would be an error."
+    ],
+    "explanation": "Non-simple parameter lists create a separate environment from the body. It is a senior trivia point: do not redeclare parameters."
+  },
+  {
+    "id": "functions-027",
+    "topic": "functions",
+    "difficulty": 2,
+    "question": "You need to remove a listener added with element.addEventListener(\"click\", () => save()). Why does removeEventListener(\"click\", () => save()) fail?",
+    "options": [
+      "They are two different function objects",
+      "Arrow functions cannot be removed once registered",
+      "removeEventListener only accepts named function declarations",
+      "The engine compares the source text, and the two arrows capture this in different ways"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: keep the handler in a variable and pass the same one to both calls.",
+      "Wrong: any function can be removed if you hand over the same object.",
+      "Wrong: it accepts any function value, the question is which value.",
+      "Wrong: source text is never compared."
+    ],
+    "explanation": "Functions compare by identity. The same applies to unsubscribe logic and React effect cleanups."
+  },
+  {
+    "id": "functions-028",
+    "topic": "functions",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "function debounceish(fn) {\n  let t;\n  return (v) => { clearTimeout(t); t = setTimeout(() => fn(v), 10); };\n}\nconst log = debounceish(v => console.log(v));\nlog('a'); log('b'); log('c');",
+    "check": "output",
+    "options": [
+      "a",
+      "a, b, c",
+      "a, c",
+      "c"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: that would be a leading-edge throttle; here the earlier timers are cleared.",
+      "Wrong: the shared timer variable lets each call cancel the previous one.",
+      "Wrong: there is no immediate first run in this code.",
+      "Correct: each call cancels the pending timer, so only the last one survives."
+    ],
+    "explanation": "Debounce waits for a quiet period; throttle runs at most once per interval. Interviewers expect you to write both and forward this and arguments."
+  },
+  {
+    "id": "functions-029",
+    "topic": "functions",
+    "difficulty": 1,
+    "question": "Which statement about function declarations and function expressions is correct?",
+    "options": [
+      "Only function declarations are able to create closures over the variables around them",
+      "Expressions are not allowed to have a name",
+      "Declarations have no prototype property",
+      "Only a declaration can be called before its line (compared with a const expression)"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: every function closes over its surrounding scope.",
+      "Wrong: named function expressions are valid and useful.",
+      "Wrong: ordinary declared functions do have one.",
+      "Correct: the declaration is initialised up front, while const stays in the temporal dead zone."
+    ],
+    "explanation": "The practical difference is hoisting. Also note that expressions can be passed inline and created conditionally."
+  },
+  {
+    "id": "functions-030",
+    "topic": "functions",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "function counter() {\n  counter.calls = (counter.calls || 0) + 1;\n}\ncounter(); counter();\nconsole.log(counter.calls, counter.name, typeof counter.call);",
+    "check": "output",
+    "options": [
+      "1 counter function",
+      "undefined counter function",
+      "2 counter function",
+      "2 counter undefined"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: the property persists on the function object between calls.",
+      "Wrong: assigning a property to a function is allowed and kept.",
+      "Correct: functions are objects that can hold properties, have a name, and inherit call from Function.prototype.",
+      "Wrong: call is inherited from the function prototype."
+    ],
+    "explanation": "Being objects, functions can carry state, which some memoization and jQuery-style APIs use."
+  },
+  {
+    "id": "functions-031",
+    "topic": "functions",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const obj = {\n  nums: [1, 2, 3],\n  factor: 10,\n};\nconsole.log(obj.nums.map(function (n) { return n * this.factor; }, obj));\nconsole.log([0, 1, '', 'a'].filter(Boolean));",
+    "check": "output",
+    "options": [
+      "[ NaN, NaN, NaN ], [ 1, 'a' ]",
+      "[ 10, 20, 30 ], [ 1, 'a' ]",
+      "[ 10, 20, 30 ], [ 0, 1, 'a' ]",
+      "TypeError, [ 1, 'a' ]"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: look at the second argument given to map.",
+      "Correct: map accepts a thisArg as its second parameter, and Boolean keeps truthy values.",
+      "Wrong: zero is one of the falsy values.",
+      "Wrong: the callback receives a usable this here."
+    ],
+    "explanation": "map, filter, forEach, some and every take an optional thisArg, ignored by arrows. filter(Boolean) is the idiom for removing falsy values."
+  },
+  {
+    "id": "functions-032",
+    "topic": "functions",
+    "difficulty": 3,
+    "question": "What does it mean that JavaScript does not have function overloading, and how is it usually handled?",
+    "options": [
+      "A later same-name declaration replaces the earlier, so one function checks its arguments",
+      "The engine keeps every declaration and picks the one whose parameter count matches the number of arguments passed",
+      "Declaring the same name twice in a sloppy script throws a SyntaxError",
+      "Extra arguments cause the call to fail, so each shape needs its own name"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: names map to a single value; parameter count is not part of the identity.",
+      "Wrong: no dispatch on parameter count happens.",
+      "Wrong: repeated function declarations are accepted there.",
+      "Wrong: extra arguments are simply ignored unless read."
+    ],
+    "explanation": "Handle variants with defaults, rest parameters, type checks or an options object. TypeScript overloads are only type-level signatures over one implementation."
+  },
+  {
+    "id": "functions-033",
+    "topic": "functions",
+    "difficulty": 3,
+    "question": "These lines have no semicolons. What does this log?",
+    "code": "try {\n  const a = 1\n  const b = a\n  (function () {})()\n  console.log(a, b)\n} catch (e) {\n  console.log(e.name)\n}",
+    "check": "output",
+    "options": [
+      "1 1",
+      "TypeError",
+      "1 undefined",
+      "SyntaxError"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: a line break alone does not end a statement when the next line starts with an opening parenthesis.",
+      "Correct: the parenthesis on the next line is read as a call of the value before it, and 1 is not a function.",
+      "Wrong: the second statement does not end where the line break suggests.",
+      "Wrong: the text parses as valid code; the problem appears when it runs."
+    ],
+    "explanation": "Automatic semicolon insertion does not add a semicolon before a line starting with ( or [, so this parses as const b = a(function () {})(). The argument is evaluated, then calling the number 1 throws. Guard such lines with a leading semicolon or write explicit semicolons."
+  }
+]

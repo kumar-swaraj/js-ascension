@@ -1,0 +1,206 @@
+{
+  "id": "map",
+  "name": "Map",
+  "methods": [
+    {
+      "name": "size",
+      "signature": "map.size",
+      "summary": "Number of entries.",
+      "returns": "number",
+      "mutates": false,
+      "example": "const m = new Map([['a', 1], ['a', 2], ['b', 3]]);\nconsole.log(m.size);\nm.size = 0;\nconsole.log(m.size, m.length);",
+      "output": [
+        "2",
+        "2 undefined"
+      ],
+      "gotcha": "It is a read-only getter named size, not length.",
+      "category": "Properties"
+    },
+    {
+      "name": "set",
+      "signature": "map.set(key, value)",
+      "summary": "Adds or updates an entry.",
+      "returns": "the same Map",
+      "mutates": true,
+      "example": "const m = new Map().set('a', 1).set('b', 2).set('a', 3);\nconsole.log(m);\nm['c'] = 4;\nconsole.log(m.has('c'), m.size);",
+      "output": [
+        "Map(2) { 'a' => 3, 'b' => 2 }",
+        "false 2"
+      ],
+      "gotcha": "Updating keeps the original insertion position, and m[key] = v creates a plain property, not an entry.",
+      "category": "Add / remove"
+    },
+    {
+      "name": "get",
+      "signature": "map.get(key)",
+      "summary": "Reads a value by key.",
+      "returns": "the value, or undefined",
+      "mutates": false,
+      "example": "const k = { id: 1 };\nconst m = new Map([[k, 'obj'], [NaN, 'nan']]);\nconsole.log(m.get(k));\nconsole.log(m.get({ id: 1 }));\nconsole.log(m.get(NaN));",
+      "output": [
+        "obj",
+        "undefined",
+        "nan"
+      ],
+      "gotcha": "Object keys match by reference, while NaN matches NaN (SameValueZero).",
+      "category": "Search"
+    },
+    {
+      "name": "has",
+      "signature": "map.has(key)",
+      "summary": "Whether a key exists.",
+      "returns": "boolean",
+      "mutates": false,
+      "example": "const m = new Map([['a', undefined], [1, 'x']]);\nconsole.log(m.has('a'), m.get('a'));\nconsole.log(m.has('1'), m.has(1));",
+      "output": [
+        "true undefined",
+        "false true"
+      ],
+      "gotcha": "Keys are not stringified: 1 and \"1\" are different keys.",
+      "category": "Search"
+    },
+    {
+      "name": "delete",
+      "signature": "map.delete(key)",
+      "summary": "Removes an entry.",
+      "returns": "true if it existed",
+      "mutates": true,
+      "example": "const m = new Map([['a', 1], ['b', 2]]);\nconsole.log(m.delete('a'));\nconsole.log(m.delete('a'));\nconsole.log(m);",
+      "output": [
+        "true",
+        "false",
+        "Map(1) { 'b' => 2 }"
+      ],
+      "gotcha": "It returns a boolean, not the removed value.",
+      "category": "Add / remove"
+    },
+    {
+      "name": "clear",
+      "signature": "map.clear()",
+      "summary": "Removes all entries.",
+      "returns": "undefined",
+      "mutates": true,
+      "example": "const m = new Map([['a', 1]]);\nconst alias = m;\nconsole.log(m.clear());\nconsole.log(alias.size);",
+      "output": [
+        "undefined",
+        "0"
+      ],
+      "gotcha": "All references see the empty Map, unlike reassigning with new Map().",
+      "category": "Add / remove"
+    },
+    {
+      "name": "forEach",
+      "signature": "map.forEach((value, key, map) => {})",
+      "summary": "Calls a function per entry in insertion order.",
+      "returns": "undefined",
+      "mutates": false,
+      "example": "new Map([['a', 1], ['b', 2]]).forEach((v, k) => console.log(k, v));",
+      "output": [
+        "a 1",
+        "b 2"
+      ],
+      "gotcha": "The callback receives value first, then key.",
+      "category": "Iterate"
+    },
+    {
+      "name": "entries",
+      "signature": "map.entries()",
+      "summary": "Iterator of [key, value] pairs.",
+      "returns": "a Map Iterator",
+      "mutates": false,
+      "example": "const m = new Map([['a', 1]]);\nconsole.log([...m.entries()]);\nconsole.log(Object.fromEntries(m));\nconsole.log(JSON.stringify(m));",
+      "output": [
+        "[ [ 'a', 1 ] ]",
+        "{ a: 1 }",
+        "{}"
+      ],
+      "gotcha": "JSON.stringify(map) gives {}; convert with [...map] or Object.fromEntries first.",
+      "category": "Iterate"
+    },
+    {
+      "name": "keys",
+      "signature": "map.keys()",
+      "summary": "Iterator of keys.",
+      "returns": "a Map Iterator",
+      "mutates": false,
+      "example": "const m = new Map([['2', 0], ['1', 0]]);\nconsole.log([...m.keys()]);\nconsole.log(Object.keys({ 2: 0, 1: 0 }));",
+      "output": [
+        "[ '2', '1' ]",
+        "[ '1', '2' ]"
+      ],
+      "gotcha": "Map keeps insertion order, whereas objects sort integer-like keys first.",
+      "category": "Iterate"
+    },
+    {
+      "name": "values",
+      "signature": "map.values()",
+      "summary": "Iterator of values.",
+      "returns": "a Map Iterator",
+      "mutates": false,
+      "example": "const m = new Map([['a', 1], ['b', 2]]);\nconst v = m.values();\nm.set('c', 3);\nconsole.log([...v]);\nconsole.log(m.values().map(n => n * 2).toArray());",
+      "output": [
+        "[ 1, 2, 3 ]",
+        "[ 2, 4, 6 ]"
+      ],
+      "gotcha": "The iterator is live and single use, and it only gained map and filter with the ES2025 iterator helpers, so older runtimes need a spread first.",
+      "category": "Iterate"
+    },
+    {
+      "name": "[Symbol.iterator]",
+      "signature": "map[Symbol.iterator]()",
+      "summary": "Default iteration, same as entries().",
+      "returns": "a Map Iterator",
+      "mutates": false,
+      "example": "const m = new Map([['a', 1]]);\nfor (const [k, v] of m) console.log(k, v);\nconsole.log(m[Symbol.iterator] === m.entries);",
+      "output": [
+        "a 1",
+        "true"
+      ],
+      "gotcha": "You must spread or Array.from a Map before using array methods on it.",
+      "category": "Iterate"
+    },
+    {
+      "name": "Map.groupBy",
+      "signature": "Map.groupBy(items, (item, i) => key)",
+      "summary": "Groups items into a Map (ES2024).",
+      "returns": "a new Map of arrays",
+      "mutates": false,
+      "example": "const m = Map.groupBy([1, 2, 3, 4], n => (n % 2 ? 'odd' : 'even'));\nconsole.log(m);",
+      "output": [
+        "Map(2) { 'odd' => [ 1, 3 ], 'even' => [ 2, 4 ] }"
+      ],
+      "gotcha": "It is a static method on Map, not on arrays, and unlike Object.groupBy its keys can be any value.",
+      "category": "Static"
+    },
+    {
+      "name": "getOrInsert",
+      "signature": "map.getOrInsert(key, defaultValue)",
+      "summary": "Returns the value, inserting a default if the key is missing (ES2026, newer than ES2025).",
+      "returns": "the existing or inserted value",
+      "mutates": true,
+      "example": "const m = new Map([['a', 1]]);\nconsole.log(m.getOrInsert('a', 9));\nconsole.log(m.getOrInsert('b', 2));\nconsole.log(m);",
+      "output": [
+        "1",
+        "2",
+        "Map(2) { 'a' => 1, 'b' => 2 }"
+      ],
+      "gotcha": "The default is evaluated even when the key exists, and runtime support is very recent.",
+      "category": "Add / remove",
+      "skipRun": true
+    },
+    {
+      "name": "getOrInsertComputed",
+      "signature": "map.getOrInsertComputed(key, key => value)",
+      "summary": "Like getOrInsert but computes the default only when needed (ES2026, newer than ES2025).",
+      "returns": "the existing or inserted value",
+      "mutates": true,
+      "example": "const m = new Map();\nm.getOrInsertComputed('a', () => []).push(1);\nm.getOrInsertComputed('a', () => []).push(2);\nconsole.log(m);",
+      "output": [
+        "Map(1) { 'a' => [ 1, 2 ] }"
+      ],
+      "gotcha": "Ideal for grouping and memo caches, but needs a polyfill on older runtimes.",
+      "category": "Add / remove",
+      "skipRun": true
+    }
+  ]
+}

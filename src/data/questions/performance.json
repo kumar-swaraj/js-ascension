@@ -1,0 +1,640 @@
+[
+  {
+    "id": "performance-001",
+    "topic": "performance",
+    "difficulty": 1,
+    "question": "How does a modern JavaScript engine decide that an object can be garbage collected?",
+    "options": [
+      "Its reference count has dropped to zero, which is the one and only rule every engine applies",
+      "It can no longer be reached from the roots, such as globals and the stack",
+      "Every variable that pointed to it has gone out of lexical scope",
+      "It has not been read for a certain period of time"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: pure reference counting cannot free two objects that point at each other, and modern engines do not rely on it.",
+      "Correct: the collector traces from the roots and anything it cannot reach is reclaimable.",
+      "Wrong: a value can outlive the scope that created it, for example when a closure or another object still holds it.",
+      "Wrong: age since last use plays no part; an untouched object that something still points to stays alive."
+    ],
+    "explanation": "Engines use tracing collection (mark and sweep and variants) based on reachability, so cycles are not a problem by themselves. In an interview say: memory is freed when nothing reachable from a root refers to it."
+  },
+  {
+    "id": "performance-002",
+    "topic": "performance",
+    "difficulty": 1,
+    "question": "What is the difference between debouncing and throttling?",
+    "options": [
+      "Debounce waits for calls to stop; throttle caps how often it runs",
+      "Debounce runs at a fixed rate during a burst; throttle waits until the whole burst has ended",
+      "Debounce caches return values; throttle cancels duplicate network requests",
+      "Both delay every call by the same time, and throttle also preserves call order"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: debounce waits for silence, throttle enforces a maximum rate.",
+      "Wrong: this attaches each behaviour to the other name. Think about which one a search box needs.",
+      "Wrong: caching is memoization and request de-duplication is a different technique; both of these are about call timing.",
+      "Wrong: neither queues every call to replay it later; both deliberately drop calls."
+    ],
+    "explanation": "Debounce suits search-as-you-type and autosave, throttle suits scroll, resize and drag handlers. Mention leading and trailing edge options to show depth."
+  },
+  {
+    "id": "performance-003",
+    "topic": "performance",
+    "difficulty": 1,
+    "question": "A search box should call the API only after the user pauses typing. What fits best?",
+    "options": [
+      "Throttle the input handler",
+      "Wrap the request in queueMicrotask",
+      "Memoize the input handler",
+      "Debounce the input handler"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: a throttled handler keeps firing at intervals while the user is still typing, which is not what was asked.",
+      "Wrong: a microtask runs as soon as the current handler finishes, so there is effectively no waiting for a pause.",
+      "Wrong: memoization helps only with repeated identical arguments and does nothing to wait for the user to stop.",
+      "Correct: every keystroke resets the timer, so the request fires only after a pause."
+    ],
+    "explanation": "Debounce collapses a burst of events into one call after a quiet period. Also mention cancelling stale requests (AbortController) to avoid out-of-order results."
+  },
+  {
+    "id": "performance-004",
+    "topic": "performance",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "let timer;\nfunction debounced(v) {\n  clearTimeout(timer);\n  timer = setTimeout(() => console.log(v), 10);\n}\ndebounced('a');\ndebounced('b');\ndebounced('c');",
+    "check": "output",
+    "options": [
+      "a",
+      "a, b, c",
+      "c",
+      "a, c"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: this would be a leading-edge design that ignores later calls; look at what each call does to the pending timer.",
+      "Wrong: that would need all three timers to survive; look at the first line of the function.",
+      "Correct: each call cancels the pending timer, so only the last one survives.",
+      "Wrong: nothing here runs immediately, so there is no leading call plus trailing call."
+    ],
+    "explanation": "This is the classic trailing debounce: clear the previous timer and start a new one. Interviewers then ask you to preserve this and arguments, and to add cancel."
+  },
+  {
+    "id": "performance-005",
+    "topic": "performance",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "function throttle(fn, ms) {\n  let last = 0;\n  return (x) => {\n    const now = Date.now();\n    if (now - last >= ms) {\n      last = now;\n      fn(x);\n    }\n  };\n}\nconst t = throttle(console.log, 1000);\nt(1); t(2); t(3);",
+    "check": "output",
+    "options": [
+      "3",
+      "1, 3",
+      "1",
+      "1, 2, 3"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: this version schedules nothing for later, so think about which call is let through at the moment it happens.",
+      "Wrong: a trailing call would need a timer, and this implementation has none.",
+      "Correct: the first call passes because last is 0, and the other two arrive inside the one second window.",
+      "Wrong: the three calls happen within milliseconds of each other, far less than the window."
+    ],
+    "explanation": "A timestamp throttle is leading-edge only and drops calls made during the window. A production version often adds a trailing call so the final value is not lost."
+  },
+  {
+    "id": "performance-006",
+    "topic": "performance",
+    "difficulty": 2,
+    "question": "Which of these commonly causes a memory leak in a single page app or React Native screen?",
+    "options": [
+      "A large array declared inside a function that returns a number",
+      "A setInterval started on mount that is never cleared on unmount",
+      "Two local objects that reference each other and nothing else",
+      "A resolved promise whose reference was discarded"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: once the function returns and nothing references the array, it can be collected.",
+      "Correct: the timer registry keeps the callback, and everything it closes over, alive after the screen is gone.",
+      "Wrong: tracing collectors reclaim unreachable cycles.",
+      "Wrong: with no references left, the settled promise and its value are collectable."
+    ],
+    "explanation": "Leaks in JavaScript are unwanted reachability: uncleared timers, unremoved listeners and subscriptions, unbounded caches and accidental globals. In React, clean them up in the useEffect return function."
+  },
+  {
+    "id": "performance-007",
+    "topic": "performance",
+    "difficulty": 2,
+    "question": "Why can this code leak memory?",
+    "code": "function attach(emitter) {\n  const huge = new Array(1e6).fill('x');\n  emitter.on('tick', () => console.log(huge.length));\n}",
+    "options": [
+      "The emitter keeps the listener, and the listener keeps huge alive",
+      "Arrays created with fill are never collected",
+      "Closures take a fresh copy of every captured value each time the event fires",
+      "console.log is asynchronous, so huge can never be released"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: reachability goes emitter to listener to captured variable.",
+      "Wrong: how an array was filled has no effect on collection.",
+      "Wrong: closures keep a reference to the binding; they do not copy it per call.",
+      "Wrong: logging does not pin the array forever; look for what keeps the function itself reachable."
+    ],
+    "explanation": "A long-lived object holding a short-lived callback extends the lifetime of whatever the callback captured. Call emitter.off (or return an unsubscribe function) when done."
+  },
+  {
+    "id": "performance-008",
+    "topic": "performance",
+    "difficulty": 2,
+    "question": "When is WeakMap a better cache than Map?",
+    "options": [
+      "When keys are strings and you want automatic expiry",
+      "When you need to iterate the cache to evict old entries",
+      "When the cached values, rather than the keys, need to be held weakly",
+      "When keys are objects and entries should go away along with them"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: primitive strings are not allowed as WeakMap keys, and there is no time-based expiry.",
+      "Wrong: WeakMap is not iterable and has no size.",
+      "Wrong: the weakness applies to keys; values are held strongly for as long as the key lives.",
+      "Correct: the key is held weakly, so the cache does not keep it alive."
+    ],
+    "explanation": "WeakMap lets you attach metadata to objects without extending their lifetime. It cannot be enumerated, because its contents depend on when the collector runs."
+  },
+  {
+    "id": "performance-009",
+    "topic": "performance",
+    "difficulty": 3,
+    "question": "What does the generational hypothesis mean for V8 garbage collection?",
+    "options": [
+      "Objects are freed strictly in the order they were created",
+      "Old objects are collected most often, being the likeliest to be garbage",
+      "Each script generation is freed when the next script loads",
+      "Most objects die young, so new ones are collected most often"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: collection depends on reachability, not on creation order.",
+      "Wrong: the heuristic assumes the opposite about long-lived objects.",
+      "Wrong: the term refers to object age within a heap, not to scripts.",
+      "Correct: frequent cheap collections of new objects, rarer work on long-lived ones."
+    ],
+    "explanation": "V8 uses a fast scavenger for the young generation and mark-sweep-compact for the old one, much of it incremental or concurrent. Avoid creating needless long-lived objects in hot paths."
+  },
+  {
+    "id": "performance-010",
+    "topic": "performance",
+    "difficulty": 3,
+    "question": "What are hidden classes (shapes) in engines like V8?",
+    "options": [
+      "ES2015 classes whose fields are marked # and therefore hidden from outside code",
+      "Prototype objects that for...in skips",
+      "Internal layouts shared by objects built the same way",
+      "Classes generated by minifiers to shorten names"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: private fields are a language feature visible in your code, unlike this engine internal.",
+      "Wrong: enumerability of prototype properties is unrelated to how the engine lays out objects.",
+      "Correct: inline caches can reuse the offset for objects with a known shape.",
+      "Wrong: this is a runtime engine optimisation, not a build step."
+    ],
+    "explanation": "Consistent object shapes keep call sites monomorphic. Initialise all properties in the constructor, in one order, and avoid delete in hot code."
+  },
+  {
+    "id": "performance-011",
+    "topic": "performance",
+    "difficulty": 3,
+    "question": "What does just-in-time compilation with deoptimization mean?",
+    "options": [
+      "All code is compiled ahead of time to optimised machine code before the first line runs",
+      "Hot code is compiled on type assumptions and undone if they break",
+      "Code is only ever interpreted, and deoptimization means skipping dead code",
+      "The developer marks functions to be optimised or deoptimised with directives"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: that is ahead-of-time compilation; engines typically start by interpreting.",
+      "Correct: speculative optimisation needs a way to bail out.",
+      "Wrong: modern engines do produce machine code for hot functions, and removing dead code is a different thing.",
+      "Wrong: there is no standard language directive for this; the engine decides from runtime behaviour."
+    ],
+    "explanation": "V8 starts with the Ignition interpreter and tiers up to compilers such as TurboFan. Passing consistent types to hot functions avoids deoptimisation."
+  },
+  {
+    "id": "performance-012",
+    "topic": "performance",
+    "difficulty": 1,
+    "question": "What is the time complexity of looking up a key in a Map, compared with arr.includes(x)?",
+    "options": [
+      "Map lookup is sublinear (O(1) on average in practice); includes is O(n)",
+      "Both are O(1)",
+      "Both are O(n)",
+      "Map lookup is O(n log n); includes is O(log n)"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: includes scans elements one by one, a Map uses a hash-like structure.",
+      "Wrong: an array has no index by value, so finding a value means checking elements.",
+      "Wrong: a keyed collection does not need to walk every entry; the specification requires better than linear access.",
+      "Wrong: nothing here sorts, and includes does not binary search."
+    ],
+    "explanation": "Converting a list to a Set or Map once turns repeated searches from O(n*m) into O(n+m). That is one of the most common optimisations interviewers look for."
+  },
+  {
+    "id": "performance-013",
+    "topic": "performance",
+    "difficulty": 1,
+    "question": "What is the time complexity of this function?",
+    "code": "function hasDup(a) {\n  for (let i = 0; i < a.length; i++)\n    for (let j = i + 1; j < a.length; j++)\n      if (a[i] === a[j]) return true;\n  return false;\n}",
+    "options": [
+      "O(n^2)",
+      "O(n)",
+      "O(n log n)",
+      "O(1) because of the early return"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the number of pairs compared grows with the square of the length in the worst case.",
+      "Wrong: there are two nested loops over the input, not a single pass.",
+      "Wrong: nothing halves the search space or sorts.",
+      "Wrong: Big O for the worst case assumes the early return is never hit."
+    ],
+    "explanation": "Starting j at i + 1 halves the work but not the growth rate. A Set-based version is O(n) time with O(n) extra space, and naming that trade-off is the expected answer."
+  },
+  {
+    "id": "performance-014",
+    "topic": "performance",
+    "difficulty": 2,
+    "question": "Which array operation is typically the most expensive on a large array?",
+    "options": [
+      "push, because it reallocates the array on every call",
+      "pop, because the length must be recounted",
+      "Reading arr[arr.length - 1], because it walks from the start",
+      "unshift, because existing elements must be re-indexed"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: push is amortised constant time.",
+      "Wrong: removing from the end touches only the last slot and length.",
+      "Wrong: indexed access does not traverse the elements.",
+      "Correct: inserting at the front moves every index."
+    ],
+    "explanation": "shift and unshift are generally O(n), push and pop amortised O(1). For a real queue, use a head index or a linked structure."
+  },
+  {
+    "id": "performance-015",
+    "topic": "performance",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "let calls = 0;\nfunction memo(fn) {\n  const cache = new Map();\n  return (n) => {\n    if (!cache.has(n)) cache.set(n, fn(n));\n    return cache.get(n);\n  };\n}\nconst sq = memo((n) => { calls++; return n * n; });\nconsole.log(sq(3), sq(3), sq(4), calls);",
+    "check": "output",
+    "options": [
+      "9 9 16 3",
+      "9 9 16 1",
+      "9 9 16 2",
+      "9 undefined 16 2"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: that would mean every call reaches the inner function; check the has guard.",
+      "Wrong: 4 has never been seen, so it cannot be answered from the cache.",
+      "Correct: the second call with 3 is served from the cache, so the inner function runs twice.",
+      "Wrong: a cached call still returns the stored value through cache.get."
+    ],
+    "explanation": "Memoization trades memory for time and only suits pure functions. Mention that an unbounded cache is itself a leak risk, so use an LRU or WeakMap."
+  },
+  {
+    "id": "performance-016",
+    "topic": "performance",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const a = { id: 1 };\nconst cache = new Map([[a, 'x']]);\nconsole.log(cache.get({ id: 1 }), cache.get(a));",
+    "check": "output",
+    "options": [
+      "x x",
+      "undefined x",
+      "undefined undefined",
+      "x undefined"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: Map does not compare object contents.",
+      "Correct: object keys are compared by identity, so a look-alike literal is a different key.",
+      "Wrong: the original reference is still available and is the very key that was stored.",
+      "Wrong: this is backwards: think about which of the two expressions creates a new object."
+    ],
+    "explanation": "A memo cache keyed by freshly created objects never hits. This is also why inline objects break React memoization."
+  },
+  {
+    "id": "performance-017",
+    "topic": "performance",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const fib = (() => {\n  const c = {};\n  let n = 0;\n  const f = (k) => {\n    n++;\n    if (k < 2) return k;\n    return c[k] ?? (c[k] = f(k - 1) + f(k - 2));\n  };\n  return (k) => [f(k), n];\n})();\nconsole.log(fib(5).join(' '));",
+    "check": "output",
+    "options": [
+      "5 15",
+      "5 9",
+      "5 6",
+      "8 9"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: 15 is the call count of the naive recursion without any caching.",
+      "Correct: with the cache, each k from 2 to 5 expands once, giving 1 root call plus 8 child calls.",
+      "Wrong: repeat requests still enter f and increment n, even when they return from the cache or base case.",
+      "Wrong: the call count is right to think about, but check the value of the fifth Fibonacci number with fib(0) equal to 0."
+    ],
+    "explanation": "Memoization turns exponential Fibonacci into linear: about 2n calls. Be ready to also write the bottom-up O(1) space version."
+  },
+  {
+    "id": "performance-018",
+    "topic": "performance",
+    "difficulty": 2,
+    "question": "Why is animating with requestAnimationFrame preferred over setInterval(fn, 16)?",
+    "options": [
+      "It follows the display refresh and pauses or slows in hidden pages",
+      "It runs the callback on a separate thread",
+      "It guarantees exactly 60 calls per second on every device",
+      "Its callbacks are microtasks, so they run before any other work"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the callback runs before the next paint.",
+      "Wrong: the callback still runs on the main JavaScript thread.",
+      "Wrong: the rate follows the display and drops if frames take too long.",
+      "Wrong: they belong to the rendering step, not the microtask queue."
+    ],
+    "explanation": "Timers drift and can fire between frames, causing jank. Use the timestamp argument so motion does not depend on frame rate."
+  },
+  {
+    "id": "performance-019",
+    "topic": "performance",
+    "difficulty": 2,
+    "question": "A long synchronous loop freezes the UI. Which change keeps the UI responsive?",
+    "options": [
+      "Wrap the loop in a Promise executor",
+      "Make the function async without changing the loop",
+      "Split the loop into chunks chained with Promise.resolve().then",
+      "Move it to a worker, or split it into macrotask chunks"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: the executor runs synchronously, so the thread is blocked just the same.",
+      "Wrong: an async function runs synchronously until its first await.",
+      "Wrong: microtasks are all drained before rendering or input, so the thread never gets a break.",
+      "Correct: either frees the main thread to handle input and rendering."
+    ],
+    "explanation": "Promises do not add parallelism. Yield with a macrotask (or scheduler APIs) or use a worker; in React Native, move the work to a background or native thread, or slice it with timers."
+  },
+  {
+    "id": "performance-020",
+    "topic": "performance",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log('start');\nnew Promise((resolve) => {\n  for (let i = 0; i < 1e6; i++);\n  console.log('work');\n  resolve();\n}).then(() => console.log('then'));\nconsole.log('end');",
+    "check": "output",
+    "options": [
+      "start, end, work, then",
+      "start, work, then, end",
+      "start, work, end, then",
+      "start, end, then, work"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: this assumes the executor is postponed, but it runs while the promise is being constructed.",
+      "Wrong: a then callback never runs in the middle of the current synchronous script.",
+      "Correct: the executor is synchronous; only the then callback is deferred.",
+      "Wrong: then cannot run before the promise is resolved, which happens after the work."
+    ],
+    "explanation": "Wrapping CPU work in a promise does not make it non-blocking. Interviewers use this to check that you know what actually runs asynchronously."
+  },
+  {
+    "id": "performance-021",
+    "topic": "performance",
+    "difficulty": 3,
+    "question": "How would you find a memory leak in a web app?",
+    "options": [
+      "Set each variable to null in turn and check whether the app still behaves correctly",
+      "Run a CPU flame chart and optimise the widest function",
+      "Repeat the action, compare heap snapshots and follow retainers",
+      "Watch for a RangeError about call stack size"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: this is guesswork and cannot reach references held by listeners or closures elsewhere.",
+      "Wrong: that measures where time goes, not what stays in memory.",
+      "Correct: growth across repetitions plus the retainer chain points to the cause.",
+      "Wrong: stack overflow comes from deep recursion, a different limit from heap growth."
+    ],
+    "explanation": "Take a baseline, perform and undo the action several times, force GC, and compare. Detached DOM nodes and listener counts are the usual suspects."
+  },
+  {
+    "id": "performance-022",
+    "topic": "performance",
+    "difficulty": 3,
+    "question": "What is a detached DOM node leak?",
+    "options": [
+      "A node that was created but has no CSS applied",
+      "A removed node that JavaScript still references, keeping it alive",
+      "A node with display set to none",
+      "Any node removed from the document, because browsers never free DOM memory again"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: styling has nothing to do with memory retention.",
+      "Correct: the reference keeps it reachable.",
+      "Wrong: a hidden node is still attached to the document and is meant to be there.",
+      "Wrong: removed nodes are collected once nothing refers to them."
+    ],
+    "explanation": "Caching element references in long-lived arrays or closures is the usual cause. Drop the reference or use a WeakMap or WeakRef."
+  },
+  {
+    "id": "performance-023",
+    "topic": "performance",
+    "difficulty": 2,
+    "question": "Why does event delegation help performance with a long list?",
+    "options": [
+      "One ancestor listener serves all items, even ones added later",
+      "It stops events from bubbling, so fewer handlers run",
+      "It runs the handlers in a background thread",
+      "It attaches a listener to each item lazily, the first time the pointer hovers over it"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: events bubble to the ancestor, so per-item listeners are unnecessary.",
+      "Wrong: delegation depends on bubbling; stopping it would break the technique.",
+      "Wrong: event handlers run on the main thread.",
+      "Wrong: that is still one listener per item and is not what delegation means."
+    ],
+    "explanation": "Check event.target (often with closest) to find the item. It saves memory and setup time and handles dynamic content."
+  },
+  {
+    "id": "performance-024",
+    "topic": "performance",
+    "difficulty": 1,
+    "question": "What happens when recursion has no reachable base case?",
+    "options": [
+      "The garbage collector removes old frames, so it runs forever",
+      "The heap silently fills and the function returns undefined",
+      "The engine converts it into a loop automatically",
+      "The call stack overflows and a RangeError is thrown"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: frames of calls that have not returned are still live.",
+      "Wrong: nothing returns; pending frames sit on the stack and an error is raised.",
+      "Wrong: proper tail calls are in the spec but are not implemented by most engines, including V8.",
+      "Correct: each pending call adds a frame until the limit is hit."
+    ],
+    "explanation": "Do not rely on tail call optimisation. Rewrite deep recursion as a loop with an explicit stack."
+  },
+  {
+    "id": "performance-025",
+    "topic": "performance",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "let s = 'abc';\ns[0] = 'z';\ns += 'd';\nconsole.log(s);",
+    "check": "output",
+    "options": [
+      "zbcd",
+      "zbc",
+      "TypeError",
+      "abcd"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: characters of a string cannot be assigned in place.",
+      "Wrong: the concatenation still happens, and the index write does not change anything.",
+      "Wrong: that would happen in strict mode, but this snippet runs as a sloppy script.",
+      "Correct: strings are immutable, so the index write is ignored in sloppy mode and += creates a new string."
+    ],
+    "explanation": "Every string change produces a new string value. Engines optimise repeated concatenation, so measure before replacing it with array join."
+  },
+  {
+    "id": "performance-026",
+    "topic": "performance",
+    "difficulty": 2,
+    "question": "What does tree shaking in a bundler rely on?",
+    "options": [
+      "The garbage collector discarding functions at runtime once nothing has called them",
+      "CommonJS require calls, because they are dynamic",
+      "Static ES module imports and exports that reveal unused code",
+      "Renaming variables to shorter names"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: tree shaking happens at build time and reduces what is shipped.",
+      "Wrong: dynamic require makes it much harder to know what is used.",
+      "Correct: imports and exports are known without running the code.",
+      "Wrong: that is mangling, which shrinks code but removes nothing unused."
+    ],
+    "explanation": "Use ES modules, avoid import side effects and mark packages with sideEffects where true. It matters for startup time on web and mobile."
+  },
+  {
+    "id": "performance-027",
+    "topic": "performance",
+    "difficulty": 1,
+    "question": "What is lazy loading with dynamic import() used for?",
+    "options": [
+      "Importing a module synchronously from inside a condition, without awaiting anything",
+      "Loading code only when needed, to cut initial load",
+      "Making the module run on a worker thread",
+      "Re-executing the module on every call for fresh state"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: it is asynchronous and always returns a promise.",
+      "Correct: import() returns a promise for the module.",
+      "Wrong: it changes when the module loads, not which thread executes it.",
+      "Wrong: a module is evaluated once and then cached."
+    ],
+    "explanation": "Code splitting by route or feature is the standard answer. Handle the loading and failure states of the returned promise."
+  },
+  {
+    "id": "performance-028",
+    "topic": "performance",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const ref = { big: true };\nconst set = new Set([ref]);\nlet holder = ref;\nholder = null;\nconsole.log(set.size, [...set][0].big);",
+    "check": "output",
+    "options": [
+      "1 true",
+      "0 undefined",
+      "1 undefined",
+      "TypeError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: clearing one variable does not affect the reference the Set holds.",
+      "Wrong: assigning null to a variable never removes entries from a collection.",
+      "Wrong: the Set holds the same object, and nothing modified its properties.",
+      "Wrong: the Set still has a first element to read from."
+    ],
+    "explanation": "Setting a variable to null only drops that one reference. The object lives while the Set does, unless you delete the entry."
+  },
+  {
+    "id": "performance-029",
+    "topic": "performance",
+    "difficulty": 3,
+    "question": "What is the cost of acc = [...acc, x] inside reduce over n items?",
+    "options": [
+      "O(n), since spread only copies a reference to the old array",
+      "O(n^2), since every step copies the array built so far",
+      "O(n log n), since engines rebalance the array as it grows",
+      "O(1) per step, since reduce reuses the accumulator's memory"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: Spread iterates and copies each element into a new array.",
+      "Correct: Copying 0, 1, 2 and so on up to n-1 elements adds up to a quadratic total.",
+      "Wrong: Nothing is being rebalanced; arrays are not trees.",
+      "Wrong: A new array is allocated on every step."
+    ],
+    "explanation": "Push into the accumulator, or use map or flatMap. The same trap applies to { ...acc, [k]: v }."
+  },
+  {
+    "id": "performance-030",
+    "topic": "performance",
+    "difficulty": 2,
+    "question": "Which metric measures how quickly a page responds to user interactions?",
+    "options": [
+      "LCP, Largest Contentful Paint",
+      "CLS, Cumulative Layout Shift",
+      "INP, Interaction to Next Paint",
+      "TTFB, Time to First Byte"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: That measures when the main content becomes visible.",
+      "Wrong: That measures unexpected movement of content.",
+      "Correct: It reflects the delay from input until the next frame, and it replaced FID as a Core Web Vital.",
+      "Wrong: That measures server and network latency before any response arrives."
+    ],
+    "explanation": "Core Web Vitals are LCP, INP and CLS. Improve INP by breaking up long tasks and doing less work in handlers."
+  },
+  {
+    "id": "performance-031",
+    "topic": "performance",
+    "difficulty": 2,
+    "question": "What does <link rel=\"preload\"> ask the browser to do?",
+    "options": [
+      "Fetch a resource at idle time for a likely future navigation",
+      "Download and immediately execute a script ahead of all others",
+      "Open a connection to another origin without fetching a file",
+      "Fetch a resource early that the current page will need"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: That describes prefetch.",
+      "Wrong: Preload only fetches; applying or running it is a separate step.",
+      "Wrong: That describes preconnect.",
+      "Correct: It raises priority for things discovered late, such as fonts."
+    ],
+    "explanation": "Use preload sparingly with a correct as attribute, prefetch for the next page and preconnect for third-party origins."
+  }
+]

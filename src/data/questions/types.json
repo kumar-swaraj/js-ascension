@@ -1,0 +1,696 @@
+[
+  {
+    "id": "types-001",
+    "topic": "types",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log(typeof null);",
+    "check": "output",
+    "options": [
+      "object",
+      "null",
+      "undefined",
+      "boolean"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: this is a bug from the first JavaScript engine that was kept for backward compatibility.",
+      "Wrong: typeof never returns the string \"null\"; it has a fixed set of results and this is not one of them.",
+      "Wrong: This mixes up the two empty values. typeof reports them differently.",
+      "Wrong: null is falsy, but falsiness has nothing to do with what typeof reports."
+    ],
+    "explanation": "typeof null returns \"object\" for historical reasons (the type tag of the original implementation). In an interview say it is a known bug and that you test for null with value === null."
+  },
+  {
+    "id": "types-002",
+    "topic": "types",
+    "difficulty": 1,
+    "question": "Which list contains only JavaScript primitive types?",
+    "options": [
+      "string, number, bigint, boolean, undefined, symbol, object",
+      "string, number, boolean, array, null, undefined",
+      "string, number, boolean, function, symbol, null",
+      "string, number, bigint, boolean, undefined, symbol, null"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: one entry in this list is the non-primitive type.",
+      "Wrong: An array is a kind of object with numeric keys and a length, so it is held by reference.",
+      "Wrong: Functions are callable objects. typeof treats them specially, but they are not primitives.",
+      "Correct: these are exactly the seven primitives; everything else is an object."
+    ],
+    "explanation": "There are seven primitives: string, number, bigint, boolean, undefined, symbol and null. They are immutable and compared by value."
+  },
+  {
+    "id": "types-003",
+    "topic": "types",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log(typeof [], typeof {}, typeof function () {});",
+    "check": "output",
+    "options": [
+      "array object function",
+      "object object object",
+      "object object function",
+      "array object object"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: typeof has no \"array\" result. Arrays need a different check.",
+      "Wrong: typeof does make one distinction among objects: callable ones.",
+      "Correct: arrays and plain objects both report \"object\", while callables report \"function\".",
+      "Wrong: typeof neither detects arrays nor lumps callable values with plain objects."
+    ],
+    "explanation": "typeof returns \"function\" for callables and \"object\" for other objects including arrays. Use Array.isArray to detect arrays."
+  },
+  {
+    "id": "types-004",
+    "topic": "types",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log(typeof NaN);",
+    "check": "output",
+    "options": [
+      "NaN",
+      "number",
+      "undefined",
+      "object"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: typeof returns the name of a type, and NaN is a value, not a type.",
+      "Correct: NaN is a value of the Number type that stands for an invalid numeric result.",
+      "Wrong: NaN is a defined value that arithmetic produces; it is not a missing value.",
+      "Wrong: NaN is a primitive, so it cannot be reported as an object."
+    ],
+    "explanation": "NaN is an IEEE 754 number meaning \"not a number\". Say that typeof NaN is \"number\" and you detect it with Number.isNaN."
+  },
+  {
+    "id": "types-005",
+    "topic": "types",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log(\"5\" + 3, \"5\" - 3);",
+    "check": "output",
+    "options": [
+      "8 2",
+      "53 2",
+      "53 53",
+      "8 NaN"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: + does not prefer numeric addition when one operand is a string.",
+      "Correct: binary + concatenates when either side is a string, while - always converts both to numbers.",
+      "Wrong: Only + has a string meaning. The other arithmetic operator has no concatenation behaviour.",
+      "Wrong: This has the two operators backwards: a numeric string converts cleanly to a number for subtraction."
+    ],
+    "explanation": "The + operator is overloaded for strings, so one string operand causes concatenation. -, *, / and % always do ToNumber on both sides."
+  },
+  {
+    "id": "types-006",
+    "topic": "types",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log(Boolean(\"0\"), Boolean(\"\"), Boolean([]), Boolean(0));",
+    "check": "output",
+    "options": [
+      "true false true false",
+      "false false false false",
+      "true false false false",
+      "false false true false"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: any non-empty string and any object is truthy; the empty string and 0 are falsy.",
+      "Wrong: Truthiness does not look inside a string or an array. It does not convert \"0\" to a number first.",
+      "Wrong: An empty array is still an object, and emptiness does not make an object falsy.",
+      "Wrong: A string with one character in it is not empty, whatever that character is."
+    ],
+    "explanation": "The falsy values are false, 0, -0, 0n, \"\", null, undefined, NaN (plus document.all). Everything else, including [] and {}, is truthy."
+  },
+  {
+    "id": "types-007",
+    "topic": "types",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(1 + 2 + \"3\" + 4 + 5);",
+    "check": "output",
+    "options": [
+      "12345",
+      "339",
+      "15",
+      "3345"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: The leading operands are both numbers when they meet, so they are not glued together as text.",
+      "Wrong: Once the running result is a string, the later numbers are not added to each other first.",
+      "Wrong: The string in the middle is never converted back into a number by +.",
+      "Correct: evaluation runs left to right: numbers add until the first string, then everything concatenates."
+    ],
+    "explanation": "+ is left associative. (1 + 2) is 3, then 3 + \"3\" is \"33\", and every later + concatenates."
+  },
+  {
+    "id": "types-008",
+    "topic": "types",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log([] + {});",
+    "check": "output",
+    "options": [
+      "0",
+      "NaN",
+      "[object Object]",
+      "TypeError"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: Binary + does not turn two objects into numbers; it converts them to primitives and these are strings.",
+      "Wrong: Nothing here is converted with ToNumber, so there is no invalid number.",
+      "Correct: both sides become primitives: the array gives an empty string and the object gives its default string tag.",
+      "Wrong: Using + on objects is legal. JavaScript calls valueOf and toString to get primitives."
+    ],
+    "explanation": "With objects, + runs ToPrimitive (valueOf, then toString). [] becomes \"\" and {} becomes \"[object Object]\"."
+  },
+  {
+    "id": "types-009",
+    "topic": "types",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log([1, 2] + [3, 4]);",
+    "check": "output",
+    "options": [
+      "1,2,3,4",
+      "[ 1, 2, 3, 4 ]",
+      "1,23,4",
+      "NaN"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: This imagines + merging arrays. It works on their string forms and inserts nothing between them.",
+      "Wrong: + never returns an array. Merging needs spread or concat.",
+      "Correct: each array is converted with join(\",\") and the two strings are concatenated.",
+      "Wrong: No numeric conversion happens, since the primitive form of an array is a string."
+    ],
+    "explanation": "Arrays have no + operator; they are turned into strings first. Use [...a, ...b] or a.concat(b) to merge."
+  },
+  {
+    "id": "types-010",
+    "topic": "types",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(Number(null), Number(undefined), Number(\"\"), Number([]));",
+    "check": "output",
+    "options": [
+      "0 0 0 0",
+      "0 NaN 0 0",
+      "NaN NaN NaN NaN",
+      "0 NaN NaN NaN"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: The two empty values do not convert the same way.",
+      "Correct: null and blank strings convert to 0, undefined converts to NaN, and [] goes through \"\" to 0.",
+      "Wrong: \"No value\" does not automatically mean an invalid number in ToNumber.",
+      "Wrong: A blank string is not rejected by Number, and an array is converted through its string form."
+    ],
+    "explanation": "ToNumber: null is 0, undefined is NaN, whitespace-only strings are 0, and objects are converted to a primitive first."
+  },
+  {
+    "id": "types-011",
+    "topic": "types",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(Number(\"12px\"), parseInt(\"12px\"), Number(\" 42 \"));",
+    "check": "output",
+    "options": [
+      "NaN 12 42",
+      "12 12 42",
+      "NaN NaN 42",
+      "NaN 12 NaN"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: Number needs the whole trimmed string to be numeric, while parseInt reads leading digits and stops.",
+      "Wrong: Number is strict: trailing characters are not silently ignored by it.",
+      "Wrong: parseInt does not require the entire string to be a number.",
+      "Wrong: Leading and trailing whitespace is trimmed during conversion, so it does not spoil a number."
+    ],
+    "explanation": "Number() converts the whole string; parseInt() parses a prefix. Use Number for validation and parseInt when you want to strip units."
+  },
+  {
+    "id": "types-012",
+    "topic": "types",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(String(123), String(null), String([1, [2, 3]]), String(Symbol(\"x\")));",
+    "check": "output",
+    "options": [
+      "123 null 1,[2,3] Symbol(x)",
+      "TypeError",
+      "123  1,2,3 x",
+      "123 null 1,2,3 Symbol(x)"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: Array to string uses join, which converts inner arrays too, so brackets do not survive.",
+      "Wrong: Explicit String() is allowed on symbols; only implicit conversion is rejected.",
+      "Wrong: check how String() treats null, and what it produces for a symbol compared with its bare description.",
+      "Correct: String() works on every value, joins nested arrays recursively and describes symbols."
+    ],
+    "explanation": "String(value) is the safest explicit conversion. Implicit conversion of a symbol, such as \"\" + sym, throws TypeError."
+  },
+  {
+    "id": "types-013",
+    "topic": "types",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const s = Symbol(\"id\");\nconsole.log(typeof s);\nconsole.log(\"key: \" + s);",
+    "check": "output",
+    "options": [
+      "symbol, key: Symbol(id)",
+      "symbol, key: id",
+      "string, key: id",
+      "symbol, TypeError"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: Explicit String(s) produces that text, but + performs an implicit conversion, which is treated differently.",
+      "Wrong: The description is never substituted for the symbol during concatenation.",
+      "Wrong: A symbol is its own primitive type, not a kind of string.",
+      "Correct: symbols refuse implicit conversion to a string, so the concatenation throws."
+    ],
+    "explanation": "Implicit string or number conversion of a Symbol throws TypeError. Call String(sym) or read sym.description."
+  },
+  {
+    "id": "types-014",
+    "topic": "types",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(true + true, true + \"1\", null + 1, undefined + 1);",
+    "check": "output",
+    "options": [
+      "truetrue true1 1 NaN",
+      "2 2 1 NaN",
+      "2 true1 1 NaN",
+      "2 true1 NaN NaN"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: Two booleans contain no string, so + adds them numerically.",
+      "Wrong: When one operand is a string, the other is turned into text, not into a number.",
+      "Correct: booleans and null convert to numbers, a string operand forces concatenation, and undefined converts to NaN.",
+      "Wrong: null and undefined do not convert to the same number."
+    ],
+    "explanation": "Without a string operand, + uses ToNumber: true is 1, null is 0, undefined is NaN."
+  },
+  {
+    "id": "types-015",
+    "topic": "types",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(\"3\" * \"4\", \"10\" / \"2\", \"abc\" - 1, +\"  \");",
+    "check": "output",
+    "options": [
+      "34 5 NaN 0",
+      "12 5 NaN 0",
+      "12 5 abc 0",
+      "12 5 NaN NaN"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: * has no concatenation behaviour.",
+      "Correct: arithmetic operators convert strings to numbers, invalid text gives NaN and blank text gives 0.",
+      "Wrong: - cannot remove characters from a string; it is purely numeric.",
+      "Wrong: A whitespace-only string is not treated as invalid by numeric conversion."
+    ],
+    "explanation": "Unary + and the operators -, *, / apply ToNumber. Unary + is shorthand for Number(x)."
+  },
+  {
+    "id": "types-016",
+    "topic": "types",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const user = {\n  valueOf() { return 10; },\n  toString() { return \"Ann\"; }\n};\nconsole.log(user + 1, `${user}`, String(user));",
+    "check": "output",
+    "options": [
+      "11 Ann Ann",
+      "Ann1 Ann Ann",
+      "11 10 10",
+      "11 Ann 10"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: + prefers valueOf, while template literals and String() prefer toString.",
+      "Wrong: + does not ask for a string first on an ordinary object.",
+      "Wrong: Not every conversion prefers valueOf. The hint depends on whether a string is wanted.",
+      "Wrong: Template literals and String() both ask for a string, so they behave alike here."
+    ],
+    "explanation": "ToPrimitive uses a hint. Default and number hints try valueOf first; the string hint tries toString first. Date is the exception where default means string."
+  },
+  {
+    "id": "types-017",
+    "topic": "types",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const money = {\n  [Symbol.toPrimitive](hint) {\n    return hint === \"string\" ? \"$5\" : 5;\n  }\n};\nconsole.log(+money, `${money}`, money + 1);",
+    "check": "output",
+    "options": [
+      "5 $5 6",
+      "5 $5 $51",
+      "$5 $5 6",
+      "5 5 6"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: unary + passes hint \"number\", the template passes \"string\", and binary + passes \"default\", which this method treats as not string.",
+      "Wrong: Binary + does not send the \"string\" hint.",
+      "Wrong: Unary + is a numeric conversion, so it does not request a string.",
+      "Wrong: A template literal does request a string from the object."
+    ],
+    "explanation": "Symbol.toPrimitive overrides valueOf and toString and receives the hint \"number\", \"string\" or \"default\"."
+  },
+  {
+    "id": "types-018",
+    "topic": "types",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "console.log([] == false, !![], [] == ![]);",
+    "check": "output",
+    "options": [
+      "false true false",
+      "true false true",
+      "true true false",
+      "true true true"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: == does not test truthiness; it converts both operands following the abstract equality steps.",
+      "Wrong: Every object, including an empty array, is truthy.",
+      "Wrong: ![] is evaluated first to a boolean, and that boolean is then converted like any other.",
+      "Correct: [] is truthy, yet == converts it to \"\" and then 0, matching the converted boolean."
+    ],
+    "explanation": "== converts booleans to numbers and objects to primitives. So [] == ![] is [] == false, then \"\" == 0, then 0 == 0."
+  },
+  {
+    "id": "types-019",
+    "topic": "types",
+    "difficulty": 3,
+    "question": "You need a reliable check that works for arrays created in another iframe or realm. Which should you use?",
+    "options": [
+      "value instanceof Array && value.length >= 0",
+      "typeof value === \"array\" || value.push",
+      "Array.isArray(value)",
+      "value.constructor === Array"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: instanceof walks the prototype chain against this realm's built-ins, and another frame has its own. The length test adds nothing.",
+      "Wrong: typeof never produces that string, and merely having a push property does not make something an array.",
+      "Correct: it inspects the internal nature of the value and does not depend on which global created it.",
+      "Wrong: constructor is an ordinary property that differs across realms and can be overwritten."
+    ],
+    "explanation": "Array.isArray is realm independent. instanceof and constructor checks can fail across iframes or be spoofed."
+  },
+  {
+    "id": "types-020",
+    "topic": "types",
+    "difficulty": 2,
+    "question": "Which expression returns a precise type tag such as [object Date] or [object Null] for any value?",
+    "options": [
+      "value.constructor.name.toString()",
+      "Object.prototype.toString.call(value)",
+      "typeof value + \" \" + value.constructor",
+      "String(value) + Object.keys(value)"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: this reads an overridable property, gives no bracketed tag, and throws on null or undefined.",
+      "Correct: calling the base toString with the value as this exposes its built-in tag.",
+      "Wrong: typeof returns only coarse names, and reading a property from null or undefined throws.",
+      "Wrong: this converts the content of the value to text, which is not a type description, and Object.keys throws on null."
+    ],
+    "explanation": "Object.prototype.toString.call(x) is the classic type-checking trick. Note Symbol.toStringTag can customise the result."
+  },
+  {
+    "id": "types-021",
+    "topic": "types",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "let x;\nlet y = null;\nconsole.log(typeof x, typeof y, x == y, x === y);",
+    "check": "output",
+    "options": [
+      "undefined null true false",
+      "undefined object true false",
+      "undefined object false false",
+      "undefined object true true"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: typeof has no \"null\" result.",
+      "Correct: an unassigned variable is undefined, and null equals undefined only loosely.",
+      "Wrong: Loose equality has a special rule that relates these two empty values.",
+      "Wrong: Strict equality never treats two different types as equal."
+    ],
+    "explanation": "undefined means a value was not provided; null is an intentional empty value. null == undefined is true, === is false."
+  },
+  {
+    "id": "types-022",
+    "topic": "types",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "function fill(a = \"default\") { return a; }\nconsole.log(fill(undefined), fill(null), fill(\"\"));",
+    "check": "output",
+    "options": [
+      "default null ",
+      "default default default",
+      "default default ",
+      "undefined null "
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: default parameters apply only when the argument is undefined.",
+      "Wrong: Defaults are not triggered by falsy values in general.",
+      "Wrong: null is a real value that was passed, so it is not replaced.",
+      "Wrong: Passing undefined explicitly is treated like passing nothing."
+    ],
+    "explanation": "Default parameters and destructuring defaults kick in only for undefined, never for null or other falsy values."
+  },
+  {
+    "id": "types-023",
+    "topic": "types",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "let a = \"hi\";\nlet b = new String(\"hi\");\nconsole.log(typeof a, typeof b, a == b, a === b);",
+    "check": "output",
+    "options": [
+      "string string true true",
+      "string object false false",
+      "string object true true",
+      "string object true false"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: Using new produces a different kind of value from a string literal.",
+      "Wrong: == converts an object to a primitive before comparing it with a string.",
+      "Wrong: === performs no unwrapping, so types must already match.",
+      "Correct: new String creates a wrapper object, which loose equality unwraps but strict equality does not."
+    ],
+    "explanation": "Wrapper objects created with new String/Number/Boolean are objects. Avoid them; they are even truthy when wrapping false."
+  },
+  {
+    "id": "types-024",
+    "topic": "types",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "// classic script, non-strict mode\nconst s = \"abc\";\ns.custom = 1;\nconsole.log(s.custom, s.length, s.toUpperCase());",
+    "check": "output",
+    "options": [
+      "1 3 ABC",
+      "TypeError",
+      "undefined 3 ABC",
+      "undefined undefined ABC"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: Primitives cannot keep properties between accesses.",
+      "Wrong: In sloppy mode the assignment is silently ignored. Only strict mode would reject it.",
+      "Correct: a temporary wrapper is made for each property access, so the added property is thrown away.",
+      "Wrong: Built-in properties are still reachable through the temporary wrapper."
+    ],
+    "explanation": "Autoboxing lets primitives use methods: the engine wraps them temporarily. Writes to that wrapper are lost (and throw in strict mode)."
+  },
+  {
+    "id": "types-025",
+    "topic": "types",
+    "difficulty": 2,
+    "question": "Why can a function change the contents of an array passed to it, but not the caller's number variable?",
+    "options": [
+      "Objects are passed by reference and primitives by value, so the parameter is an alias of the caller variable",
+      "Arrays are deep copied on the way in and copied back on return",
+      "Arguments are passed by value, and an object value is a reference",
+      "Numbers are frozen objects, while arrays are not frozen"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: If the parameter were an alias, reassigning it inside the function would change the caller variable, and it does not.",
+      "Wrong: No copying or copy-back happens when calling a function.",
+      "Correct: the parameter is a copy of that reference, so mutation is visible but reassignment is not.",
+      "Wrong: A number is a primitive, not a frozen object, and freezing is unrelated to argument passing."
+    ],
+    "explanation": "JavaScript is always pass-by-value; the value of an object variable is a reference (often called call-by-sharing)."
+  },
+  {
+    "id": "types-026",
+    "topic": "types",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "console.log(null > 0, null == 0, null >= 0);",
+    "check": "output",
+    "options": [
+      "false true true",
+      "false false true",
+      "false false false",
+      "true false true"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: Loose equality has its own rule for null and never turns it into 0.",
+      "Correct: relational operators convert null to 0, but == does not convert null to a number at all.",
+      "Wrong: For ordering comparisons null does become a number.",
+      "Wrong: After conversion the two sides are equal, so a strictly greater test cannot pass."
+    ],
+    "explanation": "Comparison and equality use different algorithms. null == only undefined, while > and >= apply ToNumber(null) = 0."
+  },
+  {
+    "id": "types-027",
+    "topic": "types",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "console.log(typeof typeof 1, typeof class {}, typeof 10n);",
+    "check": "output",
+    "options": [
+      "string function bigint",
+      "number function bigint",
+      "string object bigint",
+      "string function number"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: typeof always yields a string, classes are functions, and 10n is a BigInt primitive.",
+      "Wrong: The outer typeof inspects the result of the inner one, not the original value.",
+      "Wrong: A class is not a plain object; it can be constructed.",
+      "Wrong: BigInt is a separate primitive type with its own typeof result."
+    ],
+    "explanation": "typeof typeof anything is \"string\". class is syntax over constructor functions, and BigInt is its own type."
+  },
+  {
+    "id": "types-028",
+    "topic": "types",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const value = \"42\";\nconsole.log(+value + 1, value + 1, parseFloat(\"3.14abc\"));",
+    "check": "output",
+    "options": [
+      "421 421 3.14",
+      "43 43 3.14",
+      "43 421 NaN",
+      "43 421 3.14"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: The unary plus changes the type before the addition happens.",
+      "Wrong: Without the unary operator the string stays a string.",
+      "Wrong: parseFloat stops at the first invalid character and keeps what it has read.",
+      "Correct: unary + converts first, binary + with a string concatenates, and parseFloat reads the numeric prefix."
+    ],
+    "explanation": "Unary + is a common idiom for string to number. Prefer Number() when readability matters."
+  },
+  {
+    "id": "types-029",
+    "topic": "types",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log(!!\"false\", !!NaN, !!{}, !!-1);",
+    "check": "output",
+    "options": [
+      "false false true true",
+      "true true true true",
+      "true false true false",
+      "true false true true"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: The text inside a non-empty string is never interpreted as a boolean.",
+      "Wrong: NaN is one of the falsy values.",
+      "Wrong: Negative numbers are non-zero, and only zero and NaN are falsy numbers.",
+      "Correct: only NaN is in the falsy list among these four values."
+    ],
+    "explanation": "!! converts to boolean, the same as Boolean(x). Memorise the short falsy list; all else is truthy."
+  },
+  {
+    "id": "types-030",
+    "topic": "types",
+    "difficulty": 1,
+    "question": "Which statement correctly describes JavaScript typing?",
+    "options": [
+      "Static and strong: each variable is given one fixed type when it is declared",
+      "Dynamic and strong: mismatched types always throw",
+      "Dynamic and weak: values carry types and are often converted implicitly",
+      "Static and weak: types are fixed but converted freely"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: let and const declare no type, and const only blocks reassignment.",
+      "Wrong: Many mismatched operations succeed through coercion instead of throwing.",
+      "Correct: a variable can hold any type over time and operators coerce operands.",
+      "Wrong: Nothing fixes a variable's type before the program runs."
+    ],
+    "explanation": "JavaScript is dynamically and weakly typed. TypeScript adds static checking at build time but does not change runtime behaviour."
+  },
+  {
+    "id": "types-031",
+    "topic": "types",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "console.log([10] == 10, [1, 2] == \"1,2\", ({}) == \"[object Object]\", [null] == \"\");",
+    "check": "output",
+    "options": [
+      "false false false false",
+      "true true true true",
+      "true true false true",
+      "true true true false"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: == between an object and a primitive converts the object; it does not just return false.",
+      "Correct: each object is converted to its string form before comparing, and join turns a null element into an empty string.",
+      "Wrong: Plain objects are converted too, using their default toString.",
+      "Wrong: join treats null elements specially and does not write the word null."
+    ],
+    "explanation": "Object to primitive comparison calls valueOf then toString. Array join renders null and undefined elements as empty."
+  },
+  {
+    "id": "types-032",
+    "topic": "types",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "console.log(Symbol(\"id\") === Symbol(\"id\"), Symbol.for(\"id\") === Symbol.for(\"id\"));",
+    "check": "output",
+    "options": [
+      "true true",
+      "false false",
+      "true false",
+      "false true"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: a plain Symbol call never reuses an earlier symbol, whatever the description is.",
+      "Wrong: one of these two ways of creating symbols looks the key up in a shared registry.",
+      "Wrong: check which of the two calls creates a new value every time.",
+      "Correct: every Symbol() call is unique, while Symbol.for returns the registered symbol for that key."
+    ],
+    "explanation": "Symbol(desc) always creates a new unique symbol. Symbol.for(key) uses a global registry shared across realms, and Symbol.keyFor reads the key back. Say: use Symbol.for only when separate modules or frames must agree on one symbol."
+  }
+]

@@ -1,0 +1,716 @@
+[
+  {
+    "id": "objects-001",
+    "topic": "objects",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const a = { n: 1 };\nconst b = a;\nb.n = 2;\nconsole.log(a.n);",
+    "check": "output",
+    "options": [
+      "2",
+      "1",
+      "undefined",
+      "TypeError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: both variables hold a reference to the same object, so a write through one is visible through the other.",
+      "Wrong: this assumes assignment copies the object. Assigning an object variable copies only the reference.",
+      "Wrong: the property n exists from the start and is only ever written, never removed.",
+      "Wrong: const forbids rebinding the variable, not mutating the object it points to."
+    ],
+    "explanation": "Objects are accessed by reference: assignment copies the reference value, not the object. In an interview say: primitives are copied by value, objects share identity until you explicitly clone them."
+  },
+  {
+    "id": "objects-002",
+    "topic": "objects",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "console.log({} === {}, [] == []);",
+    "check": "output",
+    "options": [
+      "true true",
+      "false true",
+      "true false",
+      "false false"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: this compares shape and content, which JavaScript operators never do for objects.",
+      "Wrong: loose equality does not compare array contents; coercion is not applied when both sides are objects.",
+      "Wrong: strict equality performs no structural comparison for plain objects either.",
+      "Correct: each literal creates a new object and equality on objects compares identity."
+    ],
+    "explanation": "For two objects, both == and === check whether the operands are the very same object. Say in an interview: deep equality needs a recursive comparison or a library helper."
+  },
+  {
+    "id": "objects-003",
+    "topic": "objects",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "function f(o) {\n  o.a = 2;\n  o = { a: 3 };\n}\nconst x = { a: 1 };\nf(x);\nconsole.log(x.a);",
+    "check": "output",
+    "options": [
+      "3",
+      "1",
+      "2",
+      "undefined"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: this assumes true pass-by-reference, where reassigning a parameter rebinds the caller's variable.",
+      "Wrong: this assumes the function receives a copy of the object. Only the reference is copied.",
+      "Correct: the mutation hits the shared object, while reassigning the parameter only changes the local binding.",
+      "Wrong: the property a is never deleted from the object the caller holds."
+    ],
+    "explanation": "JavaScript passes arguments by value, and for objects that value is a reference (often called call-by-sharing). Say: I can mutate the caller's object, but I cannot rebind the caller's variable."
+  },
+  {
+    "id": "objects-004",
+    "topic": "objects",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const a = { x: 1, y: { z: 1 } };\nconst b = { ...a };\nb.x = 2;\nb.y.z = 2;\nconsole.log(a.x, a.y.z);",
+    "check": "output",
+    "options": [
+      "1 1",
+      "1 2",
+      "2 2",
+      "2 1"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: this treats spread as a deep clone. It copies one level.",
+      "Correct: spread copies top-level properties only, so the nested object is still shared.",
+      "Wrong: this treats spread as a plain alias, but spread does create a new outer object.",
+      "Wrong: this has the sharing backwards: the top level is the part that gets its own copy."
+    ],
+    "explanation": "Object spread and Object.assign are shallow: nested objects are copied as references. In an interview, offer structuredClone for a deep copy or spread each nested level you intend to change."
+  },
+  {
+    "id": "objects-005",
+    "topic": "objects",
+    "difficulty": 1,
+    "question": "Which expression checks that obj has its OWN property 'id', even when obj was created with Object.create(null)?",
+    "options": [
+      "'id' in obj",
+      "Object.hasOwn(obj, 'id')",
+      "obj.hasOwnProperty('id')",
+      "obj.id !== undefined"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: the in operator also reports inherited properties, so it does not test ownership.",
+      "Correct: it is a static method, so it does not rely on anything inherited from Object.prototype and ignores the prototype chain.",
+      "Wrong: this looks up a method on the object itself, which a null-prototype object does not have.",
+      "Wrong: this cannot tell a missing property from one holding undefined, and it reads inherited values too."
+    ],
+    "explanation": "Object.hasOwn (ES2022) is the modern replacement for Object.prototype.hasOwnProperty.call. Mention that it works on null-prototype objects and objects that shadow hasOwnProperty."
+  },
+  {
+    "id": "objects-006",
+    "topic": "objects",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const o = { b: 1, 10: 2, a: 3, 2: 4 };\nconsole.log(Object.keys(o).join());",
+    "check": "output",
+    "options": [
+      "2,10,b,a",
+      "b,10,a,2",
+      "10,2,a,b",
+      "10,2,b,a"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: integer-like keys come first in ascending numeric order, then other string keys in insertion order.",
+      "Wrong: this assumes pure insertion order, but integer-like keys are treated differently.",
+      "Wrong: the specification never sorts ordinary string keys alphabetically.",
+      "Wrong: integer-like keys are ordered by numeric value, not by when they were added."
+    ],
+    "explanation": "Own property order is: array-index-like keys ascending, then string keys by insertion, then symbols by insertion. Say this when asked whether object key order is guaranteed, and reach for Map if you need strict insertion order."
+  },
+  {
+    "id": "objects-007",
+    "topic": "objects",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const k1 = { id: 1 };\nconst k2 = { id: 2 };\nconst cache = {};\ncache[k1] = 'first';\ncache[k2] = 'second';\nconsole.log(cache[k1]);",
+    "check": "output",
+    "options": [
+      "first",
+      "undefined",
+      "TypeError",
+      "second"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: this assumes plain objects key by identity. Property keys are only strings or symbols.",
+      "Wrong: the lookup converts the key the same way the write did, so something is found.",
+      "Wrong: using an object as a property key is legal; it is silently converted.",
+      "Correct: both object keys are converted to the string '[object Object]', so the second write overwrites the first."
+    ],
+    "explanation": "Non-symbol property keys are converted to strings. Say: if I need objects as keys I use Map or WeakMap."
+  },
+  {
+    "id": "objects-008",
+    "topic": "objects",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const src = { a: 1, get b() { return this.a + 1; } };\nconst copy = { ...src };\ncopy.a = 10;\nconsole.log(copy.b);",
+    "check": "output",
+    "options": [
+      "11",
+      "undefined",
+      "2",
+      "TypeError"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: this assumes the accessor itself is copied and re-evaluated against the new object.",
+      "Wrong: own enumerable getters are included by spread, so the property exists.",
+      "Correct: spread invokes the getter once and stores the resulting value as a plain data property.",
+      "Wrong: the copied property is writable and reading it is harmless."
+    ],
+    "explanation": "Spread and Object.assign read values through getters rather than copying accessors. To preserve accessors use Object.defineProperties with Object.getOwnPropertyDescriptors."
+  },
+  {
+    "id": "objects-009",
+    "topic": "objects",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const o = Object.freeze({ a: 1, n: { b: 1 } });\no.a = 2;\no.n.b = 2;\nconsole.log(o.a, o.n.b);",
+    "check": "output",
+    "options": [
+      "1 1",
+      "2 2",
+      "1 2",
+      "TypeError"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: this assumes freeze applies recursively to nested objects.",
+      "Wrong: the object really is frozen, so not every write takes effect.",
+      "Correct: freeze is shallow: the top-level write is ignored in sloppy mode, but the nested object is not frozen.",
+      "Wrong: writes to frozen objects throw only in strict mode, and this script is not strict."
+    ],
+    "explanation": "Object.freeze prevents adding, removing and changing own properties of one object only. Say: deep immutability needs a recursive freeze, and failed writes throw in strict mode and modules."
+  },
+  {
+    "id": "objects-010",
+    "topic": "objects",
+    "difficulty": 2,
+    "question": "What is the difference between Object.seal(obj) and Object.freeze(obj)?",
+    "options": [
+      "seal lets you add properties but not delete them; freeze blocks both",
+      "seal allows writing existing values; freeze makes them read-only",
+      "seal is deep and freeze is shallow",
+      "seal lets you delete properties but not add them, while freeze only blocks changes to existing values"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: sealed objects are non-extensible, so nothing new can be added.",
+      "Correct: both block adding and deleting, and only freeze also turns off writability.",
+      "Wrong: neither one recurses into nested objects.",
+      "Wrong: sealing makes every property non-configurable, which rules out deletion."
+    ],
+    "explanation": "preventExtensions blocks additions, seal also blocks deletion and reconfiguration, freeze also blocks writes. Recite them as three increasing levels, all shallow."
+  },
+  {
+    "id": "objects-011",
+    "topic": "objects",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const o = {};\nObject.defineProperty(o, 'id', { value: 7 });\no.id = 8;\nconsole.log(o.id, Object.keys(o).length);",
+    "check": "output",
+    "options": [
+      "7 0",
+      "8 1",
+      "7 1",
+      "8 0"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: flags omitted in defineProperty default to false, so the property is neither writable nor enumerable.",
+      "Wrong: this assumes the same defaults as a property created by ordinary assignment.",
+      "Wrong: this assumes a defined property is listed by default. Check the default of each omitted flag.",
+      "Wrong: this assumes a defined property can be overwritten by default. Check the default of each omitted flag."
+    ],
+    "explanation": "With Object.defineProperty, writable, enumerable and configurable all default to false. Say that literal or assigned properties get true for all three."
+  },
+  {
+    "id": "objects-012",
+    "topic": "objects",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const o = { a: undefined, b: () => 1, c: NaN, d: null };\nconsole.log(JSON.stringify(o));",
+    "check": "output",
+    "options": [
+      "{\"a\":null,\"c\":null,\"d\":null}",
+      "{\"c\":NaN,\"d\":null}",
+      "{\"d\":null}",
+      "{\"c\":null,\"d\":null}"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: undefined properties are dropped from objects; they become null only inside arrays.",
+      "Wrong: NaN is not a valid JSON value, so it cannot appear in the output.",
+      "Wrong: NaN does not cause its key to be removed.",
+      "Correct: undefined and functions are omitted from objects, while NaN is serialised as null."
+    ],
+    "explanation": "JSON.stringify skips undefined, functions and symbols in objects, and turns NaN and Infinity into null. This is why JSON round-tripping is a lossy deep copy."
+  },
+  {
+    "id": "objects-013",
+    "topic": "objects",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const a = { when: new Date(0), tags: new Set([1]) };\nconst b = JSON.parse(JSON.stringify(a));\nconsole.log(typeof b.when, JSON.stringify(b.tags));",
+    "check": "output",
+    "options": [
+      "object [1]",
+      "string [1]",
+      "object {}",
+      "string {}"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: JSON.parse does not revive dates, and Sets are not serialised as arrays.",
+      "Wrong: this assumes a Set is serialised like a list of its values. It is not.",
+      "Wrong: parsing never turns an ISO string back into a Date without a reviver.",
+      "Correct: the Date serialises to an ISO string and stays a string after parsing, and a Set has no enumerable own properties."
+    ],
+    "explanation": "The JSON trick loses Dates, Map, Set, undefined, functions and prototypes, and throws on cycles and BigInt. Recommend structuredClone for deep copies of data."
+  },
+  {
+    "id": "objects-014",
+    "topic": "objects",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const a = { d: new Date(0), m: new Map([[1, 2]]) };\na.self = a;\nconst b = structuredClone(a);\nconsole.log(b.self === b, b.d.getTime(), b.m.get(1));",
+    "check": "output",
+    "options": [
+      "false 0 2",
+      "true undefined undefined",
+      "true 0 2",
+      "TypeError"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: the clone keeps the shape of the cycle, pointing back to the new object.",
+      "Wrong: this describes JSON-style flattening, which structuredClone does not do.",
+      "Correct: structuredClone preserves cycles and supports built-ins such as Date and Map.",
+      "Wrong: circular references are handled by the structured clone algorithm."
+    ],
+    "explanation": "structuredClone does a true deep copy of supported types, including cycles. In an interview add its limits: no functions, no DOM nodes, and class prototypes are lost."
+  },
+  {
+    "id": "objects-015",
+    "topic": "objects",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "try {\n  structuredClone({ run() {} });\n  console.log('cloned');\n} catch (e) {\n  console.log(e.name);\n}",
+    "check": "output",
+    "options": [
+      "cloned",
+      "DataCloneError",
+      "TypeError",
+      "SyntaxError"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: this assumes the algorithm skips what it cannot copy, the way some serialisers do.",
+      "Correct: functions are not cloneable, so the algorithm throws this DOMException.",
+      "Wrong: check which kind of error object the cloning algorithm uses; it comes from the web platform.",
+      "Wrong: the code parses fine; method shorthand is valid syntax."
+    ],
+    "explanation": "structuredClone throws DataCloneError for functions, symbols used as values, WeakMap and DOM nodes. Say: it fails loudly where JSON drops data silently."
+  },
+  {
+    "id": "objects-016",
+    "topic": "objects",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "class P { constructor() { this.n = 1; } hi() {} }\nconst c = structuredClone(new P());\nconsole.log(c.n, c instanceof P, typeof c.hi);",
+    "check": "output",
+    "options": [
+      "1 false undefined",
+      "1 true function",
+      "undefined false undefined",
+      "DataCloneError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: own data is cloned but the prototype chain is not, so the result is a plain object.",
+      "Wrong: structured cloning does not preserve custom prototypes.",
+      "Wrong: own enumerable data fields are copied.",
+      "Wrong: methods on the prototype are not visited, so nothing uncloneable is met."
+    ],
+    "explanation": "structuredClone copies data, not behaviour: class instances come back as plain objects. To keep the class, give it a clone method or reconstruct it."
+  },
+  {
+    "id": "objects-017",
+    "topic": "objects",
+    "difficulty": 3,
+    "question": "Which implementation is a correct minimal deep clone for plain objects and arrays that may contain cycles?",
+    "options": [
+      "Recurse with a WeakMap, storing each copy BEFORE cloning its children",
+      "Recurse with a WeakMap, storing each copy only AFTER all of its children are cloned",
+      "Recurse using Object.assign on every level",
+      "JSON.parse(JSON.stringify(value))"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: registering first means a cycle finds the existing copy instead of recursing forever.",
+      "Wrong: a cycle reaches the original again before it is recorded, so recursion never ends.",
+      "Wrong: assign by itself is shallow and nothing here tracks objects already visited.",
+      "Wrong: serialisation throws on circular structures."
+    ],
+    "explanation": "The key idea interviewers look for is the visited map keyed by original object, populated before recursion. Also mention Array.isArray, the typeof null check, and that structuredClone already solves this."
+  },
+  {
+    "id": "objects-018",
+    "topic": "objects",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const user = { name: 'A' };\nconsole.log(user.address?.city, user.getName?.());",
+    "check": "output",
+    "options": [
+      "null null",
+      "TypeError",
+      "undefined TypeError",
+      "undefined undefined"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: short-circuiting produces undefined, not null.",
+      "Wrong: both risky accesses are guarded by the optional chaining operator.",
+      "Wrong: the optional call form also guards against a missing method.",
+      "Correct: optional chaining short-circuits to undefined when the value before it is null or undefined."
+    ],
+    "explanation": "?. stops evaluation on null or undefined only. Note that it does not protect against calling something that exists but is not a function."
+  },
+  {
+    "id": "objects-019",
+    "topic": "objects",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const cfg = { retries: 0, label: '' };\nconsole.log(cfg.retries || 3, cfg.retries ?? 3, JSON.stringify(cfg.label ?? 'x'));",
+    "check": "output",
+    "options": [
+      "0 0 \"\"",
+      "3 3 \"x\"",
+      "3 0 \"\"",
+      "3 0 \"x\""
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: zero is falsy, so one of these operators does replace it.",
+      "Wrong: nullish coalescing keeps falsy values such as 0 and the empty string.",
+      "Correct: || falls back on any falsy value, while ?? falls back only on null or undefined.",
+      "Wrong: an empty string is not nullish."
+    ],
+    "explanation": "Use ?? for defaults when 0, false or an empty string are meaningful. Say: || tests truthiness, ?? tests for null or undefined."
+  },
+  {
+    "id": "objects-020",
+    "topic": "objects",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const o = { a: 1 };\nconst sym = Symbol('s');\no[sym] = 2;\nconsole.log(Object.keys(o).length, Object.getOwnPropertySymbols(o).length, { ...o }[sym]);",
+    "check": "output",
+    "options": [
+      "2 1 2",
+      "1 1 2",
+      "1 1 undefined",
+      "2 0 undefined"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: Object.keys only returns string keys.",
+      "Correct: Object.keys skips symbol keys, but spread does copy own enumerable symbol properties.",
+      "Wrong: symbol keys are not dropped by object spread.",
+      "Wrong: symbols are real properties and are reported separately from string keys."
+    ],
+    "explanation": "Symbol keys are invisible to Object.keys, for...in and JSON.stringify, but copied by spread and Object.assign. Use Reflect.ownKeys to see everything."
+  },
+  {
+    "id": "objects-021",
+    "topic": "objects",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const o = { a: 1, b: 2 };\nconst r = Object.fromEntries(\n  Object.entries(o).map(([k, v]) => [k, v * 10])\n);\nconsole.log(r);",
+    "check": "output",
+    "options": [
+      "[ [ 'a', 10 ], [ 'b', 20 ] ]",
+      "{ a: 10, b: 20 }",
+      "{ a: 1, b: 2 }",
+      "[ 10, 20 ]"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: this is the intermediate array; the last step turns it back into something else.",
+      "Correct: entries yields key and value pairs, map transforms the values, and fromEntries rebuilds an object.",
+      "Wrong: the logged value is the transformed result, not the original.",
+      "Wrong: the keys are preserved through the whole pipeline."
+    ],
+    "explanation": "Object.entries plus Object.fromEntries is the standard way to map or filter an object. It is a very common coding-round idiom."
+  },
+  {
+    "id": "objects-022",
+    "topic": "objects",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const o = { x: 1 };\nconsole.log(delete o.x, delete o.missing, o.x);",
+    "check": "output",
+    "options": [
+      "true true undefined",
+      "true undefined undefined",
+      "1 undefined undefined",
+      "true true 1"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: delete returns true when the property is gone afterwards, including when it never existed.",
+      "Wrong: delete does not return false for a property that was never there.",
+      "Wrong: delete returns a boolean, not the removed value.",
+      "Wrong: the first delete really removes the property before it is read."
+    ],
+    "explanation": "delete returns false (or throws in strict mode) only for non-configurable properties. Mention that it does not free memory directly; it just removes the property."
+  },
+  {
+    "id": "objects-023",
+    "topic": "objects",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const o = { name: 'x', 'my key': 1 };\nconst name = 'my key';\nconsole.log(o.name, o[name]);",
+    "check": "output",
+    "options": [
+      "1 1",
+      "x x",
+      "x undefined",
+      "x 1"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: dot notation never looks at a variable with the same name.",
+      "Wrong: brackets use the value stored in the variable, not its identifier.",
+      "Wrong: a key containing a space is perfectly reachable through brackets.",
+      "Correct: dot notation uses the literal key name, bracket notation evaluates the variable."
+    ],
+    "explanation": "Dot access takes a fixed identifier; bracket access evaluates an expression and converts it to a key. Say you need brackets for dynamic or non-identifier keys."
+  },
+  {
+    "id": "objects-024",
+    "topic": "objects",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const o = {\n  valueOf() { return 10; },\n  toString() { return 'ten'; },\n};\nconsole.log(o + 1, `${o}`);",
+    "check": "output",
+    "options": [
+      "ten1 ten",
+      "11 10",
+      "11 ten",
+      "[object Object]1 [object Object]"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: for ordinary objects the + operator does not prefer the string method.",
+      "Wrong: interpolation requests a string, which changes which method is tried first.",
+      "Correct: the + operator asks for a default primitive which tries valueOf first, while template literals ask for a string.",
+      "Wrong: both default conversion methods are overridden here."
+    ],
+    "explanation": "ToPrimitive uses valueOf first for number and default hints, toString first for the string hint; Symbol.toPrimitive overrides both. This explains many coercion puzzles."
+  },
+  {
+    "id": "objects-025",
+    "topic": "objects",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "'use strict';\nconst o = { get total() { return 5; } };\ntry {\n  o.total = 9;\n  console.log(o.total);\n} catch (e) {\n  console.log(e.name);\n}",
+    "check": "output",
+    "options": [
+      "9",
+      "5",
+      "TypeError",
+      "undefined"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: an accessor without a setter does not get replaced by a data property.",
+      "Wrong: this assumes the failed write is ignored. Check the first line of the script.",
+      "Correct: assigning to an accessor that has no setter fails, and strict mode turns the failure into a throw.",
+      "Wrong: the getter still exists and nothing reads a missing property."
+    ],
+    "explanation": "A getter without a setter is read-only: silently ignored in sloppy mode, TypeError in strict mode, classes and modules."
+  },
+  {
+    "id": "objects-026",
+    "topic": "objects",
+    "difficulty": 3,
+    "question": "Why can a naive recursive merge of untrusted JSON into an object be a security hole?",
+    "options": [
+      "JSON.parse runs any function source it finds in the text, and the merge then calls it",
+      "A \"__proto__\" key can steer writes into Object.prototype",
+      "Object keys longer than 255 characters overflow",
+      "Spread syntax calls eval on string values"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: JSON.parse never evaluates code.",
+      "Correct: this is prototype pollution; guard the dangerous keys or merge into null-prototype objects or Maps.",
+      "Wrong: there is no such limit on property names.",
+      "Wrong: spread just copies property values."
+    ],
+    "explanation": "Prototype pollution happens when attacker-controlled keys such as __proto__ or constructor.prototype are followed during a deep merge. Say you block those keys, check Object.hasOwn, or use Map."
+  },
+  {
+    "id": "objects-027",
+    "topic": "objects",
+    "difficulty": 1,
+    "question": "What does this log?",
+    "code": "const a = [{ n: 1 }];\nconst b = a.slice();\nb[0].n = 9;\nb.push({ n: 2 });\nconsole.log(a.length, a[0].n);",
+    "check": "output",
+    "options": [
+      "1 9",
+      "1 1",
+      "2 9",
+      "2 1"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: slice makes a new array, but the element objects are shared.",
+      "Wrong: copying the array does not copy the objects inside it.",
+      "Wrong: the new array is independent, so pushing to it does not grow the original.",
+      "Wrong: this has it backwards: the container is copied and the contents are shared."
+    ],
+    "explanation": "slice, spread and Array.from are shallow copies. In React terms, you must also copy the object you are changing inside the array."
+  },
+  {
+    "id": "objects-028",
+    "topic": "objects",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const o = { a: 1 };\nconst t = Object.assign(o, { b: 2 }, null, { a: 3 });\nconsole.log(t === o, o.a, o.b);",
+    "check": "output",
+    "options": [
+      "false 3 2",
+      "true 1 2",
+      "TypeError",
+      "true 3 2"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: assign does not create a new object; it returns the target itself.",
+      "Wrong: later sources overwrite existing keys on the target.",
+      "Wrong: a null source is ignored; only a null target would throw.",
+      "Correct: assign mutates and returns the target, skips null sources, and later sources win."
+    ],
+    "explanation": "Object.assign mutates its first argument. For an immutable merge pass an empty object first or use spread."
+  },
+  {
+    "id": "objects-029",
+    "topic": "objects",
+    "difficulty": 2,
+    "question": "You need to update state.user.address.city immutably. Which is correct?",
+    "options": [
+      "{ ...state, user: { address: { city } } }",
+      "const next = { ...state }; next.user.address.city = city;",
+      "Object.assign(state.user.address, { city })",
+      "{ ...state, user: { ...state.user, address: { ...state.user.address, city } } }"
+    ],
+    "answer": 3,
+    "why": [
+      "Wrong: this throws away the other fields of user and address.",
+      "Wrong: only the root is copied, so the original nested object is mutated.",
+      "Wrong: this writes straight into the existing object, so references do not change.",
+      "Correct: every object on the path to the change gets a new copy, and untouched branches are reused."
+    ],
+    "explanation": "Immutable updates copy each level along the changed path (structural sharing). Mention this is what Immer automates in Redux Toolkit."
+  },
+  {
+    "id": "objects-030",
+    "topic": "objects",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const o = { a: 1 };\nObject.defineProperty(o, 'b', { value: 2, enumerable: false });\nfor (const k in o) console.log(k);\nconsole.log(Object.getOwnPropertyNames(o).join());",
+    "check": "output",
+    "options": [
+      "a, b, a,b",
+      "a, a",
+      "a, a,b",
+      "a, b, a"
+    ],
+    "answer": 2,
+    "why": [
+      "Wrong: for...in skips properties flagged as non-enumerable.",
+      "Wrong: getOwnPropertyNames does not filter on enumerability.",
+      "Correct: for...in visits enumerable string keys only, while getOwnPropertyNames includes non-enumerable ones.",
+      "Wrong: the two listing tools apply the filter the other way round."
+    ],
+    "explanation": "for...in and Object.keys respect enumerability (for...in also walks the prototype chain); getOwnPropertyNames lists all own string keys."
+  },
+  {
+    "id": "objects-031",
+    "topic": "objects",
+    "difficulty": 3,
+    "question": "What does this log?",
+    "code": "const user = new Proxy({ name: \"Ann\" }, {\n  get(t, k, r) {\n    return k in t ? Reflect.get(t, k, r) : \"guest\";\n  }\n});\nconsole.log(user.name, user.role);",
+    "check": "output",
+    "options": [
+      "Ann guest",
+      "Ann undefined",
+      "undefined guest",
+      "TypeError"
+    ],
+    "answer": 0,
+    "why": [
+      "Correct: the get trap forwards existing properties with Reflect.get and supplies a fallback for missing ones.",
+      "Wrong: every property read on the proxy goes through the trap, including reads of missing keys.",
+      "Wrong: the existing property is still reachable because the trap forwards it to the target.",
+      "Wrong: reading a missing property through a proxy does not throw by itself."
+    ],
+    "explanation": "A Proxy intercepts operations with traps, and Reflect has a matching method for each one that performs the default behaviour. Forwarding with Reflect.get(target, key, receiver) keeps getters working with the correct this. Common uses are defaults, validation and reactivity (Vue 3)."
+  },
+  {
+    "id": "objects-032",
+    "topic": "objects",
+    "difficulty": 2,
+    "question": "What does this log?",
+    "code": "const o = Object.freeze({});\nconsole.log(Reflect.defineProperty(o, \"a\", { value: 1 }));\ntry { Object.defineProperty(o, \"a\", { value: 1 }); console.log(true); }\ncatch (e) { console.log(e.name); }",
+    "check": "output",
+    "options": [
+      "TypeError, TypeError",
+      "false, TypeError",
+      "false, false",
+      "true, true"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: one of these two APIs reports failure through its return value.",
+      "Correct: Reflect.defineProperty returns false on failure, while Object.defineProperty throws.",
+      "Wrong: one of these two APIs does not report failure quietly.",
+      "Wrong: a frozen object cannot take a new property by either route."
+    ],
+    "explanation": "Reflect methods mirror the internal operations and mostly return booleans where Object methods throw. That is why they are convenient inside Proxy traps, which also report success as a boolean."
+  },
+  {
+    "id": "objects-033",
+    "topic": "objects",
+    "difficulty": 3,
+    "question": "In a recursive deepEqual(a, b) for plain objects, which check avoids treating { x: undefined } and { y: 1 } as equal?",
+    "options": [
+      "Compare only the number of keys on both sides, then recurse into the values of a",
+      "Compare key counts, then require Object.hasOwn(b, k) for every key k of a before recursing",
+      "Loop over the keys of a with for...in and compare a[k] == b[k] at every level of the objects",
+      "Compare JSON.stringify(a) === JSON.stringify(b), which walks every nested level for you"
+    ],
+    "answer": 1,
+    "why": [
+      "Wrong: two objects can have the same number of keys with entirely different names.",
+      "Correct: matching counts plus an ownership check for every key proves both have the same key set.",
+      "Wrong: a missing property reads as undefined, so it can match a present one, and nothing recurses into objects.",
+      "Wrong: the result depends on key order, and serialisation drops undefined values."
+    ],
+    "explanation": "A good deep equal checks identity first (Object.is), then type and null, then key counts, then for each key both ownership and recursive equality. Mention that Date, Map, Set and cycles need extra handling."
+  }
+]
