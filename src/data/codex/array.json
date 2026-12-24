@@ -5,7 +5,7 @@
     {
       "name": "length",
       "signature": "arr.length",
-      "summary": "Number of slots in the array (highest index + 1); writable.",
+      "summary": "At least one more than the highest index in use, and larger when the array ends in holes. It counts slots, not stored elements. Writable.",
       "returns": "number",
       "mutates": true,
       "example": "const a = [1, 2, 3, 4];\na.length = 2;\nconsole.log(a);\na.length = 4;\nconsole.log(a, a.length);",

@@ -44,7 +44,7 @@
         "true",
         "false false"
       ],
-      "gotcha": "has() with a primitive just returns false, only set() throws.",
+      "gotcha": "has(), get() and delete() with a primitive just return false or undefined; set() and getOrInsert*() throw.",
       "category": "WeakMap"
     },
     {

@@ -72,14 +72,14 @@
       "Attach the function under a Symbol key and remove it afterwards, even if it throws."
     ],
     "explanation": "The trick is method invocation. A Symbol avoids clobbering properties, and try/finally cleans up on errors.",
-    "tests": "const nat = [Function.prototype.call, Function.prototype.apply, Function.prototype.bind, Reflect.apply];\nFunction.prototype.call = Function.prototype.apply = Function.prototype.bind = Reflect.apply = undefined;\ntry {\n  function who(a, b) { return [this.name, a, b].join('-'); }\n  const obj = { name: 'A', fn: 'keep' };\n  assert(who.myCall(obj, 1, 2) === 'A-1-2', 'should bind this and pass args');\n  assert(Object.getOwnPropertyNames(obj).length === 2 && Object.getOwnPropertySymbols(obj).length === 0, 'must leave no temporary property behind');\n  assert(obj.fn === 'keep', 'must not overwrite existing properties');\n  function boom() { throw new Error('x'); }\n  let threw = false;\n  try { boom.myCall(obj); } catch (e) { threw = e.message === 'x'; }\n  assert(threw && Object.getOwnPropertySymbols(obj).length === 0 && Object.keys(obj).length === 2, 'errors propagate and cleanup still happens');\n  function type() { return typeof this; }\n  assert(type.myCall(5) === 'object', 'primitives are boxed');\n  assert(type.myCall(null) === 'object' && type.myCall() === 'object', 'null and undefined fall back to the global object');\n  function self() { return this.valueOf(); }\n  assert(self.myCall(0) === 0, 'falsy primitives are still used as this');\n} finally {\n  [Function.prototype.call, Function.prototype.apply, Function.prototype.bind, Reflect.apply] = nat;\n}"
+    "tests": "const nat = [Function.prototype.call, Function.prototype.apply, Function.prototype.bind, Reflect.apply];\nFunction.prototype.call = Function.prototype.apply = Function.prototype.bind = Reflect.apply = undefined;\ntry {\n  function who(a, b) { return [this.name, a, b].join('-'); }\n  const obj = { name: 'A', fn: 'keep' };\n  assert(who.myCall(obj, 1, 2) === 'A-1-2', 'should bind this and pass args');\n  assert(Object.getOwnPropertyNames(obj).length === 2 && Object.getOwnPropertySymbols(obj).length === 0, 'must leave no temporary property behind');\n  assert(obj.fn === 'keep', 'must not overwrite existing properties');\n  function boom() { throw new Error('x'); }\n  let threw = false;\n  try { boom.myCall(obj); } catch (e) { threw = e.message === 'x'; }\n  assert(threw && Object.getOwnPropertySymbols(obj).length === 0 && Object.keys(obj).length === 2, 'errors propagate and cleanup still happens');\n  function type() { return typeof this; }\n  assert(type.myCall(5) === 'object', 'primitives are boxed');\n  assert(type.myCall(null) === 'object' && type.myCall() === 'object', 'null and undefined fall back to the global object');\n  function ctx() { return this; }\n  assert(ctx.myCall(null) === globalThis && ctx.myCall(undefined) === globalThis, 'null and undefined mean the global object itself');\n  function self() { return this.valueOf(); }\n  assert(self.myCall(0) === 0, 'falsy primitives are still used as this');\n} finally {\n  [Function.prototype.call, Function.prototype.apply, Function.prototype.bind, Reflect.apply] = nat;\n}"
   },
   {
     "id": "polyfill-apply",
     "title": "Polyfill: Function.prototype.apply",
     "difficulty": 2,
     "topic": "this",
-    "prompt": "Implement Function.prototype.myApply(context, argsArray) without call, apply, bind or Reflect.\nargsArray may be omitted, null or array-like.",
+    "prompt": "Implement Function.prototype.myApply(context, argsArray) without call, apply, bind or Reflect.\nargsArray may be omitted, null or array-like.\nContext rules match call: null or undefined means the global object, primitives are boxed.",
     "starter": "Function.prototype.myApply = function (context, argsArray) {\n  // your code\n};",
     "solution": "Function.prototype.myApply = function (context, argsArray) {\n  const target = context === null || context === undefined ? globalThis : Object(context);\n  const key = Symbol('fn');\n  target[key] = this;\n  try {\n    return target[key](...Array.from(argsArray ?? []));\n  } finally {\n    delete target[key];\n  }\n};",
     "hints": [
@@ -87,7 +87,7 @@
       "Handle a missing argsArray and array-likes such as { length: 2, 0: \"a\", 1: \"b\" }."
     ],
     "explanation": "call takes a list, apply takes an array (or array-like). Array.from covers both and ?? covers the missing case.",
-    "tests": "const nat = [Function.prototype.call, Function.prototype.apply, Function.prototype.bind, Reflect.apply];\nFunction.prototype.call = Function.prototype.apply = Function.prototype.bind = Reflect.apply = undefined;\ntry {\n  function join(a, b) { return [this.p, a, b, arguments.length].join(); }\n  const o = { p: 'x' };\n  assert(join.myApply(o, [1, 2]) === 'x,1,2,2', 'array args');\n  assert(join.myApply(o) === 'x,,,0', 'no args array');\n  assert(join.myApply(o, null) === 'x,,,0', 'null args array');\n  assert(join.myApply(o, { length: 2, 0: 'a', 1: 'b' }) === 'x,a,b,2', 'array-like args');\n  assert(Object.getOwnPropertySymbols(o).length === 0 && Object.keys(o).length === 1, 'no leftovers');\n} finally {\n  [Function.prototype.call, Function.prototype.apply, Function.prototype.bind, Reflect.apply] = nat;\n}"
+    "tests": "const nat = [Function.prototype.call, Function.prototype.apply, Function.prototype.bind, Reflect.apply];\nFunction.prototype.call = Function.prototype.apply = Function.prototype.bind = Reflect.apply = undefined;\ntry {\n  function join(a, b) { return [this.p, a, b, arguments.length].join(); }\n  const o = { p: 'x' };\n  function ctx() { return this; }\n  assert(ctx.myApply(null) === globalThis && ctx.myApply() === globalThis, 'null and undefined mean the global object');\n  assert(typeof ctx.myApply(5) === 'object', 'primitives are boxed');\n  const t = {};\n  let threw = false;\n  try { (function () { throw new Error('x'); }).myApply(t); } catch (e) { threw = e.message === 'x'; }\n  assert(threw && Object.getOwnPropertySymbols(t).length === 0 && Object.keys(t).length === 0, 'errors propagate and cleanup still happens');\n  assert(join.myApply(o, [1, 2]) === 'x,1,2,2', 'array args');\n  assert(join.myApply(o) === 'x,,,0', 'no args array');\n  assert(join.myApply(o, null) === 'x,,,0', 'null args array');\n  assert(join.myApply(o, { length: 2, 0: 'a', 1: 'b' }) === 'x,a,b,2', 'array-like args');\n  assert(Object.getOwnPropertySymbols(o).length === 0 && Object.keys(o).length === 1, 'no leftovers');\n} finally {\n  [Function.prototype.call, Function.prototype.apply, Function.prototype.bind, Reflect.apply] = nat;\n}"
   },
   {
     "id": "polyfill-bind",
@@ -117,7 +117,7 @@
       "A constructor returning an object (including a function) replaces the new instance."
     ],
     "explanation": "Interviewers want the return override rule: objects and functions win, primitives are ignored.",
-    "tests": "function P(a, b) { this.a = a; this.b = b; }\nP.prototype.hi = function () { return 'hi' + this.a; };\nconst p = myNew(P, 1, 2);\nassert(p.a === 1 && p.b === 2 && p.hi() === 'hi1', 'fields and methods');\nassert(Object.getPrototypeOf(p) === P.prototype, 'prototype must be linked');\nconst other = { z: 1 };\nassert(myNew(function () { return other; }) === other, 'returned object wins');\nconst f = () => 1;\nassert(myNew(function () { return f; }) === f, 'returned function wins');\nfunction Q() { this.q = 1; return 5; }\nassert(myNew(Q).q === 1, 'primitive return is ignored');\nfunction N() { this.n = 1; return null; }\nassert(myNew(N).n === 1, 'null return is ignored');"
+    "tests": "function P(a, b) { this.a = a; this.b = b; }\nP.prototype.hi = function () { return 'hi' + this.a; };\nconst p = myNew(P, 1, 2);\nassert(p.a === 1 && p.b === 2 && p.hi() === 'hi1', 'fields and methods');\nassert(Object.getPrototypeOf(p) === P.prototype, 'prototype must be linked');\nconst other = { z: 1 };\nassert(myNew(function () { return other; }) === other, 'returned object wins');\nconst f = () => 1;\nassert(myNew(function () { return f; }) === f, 'returned function wins');\nfunction Q() { this.q = 1; return 5; }\nassert(myNew(Q).q === 1, 'primitive return is ignored');\nfunction N() { this.n = 1; return null; }\nassert(myNew(N).n === 1, 'null return is ignored');\nassert(myNew(function () { this.t = new.target; }).t === undefined, 'do not use new or Reflect.construct');"
   },
   {
     "id": "implement-instanceof",
@@ -132,7 +132,7 @@
       "Stop when you reach null."
     ],
     "explanation": "instanceof asks whether Ctor.prototype appears anywhere on the chain of the value.",
-    "tests": "class A {}\nclass B extends A {}\nassert(myInstanceOf(new B(), A) === true, 'inherited');\nassert(myInstanceOf(new A(), B) === false, 'parent is not a child instance');\nassert(myInstanceOf([], Array) && myInstanceOf([], Object), 'arrays');\nassert(myInstanceOf(() => 1, Function) === true, 'functions are objects');\nassert(myInstanceOf(5, Number) === false && myInstanceOf('s', String) === false, 'primitives are false');\nassert(myInstanceOf(null, Object) === false && myInstanceOf(undefined, Object) === false, 'nullish is false');\nassert(myInstanceOf(Object.create(null), Object) === false, 'null prototype');"
+    "tests": "const nativeIPO = Object.prototype.isPrototypeOf;\nObject.prototype.isPrototypeOf = undefined;\ntry {\nclass A {}\nclass B extends A {}\nassert(myInstanceOf(new B(), A) === true, 'inherited');\nassert(myInstanceOf(new A(), B) === false, 'parent is not a child instance');\nassert(myInstanceOf([], Array) && myInstanceOf([], Object), 'arrays');\nassert(myInstanceOf(() => 1, Function) === true, 'functions are objects');\nassert(myInstanceOf(5, Number) === false && myInstanceOf('s', String) === false, 'primitives are false');\nassert(myInstanceOf(null, Object) === false && myInstanceOf(undefined, Object) === false, 'nullish is false');\nassert(myInstanceOf(Object.create(null), Object) === false, 'null prototype');\n} finally { Object.prototype.isPrototypeOf = nativeIPO; }"
   },
   {
     "id": "promise-all",
@@ -252,7 +252,7 @@
       "Wrap setTimeout in a promise."
     ],
     "explanation": "Explain that a busy-wait loop blocks the event loop, while a timer lets other work run.",
-    "tests": "let other = false;\nsetTimeout(() => { other = true; }, 5);\nconst start = Date.now();\nconst p = sleep(40, 'v');\nassert(p && typeof p.then === 'function', 'returns a promise');\nassert(Date.now() - start < 30, 'must not block the thread');\nlet done = false;\np.then(() => { done = true; });\nawait new Promise((r) => setTimeout(r, 15));\nassert(!done, 'resolved too early');\nassert(other, 'other timers keep running');\nassert((await p) === 'v', 'resolves with value');"
+    "tests": "let other = false;\nsetTimeout(() => { other = true; }, 5);\nconst start = Date.now();\nconst p = sleep(40, 'v');\nassert(p && typeof p.then === 'function', 'returns a promise');\nassert(Date.now() - start < 30, 'must not block the thread');\nlet done = false;\np.then(() => { done = true; });\nawait new Promise((r) => setTimeout(r, 15));\nassert(!done, 'resolved too early');\nassert(other, 'other timers keep running');\nassert((await p) === 'v', 'resolves with value');\nassert(Date.now() - start >= 36, 'must wait the full ms');"
   },
   {
     "id": "promise-timeout",
@@ -335,7 +335,7 @@
     "title": "Debounce with leading, cancel and flush",
     "difficulty": 3,
     "topic": "functions",
-    "prompt": "Write debounce(fn, ms, { leading }) returning a function with cancel() and flush().\nDefault is trailing only. With leading: true, call immediately on the first call of a burst, and call again at the end only if more calls arrived. cancel drops the pending call; flush runs it now.",
+    "prompt": "Write debounce(fn, ms, { leading }) returning a function with cancel() and flush().\nDefault is trailing only. With leading: true, call immediately on the first call of a burst, and call again at the end only if more calls arrived. cancel drops the pending call; flush runs it now.\nKeep this and arguments.",
     "starter": "function debounce(fn, ms, options = {}) {\n  // your code\n}",
     "solution": "function debounce(fn, ms, { leading = false } = {}) {\n  let timer = null;\n  let pending = null;\n  const run = () => {\n    if (!pending) return;\n    const { ctx, args } = pending;\n    pending = null;\n    fn.apply(ctx, args);\n  };\n  function debounced(...args) {\n    const first = timer === null;\n    clearTimeout(timer);\n    timer = setTimeout(() => { timer = null; run(); }, ms);\n    pending = { ctx: this, args };\n    if (leading && first) run();\n  }\n  debounced.cancel = () => {\n    clearTimeout(timer);\n    timer = null;\n    pending = null;\n  };\n  debounced.flush = () => {\n    clearTimeout(timer);\n    timer = null;\n    run();\n  };\n  return debounced;\n}",
     "hints": [
@@ -343,7 +343,7 @@
       "A null timer means a new burst is starting."
     ],
     "explanation": "This mirrors the lodash API, a common senior follow-up to the basic debounce.",
-    "tests": "const sleep = (ms) => new Promise((r) => setTimeout(r, ms));\nlet out = [];\nconst d = debounce((v) => out.push(v), 30);\nd(1); d.cancel();\nawait sleep(55);\nassert(out.length === 0, 'cancel drops the call');\nd(2); d.flush();\nassert(out.join() === '2', 'flush runs immediately');\nawait sleep(55);\nassert(out.join() === '2', 'flush must not run twice');\nd.flush();\nassert(out.join() === '2', 'flush with nothing pending does nothing');\nout = [];\nconst l = debounce((v) => out.push(v), 30, { leading: true });\nl(1);\nassert(out.join() === '1', 'leading call is immediate');\nawait sleep(55);\nassert(out.join() === '1', 'a single call must not also fire trailing');\nl(2); l(3); l(4);\nassert(out.join() === '1,2', 'burst fires leading only at first');\nawait sleep(55);\nassert(out.join() === '1,2,4', 'trailing uses latest args');"
+    "tests": "const sleep = (ms) => new Promise((r) => setTimeout(r, ms));\nlet out = [];\nconst d = debounce((v) => out.push(v), 30);\nd(1); d.cancel();\nawait sleep(55);\nassert(out.length === 0, 'cancel drops the call');\nd(2); d.flush();\nassert(out.join() === '2', 'flush runs immediately');\nawait sleep(55);\nassert(out.join() === '2', 'flush must not run twice');\nd.flush();\nassert(out.join() === '2', 'flush with nothing pending does nothing');\nout = [];\nconst l = debounce((v) => out.push(v), 30, { leading: true });\nl(1);\nassert(out.join() === '1', 'leading call is immediate');\nawait sleep(55);\nassert(out.join() === '1', 'a single call must not also fire trailing');\nl(2); l(3); l(4);\nassert(out.join() === '1,2', 'burst fires leading only at first');\nawait sleep(55);\nassert(out.join() === '1,2,4', 'trailing uses latest args');\nconst got = [];\nconst obj = { id: 'o', f: debounce(function (v) { got.push(this && this.id, v); }, 10) };\nobj.f(1);\nawait sleep(30);\nassert(got.join() === 'o,1', 'keeps this');"
   },
   {
     "id": "throttle",
@@ -441,13 +441,13 @@
     "topic": "performance",
     "prompt": "Write memoize(fn, resolver). Cache results by resolver(...args), or by default by all arguments (primitives). Cache falsy results too, keep this, and do not mix up different types such as 1 and \"1\".",
     "starter": "function memoize(fn, resolver) {\n  // your code\n}",
-    "solution": "function memoize(fn, resolver) {\n  const cache = new Map();\n  return function (...args) {\n    const key = resolver ? resolver.apply(this, args) : JSON.stringify(args);\n    if (cache.has(key)) return cache.get(key);\n    const result = fn.apply(this, args);\n    cache.set(key, result);\n    return result;\n  };\n}",
+    "solution": "function memoize(fn, resolver) {\n  const cache = new Map();\n  const RESULT = Symbol('result');\n  return function (...args) {\n    let node = cache;\n    for (const key of resolver ? [resolver.apply(this, args)] : args) {\n      if (!node.has(key)) node.set(key, new Map());\n      node = node.get(key);\n    }\n    if (!node.has(RESULT)) node.set(RESULT, fn.apply(this, args));\n    return node.get(RESULT);\n  };\n}",
     "hints": [
       "Use Map.has, not a truthiness check.",
-      "args.join() collides for 1 and \"1\", and for (\"a,b\") versus (\"a\",\"b\")."
+      "args.join() and JSON.stringify(args) both collide (1 vs \"1\", or null vs NaN vs undefined). Nest one Map per argument."
     ],
     "explanation": "Discuss cache keys, unbounded growth and why object arguments need a resolver or WeakMap.",
-    "tests": "let n = 0;\nconst m = memoize((a, b) => { n++; return a + b; });\nassert(m(1, 2) === 3 && m(1, 2) === 3 && n === 1, 'cached');\nassert(m(2, 1) === 3 && n === 2, 'argument order matters');\nassert(m('1', '2') === '12', 'types must not collide');\nassert(m('a,b', 'c') === 'a,bc' && m('a', 'b,c') === 'ab,c', 'no join collisions');\nlet z = 0;\nconst zero = memoize(() => { z++; return 0; });\nzero(); zero();\nassert(z === 1, 'falsy results are cached');\nlet r = 0;\nconst byId = memoize((u) => ++r, (u) => u.id);\nassert(byId({ id: 1 }) === 1 && byId({ id: 1 }) === 1 && byId({ id: 2 }) === 2, 'resolver provides the key');\nconst o = { k: 5, f: memoize(function (x) { return this.k + x; }) };\nassert(o.f(1) === 6, 'keeps this');"
+    "tests": "let n = 0;\nconst m = memoize((a, b) => { n++; return a + b; });\nassert(m(1, 2) === 3 && m(1, 2) === 3 && n === 1, 'cached');\nassert(m(2, 1) === 3 && n === 2, 'argument order matters');\nassert(m('1', '2') === '12', 'types must not collide');\nassert(m('a,b', 'c') === 'a,bc' && m('a', 'b,c') === 'ab,c', 'no join collisions');\nlet z = 0;\nconst zero = memoize(() => { z++; return 0; });\nzero(); zero();\nassert(z === 1, 'falsy results are cached');\nlet r = 0;\nconst byId = memoize((u) => ++r, (u) => u.id);\nassert(byId({ id: 1 }) === 1 && byId({ id: 1 }) === 1 && byId({ id: 2 }) === 2, 'resolver provides the key');\nconst o = { k: 5, f: memoize(function (x) { return this.k + x; }) };\nassert(o.f(1) === 6, 'keeps this');\nconst id = memoize((x) => x);\nassert(id(null) === null && Number.isNaN(id(NaN)) && id(undefined) === undefined && id(Infinity) === Infinity, 'null, NaN, undefined and Infinity are different keys');"
   },
   {
     "id": "once",
@@ -568,7 +568,7 @@
       "Delete and re-set to move a key to the newest position."
     ],
     "explanation": "Mention the classic alternative: a hash map plus a doubly linked list, and why Map makes it short in JS.",
-    "tests": "const c = new LRUCache(2);\nc.put(1, 1); c.put(2, 2);\nassert(c.get(1) === 1, 'hit');\nc.put(3, 3);\nassert(c.get(2) === -1 && c.get(1) === 1 && c.get(3) === 3, 'get refreshes recency');\nc.put(1, 10);\nc.put(4, 4);\nassert(c.get(3) === -1 && c.get(1) === 10 && c.get(4) === 4, 'update refreshes recency');\nconst d = new LRUCache(2);\nd.put('a', 0); d.put('b', 2); d.put('a', 1);\nassert(d.get('b') === 2 && d.get('a') === 1, 'updating must not evict');\nconst z = new LRUCache(1);\nz.put('k', 0);\nassert(z.get('k') === 0, 'falsy values are stored');\nz.put('j', undefined);\nassert(z.get('k') === -1 && z.get('j') === undefined, 'capacity one, undefined value');"
+    "tests": "const c = new LRUCache(2);\nc.put(1, 1); c.put(2, 2);\nassert(c.get(1) === 1, 'hit');\nc.put(3, 3);\nassert(c.get(2) === -1 && c.get(1) === 1 && c.get(3) === 3, 'get refreshes recency');\nc.put(1, 10);\nc.put(4, 4);\nassert(c.get(3) === -1 && c.get(1) === 10 && c.get(4) === 4, 'update refreshes recency');\nconst d = new LRUCache(2);\nd.put('a', 0); d.put('b', 2); d.put('a', 1);\nassert(d.get('b') === 2 && d.get('a') === 1, 'updating must not evict');\nconst z = new LRUCache(1);\nz.put('k', 0);\nassert(z.get('k') === 0, 'falsy values are stored');\nz.put('j', undefined);\nassert(z.get('k') === -1 && z.get('j') === undefined, 'capacity one, undefined value');\nconst big = new LRUCache(10000);\nconst t0 = Date.now();\nfor (let i = 0; i < 10000; i++) big.put('k' + i, i);\nfor (let i = 0; i < 30000; i++) big.get('k' + (i % 10000));\nassert(big.get('k9999') === 9999 && big.get('k0') === 0, 'large cache');\nassert(Date.now() - t0 < 400, 'too slow: get and put must be O(1)');"
   },
   {
     "id": "group-by",
@@ -677,13 +677,13 @@
     "title": "Palindrome check",
     "difficulty": 1,
     "topic": "strings",
-    "prompt": "Write isPalindrome(str) ignoring case and every non-alphanumeric character.\n\"A man, a plan, a canal: Panama\" -> true",
+    "prompt": "Write isPalindrome(str) ignoring case and every character that is not an ASCII letter or digit.\n\"A man, a plan, a canal: Panama\" -> true",
     "starter": "function isPalindrome(str) {\n  // your code\n}",
     "solution": "function isPalindrome(str) {\n  const s = str.toLowerCase().replace(/[^a-z0-9]/g, '');\n  return s === [...s].reverse().join('');\n}",
     "hints": [
       "Clean the string first."
     ],
-    "explanation": "Offer a two-pointer version for O(1) extra space.",
+    "explanation": "Offer a two-pointer version for O(1) extra space. For non-English text use /[^\\p{L}\\p{N}]/gu instead.",
     "tests": "assert(isPalindrome('A man, a plan, a canal: Panama') === true, 'sentence');\nassert(isPalindrome('racecar') === true && isPalindrome('ab') === false, 'simple');\nassert(isPalindrome('') === true && isPalindrome('.,!') === true, 'empty after cleaning');\nassert(isPalindrome('0P') === false, 'digits count');\nassert(isPalindrome('12_21') === true && isPalindrome('1231') === false, 'underscore ignored');"
   },
   {
@@ -808,15 +808,15 @@
     "title": "Convert keys to camelCase",
     "difficulty": 2,
     "topic": "objects",
-    "prompt": "Write camelizeKeys(value) converting snake_case and kebab-case keys to camelCase, deeply through objects and arrays. Values stay unchanged; do not mutate the input.",
+    "prompt": "Write camelizeKeys(value) converting snake_case and kebab-case keys to camelCase, deeply through objects and arrays. Leading underscores are kept (_id stays _id). Values stay unchanged; do not mutate the input.",
     "starter": "function camelizeKeys(value) {\n  // your code\n}",
-    "solution": "function camelizeKeys(value) {\n  if (Array.isArray(value)) return value.map(camelizeKeys);\n  if (Object.prototype.toString.call(value) !== '[object Object]') return value;\n  return Object.fromEntries(\n    Object.entries(value).map(([k, v]) => [k.replace(/[-_]+([a-z0-9])/gi, (_, c) => c.toUpperCase()), camelizeKeys(v)])\n  );\n}",
+    "solution": "function camelizeKeys(value) {\n  if (Array.isArray(value)) return value.map(camelizeKeys);\n  if (Object.prototype.toString.call(value) !== '[object Object]') return value;\n  return Object.fromEntries(\n    Object.entries(value).map(([k, v]) => [k.replace(/(?<=[a-z0-9])[-_]+([a-z0-9])/gi, (_, c) => c.toUpperCase()), camelizeKeys(v)])\n  );\n}",
     "hints": [
       "Handle arrays, plain objects and everything else separately.",
       "A regex with a replacer function converts each key."
     ],
     "explanation": "A realistic API-adapter task. Watch for null, Date and string values that contain underscores.",
-    "tests": "const d = new Date(0);\nconst src = { user_name: 'a_b', 'last-login': d, list_items: [{ item_id: 1 }, 2], nil_value: null, alreadyOk: true, a_b_c: { d_e: 0 } };\nconst r = camelizeKeys(src);\nassert(r.userName === 'a_b', 'values unchanged');\nassert(r.lastLogin === d, 'Date untouched');\nassert(Array.isArray(r.listItems) && r.listItems[0].itemId === 1 && r.listItems[1] === 2, 'arrays recursed');\nassert(r.nilValue === null && r.alreadyOk === true && r.aBC.dE === 0, 'null, camel and multi-part keys');\nassert('user_name' in src && src.list_items[0].item_id === 1, 'input not mutated');\nassert(Object.keys(r).length === 6, 'no leftover keys');"
+    "tests": "const d = new Date(0);\nconst src = { user_name: 'a_b', 'last-login': d, list_items: [{ item_id: 1 }, 2], nil_value: null, alreadyOk: true, a_b_c: { d_e: 0 } };\nconst r = camelizeKeys(src);\nassert(r.userName === 'a_b', 'values unchanged');\nassert(r.lastLogin === d, 'Date untouched');\nassert(Array.isArray(r.listItems) && r.listItems[0].itemId === 1 && r.listItems[1] === 2, 'arrays recursed');\nassert(r.nilValue === null && r.alreadyOk === true && r.aBC.dE === 0, 'null, camel and multi-part keys');\nassert('user_name' in src && src.list_items[0].item_id === 1, 'input not mutated');\nassert(Object.keys(r).length === 6, 'no leftover keys');\nassert(camelizeKeys({ _id: 1 })._id === 1, 'leading underscore is kept');"
   },
   {
     "id": "json-stringify",
@@ -825,7 +825,7 @@
     "topic": "objectmethods",
     "prompt": "Write stringify(value) like JSON.stringify (no replacer or indent): toJSON, escaped strings, non-finite numbers as null, undefined/function/symbol omitted in objects and null in arrays. No cycle handling needed.",
     "starter": "function stringify(value) {\n  // your code\n}",
-    "solution": "function stringify(value) {\n  if (value && typeof value.toJSON === 'function') value = value.toJSON();\n  if (value === null) return 'null';\n  if (typeof value === 'number') return Number.isFinite(value) ? String(value) : 'null';\n  if (typeof value === 'boolean') return String(value);\n  if (typeof value === 'string') {\n    const map = { '\"': '\\\\\"', '\\\\': '\\\\\\\\', '\\n': '\\\\n', '\\r': '\\\\r', '\\t': '\\\\t', '\\b': '\\\\b', '\\f': '\\\\f' };\n    return '\"' + value.replace(/[\"\\\\\\u0000-\\u001f]/g, (c) => map[c] || '\\\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')) + '\"';\n  }\n  if (typeof value !== 'object') return undefined;\n  if (Array.isArray(value)) return '[' + Array.from(value, (v) => stringify(v) ?? 'null').join(',') + ']';\n  const parts = [];\n  for (const key of Object.keys(value)) {\n    const v = stringify(value[key]);\n    if (v !== undefined) parts.push(stringify(key) + ':' + v);\n  }\n  return '{' + parts.join(',') + '}';\n}",
+    "solution": "function stringify(value) {\n  if (value && typeof value.toJSON === 'function') value = value.toJSON();\n  if (value === null) return 'null';\n  if (typeof value === 'number') return Number.isFinite(value) ? String(value) : 'null';\n  if (typeof value === 'boolean') return String(value);\n  if (typeof value === 'string') {\n    const map = { '\"': '\\\\\"', '\\\\': '\\\\\\\\', '\\n': '\\\\n', '\\r': '\\\\r', '\\t': '\\\\t', '\\b': '\\\\b', '\\f': '\\\\f' };\n    return '\"' + value.replace(/[\"\\\\\\u0000-\\u001f\\p{Surrogate}]/gu, (c) => map[c] || '\\\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')) + '\"';\n  }\n  if (typeof value !== 'object') return undefined;\n  if (Array.isArray(value)) return '[' + Array.from(value, (v) => stringify(v) ?? 'null').join(',') + ']';\n  const parts = [];\n  for (const key of Object.keys(value)) {\n    const v = stringify(value[key]);\n    if (v !== undefined) parts.push(stringify(key) + ':' + v);\n  }\n  return '{' + parts.join(',') + '}';\n}",
     "hints": [
       "Handle each typeof case separately.",
       "Return undefined for unserialisable values and let the parent decide.",
