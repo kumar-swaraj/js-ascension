@@ -24,17 +24,19 @@ export function Login({ error, busy, onSubmit }) {
         ))}
       </div>
       <form className="login" onSubmit={(e) => { e.preventDefault(); onSubmit(name, password); }}>
-        <label>
-          Username
-          <input type="text" name="username" autoComplete="username" autoCapitalize="none" spellCheck="false" autoFocus required value={name} onChange={(e) => setName(e.target.value)} />
-        </label>
-        <label htmlFor="password">Password</label>
-        <span className="password">
-          <input id="password" ref={passwordRef} type={shown ? 'text' : 'password'} name="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-          <button type="button" className="icon-btn" aria-pressed={shown} aria-label="Show password" onClick={() => setShown(!shown)}>
-            {shown ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
-          </button>
-        </span>
+        <div className="field">
+          <label htmlFor="username">Username</label>
+          <input id="username" type="text" name="username" autoComplete="username" autoCapitalize="none" spellCheck="false" autoFocus required value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="password">Password</label>
+          <span className="password">
+            <input id="password" ref={passwordRef} type={shown ? 'text' : 'password'} name="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+            <button type="button" className="reveal" aria-pressed={shown} aria-label="Show password" onClick={() => setShown(!shown)}>
+              {shown ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+            </button>
+          </span>
+        </div>
         <p className="nudge" role="alert">{error}</p>
         <button className="btn primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
       </form>

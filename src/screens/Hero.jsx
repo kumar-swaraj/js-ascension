@@ -11,6 +11,7 @@ import { personaFor } from '../game/personas.js';
 
 export function Hero({ username, onSignOut }) {
   const persona = personaFor(username);
+  const [signOutError, setSignOutError] = useState('');
   const { state, update } = useGame();
   const [message, setMessage] = useState('');
   const level = levelOf(state.xp);
@@ -92,7 +93,8 @@ export function Hero({ username, onSignOut }) {
       <div className="card">
         <h3>Your save</h3>
         <p className="muted">Signed in as {username}.</p>
-        <button className="btn" onClick={async () => { if (!(await onSignOut())) setMessage('Could not sign out: the server is not reachable.'); }}>Sign out</button>
+        <button className="btn" onClick={async () => { setSignOutError(''); if (!(await onSignOut())) setSignOutError('Could not sign out: the server is not reachable.'); }}>Sign out</button>
+        <p className="nudge" role="alert">{signOutError}</p>
         <p className="muted">Saved on this computer in data/game.db, with a copy in this browser. Export it to back it up or move it.</p>
         <div className="row">
           <button className="btn" onClick={exportSave}>Export</button>
