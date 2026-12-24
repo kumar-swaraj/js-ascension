@@ -434,3 +434,9 @@ html { scroll-padding-top: 145px; }
 @media (min-width: 641px) and (max-height: 900px) {
   textarea.editor { height: max(180px, calc(100dvh - 470px)); }
 }
+
+/* First run on a phone held sideways: the class picker keeps its perks, the flavour lines give way to Press start. */
+@media (max-height: 440px) and (min-width: 560px) {
+  .title-screen:has(.heroes) { gap: 6px; }
+  .title-screen:has(.heroes) > p:not(:nth-of-type(2)) { display: none; }
+}
