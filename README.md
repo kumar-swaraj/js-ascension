@@ -1,6 +1,6 @@
 # JS Ascension
 
-A local, gamified JavaScript interview trainer with an original soundtrack, boss fights and a world of colour and scenery for each character. No outside service and no API key: accounts and progress live in a local SQLite file, with a copy in your browser.
+A gamified JavaScript interview trainer with an original soundtrack, boss fights and a world of colour and scenery for each character. Next.js and TypeScript, with accounts and progress in Postgres and a copy in your browser. Playing on your own computer needs no outside service and no API key.
 
 ## Run it
 
@@ -8,10 +8,10 @@ Needs Node 24 (`nvm use`).
 
 ```bash
 npm install
-npm run dev        # opens http://localhost:5180
+npm run dev        # then open http://localhost:5180
 ```
 
-`npm run check` verifies every question, runs the engine tests and builds the app.
+`npm run check` verifies every question, type-checks, lints, runs the tests and builds the app.
 
 ## Working on it
 
@@ -37,50 +37,43 @@ when UI files change): `scripts/review-stamp.sh garrus PASS`. The hook also scan
 ## Accounts and the database
 
 ```bash
-npm run accounts   # writes .env.local with one easy account per character (once)
-npm run dev        # starts the game and its database, then sign in
+npm run accounts   # writes .env.local with one account per character and random passwords (once)
+npm run dev        # starts the game, then sign in
 ```
 
 There is no sign-up. Accounts are lines in `.env.local` (git ignores it): `JSA_ACCOUNT_<n>=username,password`.
-Sign in with the username. Six accounts are themed on game characters, with a profile and armory each (`src/data/personas.json`). Add, change or remove a line and restart the server; removing one blocks
-that sign-in but keeps its progress (a file with no account lines at all changes nothing). Passwords are stored hashed (scrypt), and the session lasts 30 days.
+Sign in with the username. Six accounts are themed on game characters, with a profile and armory each (`src/data/personas.json`). Removing a line blocks
+that sign-in but keeps its progress (a file with no account lines changes nothing). Passwords are stored hashed (scrypt), a session lasts 30 days,
+and repeated wrong guesses are refused for a while.
 
-Saves are written to `data/game.db` (SQLite through Node's built-in `node:sqlite`), and the browser
-keeps a copy in `localStorage` in case a write fails. The API only answers this computer. The game needs
-`npm run dev` or `npm run preview`; a static copy of `dist/` cannot sign anyone in.
+**On your computer** (no `DATABASE_URL`), the database is Postgres running inside the game (PGlite), in `data/pglite`.
+Accounts are read from `.env.local` when the game starts, so restart after a change. Only this computer can reach the game.
+Stop the game before running any of the database commands below: the folder can be open only once.
 
-```bash
-sqlite3 data/game.db "select username, json_extract(data, '$.xp') as xp from users join saves on user_id = id"
-```
-
-The browser copy is stored per address, so the dev server always uses port 5180 and fails if it is busy.
-
-## Playing on another Mac
-
-`data/game.db` is committed to this private repo. It holds the accounts (hashed passwords) and your progress, so keep
-the repo private.
+**Hosted** (Neon Postgres on Vercel), set `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` (direct). To run the commands
+below against it from your computer, add both lines to `.env.local` by hand (`vercel env pull` would overwrite your account lines).
+While they are there, `npm run dev` uses the hosted database too.
 
 ```bash
-npm run save                       # after playing: commits and pushes your progress
-git clone <repo> && cd js-now      # first time on the other Mac (needs Node 24)
-npm ci && npm run dev              # sign in with the same username and password
+npm run db:migrate -- --hosted     # creates or updates the tables; run it before a deploy that changes them
+npm run accounts:sync -- --hosted  # makes the accounts match .env.local; hosted passwords need 14+ characters
 ```
 
-Before you play, stop the game and pull. Signing in already changes the database file, so drop that change first:
+The browser copy of a save is stored per address, so the dev server always uses port 5180 and fails if it is busy.
+
+### Progress from the old SQLite version
+
+Earlier versions kept accounts and progress in `data/game.db`. Copy them across once:
 
 ```bash
-git restore data/game.db && git pull
+npm run db:import
 ```
 
-`restore` discards anything you have not saved from the database, so run `npm run save` when you finish (it signs you
-out). Unsaved progress also stays in that browser: sign in again after pulling and it is written back if it is newer. The database is one binary file: progress
-made on two Macs without pulling in between cannot be merged. On a Mac without `.env.local` the accounts
-in the database are used as they are; to change one there, create the file with every account you want to keep.
+Run it before the first `npm run dev`: imported accounts keep their ids, so progress still held only in your browser
+is picked up too. It never changes an existing account or replaces newer progress. Old password hashes are not copied to a hosted
+database: run `npm run accounts:sync -- --hosted` afterwards.
 
-To change a password, edit `.env.local`, restart the game (the old password stops working and its sessions end),
-then `npm run save`. Change or delete the `.env.local` on your other Mac too: a file with the old password puts it back.
-
-The soundtrack is synthesised in the browser (`src/game/music.js`): a theme for the map, quests, boss fights and interviews,
+The soundtrack is synthesised in the browser (`src/game/music.ts`): a theme for the map, quests, boss fights and interviews,
 with layers that join as your combo grows. No audio files. Music, volume and sound effects are at the top of the screen.
 
 Keys: `1`-`4` answer, `Enter` next, `Cmd/Ctrl+Enter` runs tests in the Forge.

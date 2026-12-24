@@ -1,6 +1,16 @@
 # JS Ascension
 
-A local React + Vite JavaScript interview game with a SQLite database behind the dev server.
+A JavaScript interview game: Next.js (App Router) and strict TypeScript, Postgres through Drizzle (Neon when
+`DATABASE_URL` is set, otherwise PGlite in `data/pglite`), our own login with no sign-up.
+
+@AGENTS.md
+
+`npm run dev` (port 5180), `npm run check` before any commit. Schema changes: `npm run db:generate`, then
+`npm run db:migrate`. Accounts: `npm run accounts:sync`. A hosted database also needs `-- --hosted`. Never run either against production without being asked.
+
+## Branches and releases
+Work on `develop`. `main` changes only through a pull request with CI green, and only `main` deploys to Vercel.
+Enable the hooks once per computer: `git config core.hooksPath .githooks`.
 
 ## Every screen size (required for any screen or component)
 A UI change is not finished until it works on a phone (320 and 390 wide), a phone on its side (740x360), a tablet
@@ -25,4 +35,4 @@ That checks the sign-in page; drive the other screens from a script that imports
 - Correct answers and clear explanations matter more than looks. Changes in `src/data/` need a fact-check, not only
   `npm run check`.
 - Design rules: `docs/DESIGN.md`. Commits need reviewer stamps (`scripts/review-stamp.sh`).
-- `data/game.db` is committed on purpose; `npm run save` updates it. Never put test data in it.
+- `data/game.db` stays only as the source for `npm run db:import`; never write to it. No other database files or test data in git.

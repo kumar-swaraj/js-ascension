@@ -4,7 +4,7 @@ import { join, resolve, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { availableParallelism } from 'node:os';
 import { runSnippet, norm, pool } from './lib.mjs';
-import { forgeProgram } from '../src/game/runner.js';
+import { forgeProgram } from '../src/game/runner.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const dataDir = join(root, 'src/data');

@@ -10,3 +10,9 @@ js-ascension-save*.json
 *.db-*
 # The one database that travels with this private repo (accounts and progress).
 !/data/game.db
+
+# Next.js
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.vercel

@@ -7,7 +7,7 @@
 - **Moments.** Character select, boss intro, level up, the result grade. During a quest the menus disappear.
 - **Signature.** The character card (inner frame, weapon in the corner) and the letter grade.
 
-## Worlds (src/worlds.css, src/components/Scene.jsx)
+## Worlds (src/worlds.css, src/components/Scene.tsx)
 | Character | World | Accent |
 |---|---|---|
 | Kratos | Norse winter | blood red |

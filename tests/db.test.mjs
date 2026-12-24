@@ -1,41 +1,39 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createServer, request } from 'node:http';
-import { openDb } from '../server/db.js';
-import { createApi } from '../server/api.js';
-import { parseAccounts } from '../server/accounts.js';
-import { initialState } from '../src/game/engine.js';
-import { newest, readSave } from '../src/game/cache.js';
-import { HEROES } from '../src/game/engine.js';
+import { openLocal } from '../src/server/db.ts';
+import { createApi } from '../src/server/api.ts';
+import { parseAccounts } from '../src/server/accounts.ts';
+import { addressGroup, takeAttempt } from '../src/server/limit.ts';
+import { pickTarget } from '../src/server/target.ts';
+import { HEROES, initialState } from '../src/game/engine.ts';
+import { newest, readSave } from '../src/game/cache.ts';
 import PERSONAS from '../src/data/personas.json' with { type: 'json' };
 
 const save = (xp, savedAt) => ({ ...initialState(), xp, savedAt });
 const ADA = { username: 'ada', password: 'test-only-ada' };
 const BOB = { username: 'bob', password: 'test-only-bob' };
+const ROUTES = { 'GET /me': 'me', 'POST /login': 'login', 'POST /logout': 'logout', 'PUT /save': 'putSave' };
 
-async function start(t, accounts = [ADA, BOB]) {
-  const db = openDb(':memory:');
-  db.syncAccounts(accounts);
-  const server = createServer(createApi(db));
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  const base = `http://127.0.0.1:${server.address().port}`;
+async function start(t, accounts = [ADA, BOB], options) {
+  const db = await openLocal();
+  await db.syncAccounts(accounts);
+  const api = createApi(async () => db, options);
+  t.after(() => db.close());
   // A client keeps its own cookie, like a browser.
   const client = () => {
     let jar = '';
     return async (method, path, data, headers = {}) => {
-      const res = await fetch(base + path, {
+      const res = await api[ROUTES[`${method} ${path}`]](new Request(`http://localhost:5180/api${path}`, {
         method,
-        headers: { ...(method === 'GET' ? {} : { 'Content-Type': 'application/json' }), Cookie: jar, ...headers },
-        body: data && JSON.stringify(data),
-      });
+        headers: { host: 'localhost:5180', ...(method === 'GET' ? {} : { 'Content-Type': 'application/json' }), Cookie: jar, ...headers },
+        body: data === undefined ? undefined : typeof data === 'string' ? data : JSON.stringify(data),
+      }));
       const set = res.headers.get('set-cookie');
       if (set) jar = set.split(';')[0];
       return { status: res.status, body: await res.json(), cookie: set };
     };
   };
-  // Registered up front, so a failed assertion ends the run instead of hanging it.
-  t.after(() => { server.closeAllConnections(); server.close(); db.close(); });
-  return { db, client, base };
+  return { db, client };
 }
 
 test('sign in by username, save, read back and sign out', async (t) => {
@@ -78,7 +76,6 @@ test('wrong passwords, unknown names and foreign pages are refused; there is no 
   assert.equal(wrong.status, 401);
   assert.deepEqual(wrong.body, unknown.body);
   assert.equal((await call('POST', '/login', { username: 'ada', password: 5 })).status, 400);
-  assert.equal((await call('POST', '/users', { username: 'eve' })).status, 401);
   const good = { username: 'ada', password: ADA.password };
   assert.equal((await call('POST', '/login', good, { 'Content-Type': 'text/plain' })).status, 415);
   assert.equal((await call('POST', '/login', good, { Origin: 'http://evil.example' })).status, 403);
@@ -97,13 +94,13 @@ test('changing or removing an account ends its sessions and keeps its progress',
   const call = api.client();
   const userId = (await call('POST', '/login', { username: 'ada', password: ADA.password })).body.user.id;
   await call('PUT', '/save', { userId, save: save(40, 2) });
-  api.db.syncAccounts([BOB]);
+  await api.db.syncAccounts([BOB]);
   assert.equal((await call('GET', '/me')).status, 401);
-  assert.equal(api.db.verifyLogin('ada', ADA.password), null);
-  api.db.syncAccounts([{ ...ADA, password: 'test-only-new' }]);
-  assert.equal(api.db.verifyLogin('ada', ADA.password), null);
-  assert.equal(api.db.verifyLogin('ada', 'test-only-new').id, userId);
-  assert.equal(api.db.getSave(userId).xp, 40);
+  assert.equal(await api.db.verifyLogin('ada', ADA.password), null);
+  await api.db.syncAccounts([{ ...ADA, password: 'test-only-new' }]);
+  assert.equal(await api.db.verifyLogin('ada', ADA.password), null);
+  assert.equal((await api.db.verifyLogin('ada', 'test-only-new')).id, userId);
+  assert.equal((await api.db.getSave(userId)).xp, 40);
 });
 
 test('account lines are validated', () => {
@@ -130,31 +127,101 @@ test('every character has a full profile, three weapons and a real class', () =>
   }
 });
 
-const rawGet = (base, path, headers) => new Promise((resolve, reject) => {
-  request(base + path, { headers }, (res) => { res.resume(); resolve(res.statusCode); }).on('error', reject).end();
+test('foreign hosts, huge and empty bodies are refused', async (t) => {
+  const api = await start(t);
+  const call = api.client();
+  assert.equal((await call('GET', '/me', undefined, { host: 'evil.example' })).status, 403);
+  assert.equal((await call('POST', '/login', { username: 'x'.repeat(3 * 1024 * 1024), password: 'p' })).status, 413);
+  assert.equal((await call('POST', '/login', 'null')).status, 400);
+  assert.equal((await call('POST', '/login', '{broken')).status, 400);
 });
 
-test('foreign hosts, remote addresses, huge and empty bodies are refused', async (t) => {
-  const api = await start(t);
-  assert.equal(await rawGet(api.base, '/me', { Host: 'evil.example' }), 403);
-  let status;
-  const res = { writeHead: (code) => { status = code; }, end: () => {}, setHeader: () => {} };
-  await createApi(api.db)({ method: 'GET', url: '/me', headers: { host: 'localhost:5180' }, socket: { remoteAddress: '192.168.1.9' } }, res);
-  assert.equal(status, 403);
+test('hosted: the public host is served, the cookie is Secure and only its own https origin may post', async (t) => {
+  const api = await start(t, [ADA], { hosted: true });
   const call = api.client();
-  assert.equal((await call('POST', '/login', { username: 'x'.repeat(3 * 1024 * 1024), password: 'p' })).status, 413);
-  const nothing = await fetch(`${api.base}/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: 'null' });
-  assert.equal(nothing.status, 400);
+  const site = { host: 'game.example', 'x-real-ip': '203.0.113.5' };
+  const good = { username: 'ada', password: ADA.password };
+  assert.match((await call('POST', '/login', good, { ...site, Origin: 'https://game.example' })).cookie, /HttpOnly; SameSite=Strict; .*Secure/);
+  assert.equal((await call('POST', '/login', good, { ...site, Origin: 'http://game.example' })).status, 403);
+  assert.equal((await call('POST', '/login', good, { ...site, Origin: 'https://evil.example' })).status, 403);
+});
+
+test('limits: per address, and a busy account still lets a new address try once', async (t) => {
+  const db = await openLocal();
+  t.after(() => db.close());
+  const now = 1_000_000;
+  for (let n = 0; n < 20; n++) assert.ok(await takeAttempt(db, `name-${n}`, '192.0.2.1', now));
+  assert.equal(await takeAttempt(db, 'ada', '192.0.2.1', now), null);
+  assert.ok(await takeAttempt(db, 'ada', '192.0.2.1', now + 60_000));
+
+  for (let n = 0; n < 30; n++) await takeAttempt(db, 'bob', `198.51.100.${n}`, now);
+  assert.ok(await takeAttempt(db, 'bob', '203.0.113.9', now));
+  assert.equal(await takeAttempt(db, 'bob', '203.0.113.9', now), null);
+  assert.ok(await takeAttempt(db, 'bob', '203.0.113.9', now + 60_000));
+});
+
+test('limits: parallel guesses are all counted, and a successful sign-in is given back', async (t) => {
+  const api = await start(t);
+  const results = await Promise.all(Array.from({ length: 12 }, () => api.client()('POST', '/login', { username: 'ada', password: 'nope-nope' })));
+  assert.equal(results.filter((r) => r.status === 401).length, 5);
+  assert.equal(results.filter((r) => r.status === 429).length, 7);
+  for (let n = 0; n < 8; n++) assert.equal((await api.client()('POST', '/login', { username: 'bob', password: BOB.password })).status, 200);
+});
+
+test('limits: an IPv6 /64 counts as one address', () => {
+  assert.equal(addressGroup('2001:db8:1:2:aaaa::1'), addressGroup('2001:0db8:0001:0002::ffff'));
+  assert.notEqual(addressGroup('2001:db8:1:2::1'), addressGroup('2001:db8:1:3::1'));
+  assert.equal(addressGroup('2001:db8::1'), '2001:db8:0:0::/64');
+  assert.equal(addressGroup('::ffff:192.0.2.7'), '::ffff:192.0.2.7');
+});
+
+test('a save comes back exactly as written, and import never replaces an account', async (t) => {
+  const db = await openLocal();
+  t.after(() => db.close());
+  await db.syncAccounts([ADA]);
+  const { id } = await db.verifyLogin('ada', ADA.password);
+  assert.equal(await db.importUser({ id: 'old-id', username: 'ADA', passwordHash: null }), id);
+  assert.ok(await db.verifyLogin('ada', ADA.password));
+  assert.equal(await db.importUser({ id: 'old-cy', username: 'cy', passwordHash: null }), 'old-cy');
+  const written = { z: 1, a: '\u0000', savedAt: 1700000000000 };
+  await db.putSave(id, written, written.savedAt);
+  assert.equal(JSON.stringify(await db.getSave(id)), JSON.stringify(written));
 });
 
 test('sessions expire and end when the password changes; names cannot repeat', async (t) => {
   const api = await start(t);
   const call = api.client();
   const userId = (await call('POST', '/login', { username: 'ada', password: ADA.password })).body.user.id;
-  const { token } = api.db.createSession(userId);
-  assert.equal(api.db.userFor(token, Date.now() + 31 * 24 * 60 * 60 * 1000), null);
-  assert.equal(api.db.userFor(token).id, userId);
-  api.db.syncAccounts([{ ...ADA, password: 'test-only-new' }, BOB]);
+  const { token } = await api.db.createSession(userId);
+  assert.equal(await api.db.userFor(token, Date.now() + 31 * 24 * 60 * 60 * 1000), null);
+  assert.equal((await api.db.userFor(token)).id, userId);
+  await api.db.syncAccounts([{ ...ADA, password: 'test-only-new' }, BOB]);
   assert.equal((await call('GET', '/me')).status, 401);
   assert.throws(() => parseAccounts({ JSA_ACCOUNT_1: 'ada,password-one', JSA_ACCOUNT_2: 'Ada,password-two' }), /repeats/);
+});
+
+test('a database named in the shell hides both lines of .env.local', () => {
+  const file = { DATABASE_URL: 'postgres://prod', DATABASE_URL_UNPOOLED: 'postgres://prod-direct' };
+  assert.equal(pickTarget({}, file), 'postgres://prod-direct');
+  assert.equal(pickTarget({ DATABASE_URL: 'postgres://dev' }, file), 'postgres://dev');
+  assert.equal(pickTarget({ DATABASE_URL: '' }, file), '');
+});
+
+test('look-alike usernames are refused, so they cannot dodge the attempt limits', async (t) => {
+  const api = await start(t, [{ username: 'kiki', password: 'test-only-kiki' }]);
+  const call = api.client();
+  assert.equal((await call('POST', '/login', { username: 'k\u0130ki', password: 'test-only-kiki' })).status, 401);
+  assert.equal((await call('POST', '/login', { username: 'ki\u0000ki', password: 'test-only-kiki' })).status, 401);
+  assert.equal((await call('POST', '/login', { username: ' KIKI ', password: 'test-only-kiki' })).status, 200);
+  assert.throws(() => parseAccounts({ JSA_ACCOUNT_1: 'k\u0130ki,test-only-kiki' }), /letters/);
+});
+
+test('hosted limits follow x-real-ip and ignore x-forwarded-for', async (t) => {
+  const api = await start(t, [ADA], { hosted: true });
+  const call = api.client();
+  const from = (real, forwarded) => call('POST', '/login', { username: 'ada', password: 'nope-nope' },
+    { Origin: 'https://localhost:5180', 'x-real-ip': real, 'x-forwarded-for': forwarded });
+  for (let i = 0; i < 5; i++) assert.equal((await from('203.0.113.1', `198.51.100.${i}`)).status, 401);
+  assert.equal((await from('203.0.113.1', '198.51.100.99')).status, 429);
+  assert.equal((await from('203.0.113.2', '198.51.100.99')).status, 401);
 });
