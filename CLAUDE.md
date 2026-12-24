@@ -10,7 +10,7 @@ A JavaScript interview game: Next.js (App Router) and strict TypeScript, Postgre
 
 ## Branches and releases
 Work on `develop`. `main` changes only through a pull request with CI green. Vercel deploys two branches: `main` is
-production (https://js-ascension.vercel.app) and `develop` is a preview (https://jsquest.vercel.app) with its own copy
+production (https://js-ascension.vercel.app) and `develop` is a preview (https://js-summit.vercel.app) with its own copy
 of the database. A schema change must be migrated on that copy too.
 Enable the hooks once per computer: `git config core.hooksPath .githooks`.
 

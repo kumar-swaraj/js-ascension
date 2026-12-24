@@ -2,7 +2,7 @@
 
 A gamified JavaScript interview trainer with an original soundtrack, boss fights and a world of colour and scenery for each character. Next.js and TypeScript, with accounts and progress in Postgres and a copy in your browser. Playing on your own computer needs no outside service and no API key.
 
-Live: https://js-ascension.vercel.app (private accounts, no sign-up). Development preview: https://jsquest.vercel.app.
+Live: https://js-ascension.vercel.app (private accounts, no sign-up). Development preview: https://js-summit.vercel.app.
 
 ## Run it
 
