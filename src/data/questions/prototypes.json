@@ -385,7 +385,7 @@
       "Wrong: this inside the setter is the receiver, not the prototype.",
       "Correct: the inherited setter runs with the child as this, so only the backing field is created on it."
     ],
-    "explanation": "Inherited accessors are invoked with the receiver as this. Assignment only creates an own property when the chain has no setter or read-only property for that name."
+    "explanation": "Inherited accessors are invoked with the receiver as this, so the setter writes _v on the child. Assignment creates an own property only when the chain has no accessor and no read-only data property for that name; an inherited getter without a setter also blocks the write (silently in sloppy mode, TypeError in strict mode)."
   },
   {
     "id": "prototypes-019",
@@ -414,18 +414,18 @@
     "question": "Which is a correct implementation of instanceof(obj, C) ignoring Symbol.hasInstance?",
     "options": [
       "return Object.getPrototypeOf(obj) === C.prototype;",
-      "let p = Object.getPrototypeOf(obj); while (p !== null) { if (p === C.prototype) return true; p = Object.getPrototypeOf(p); } return false;",
+      "if (obj === null || (typeof obj !== 'object' && typeof obj !== 'function')) return false; let p = Object.getPrototypeOf(obj); while (p !== null) { if (p === C.prototype) return true; p = Object.getPrototypeOf(p); } return false;",
       "return obj.constructor === C;",
       "let p = obj; while (p) { if (p === C) return true; p = p.prototype; } return false;"
     ],
     "answer": 1,
     "why": [
       "Wrong: only the first link is checked, so subclasses would fail.",
-      "Correct: it walks each link and compares identity until the chain ends.",
+      "Correct: primitives are rejected first, then it walks each link and compares identity until the chain ends.",
       "Wrong: constructor is an ordinary property that can be overwritten or inherited from elsewhere.",
       "Wrong: instances have no prototype property, and the target of the comparison is wrong."
     ],
-    "explanation": "Implementing instanceof by hand shows you understand the chain. Add a guard returning false for primitives."
+    "explanation": "instanceof walks the object's prototype chain looking for the exact object C.prototype. Primitives must return false up front, because Object.getPrototypeOf would wrap them ('a' would appear to inherit from String.prototype) and would throw for null or undefined. Functions are objects too, so they must be allowed through."
   },
   {
     "id": "prototypes-021",

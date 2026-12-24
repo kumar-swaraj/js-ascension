@@ -491,7 +491,7 @@
       "Wrong: proper tail calls are in the spec but are not implemented by most engines, including V8.",
       "Correct: each pending call adds a frame until the limit is hit."
     ],
-    "explanation": "Do not rely on tail call optimisation. Rewrite deep recursion as a loop with an explicit stack."
+    "explanation": "Each call that has not returned keeps a frame on the call stack, and the stack has a fixed limit. V8 (Chrome, Node) and Safari throw a RangeError when it is exceeded; Firefox throws InternalError \"too much recursion\". Do not rely on tail call optimisation: rewrite deep recursion as a loop with an explicit stack."
   },
   {
     "id": "performance-025",
@@ -533,7 +533,7 @@
       "Correct: imports and exports are known without running the code.",
       "Wrong: that is mangling, which shrinks code but removes nothing unused."
     ],
-    "explanation": "Use ES modules, avoid import side effects and mark packages with sideEffects where true. It matters for startup time on web and mobile."
+    "explanation": "Tree shaking is the bundler leaving out exports nothing uses. It works because ES module import and export statements are static, so the bundler can see what is used without running the code. It must keep code that has side effects on import, so packages that have none can declare \"sideEffects\": false in package.json. Smaller bundles mean faster startup on web and mobile."
   },
   {
     "id": "performance-027",

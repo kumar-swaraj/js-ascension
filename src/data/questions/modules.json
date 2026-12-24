@@ -243,7 +243,7 @@
       "Correct: the unfinished module is already in the cache, so the cycle returns what has been exported so far.",
       "Wrong: the module cache prevents a second execution."
     ],
-    "explanation": "Reassigning `module.exports` late makes this worse, since b keeps the old object. In ESM, cycles use live bindings but reading too early hits the temporal dead zone."
+    "explanation": "Node caches a module before running it, so a cycle receives whatever has been exported so far. Reassigning module.exports late makes this worse, since b keeps the old object. In ESM, cycles use live bindings, but reading a let, const or class export before its line has run throws a ReferenceError (temporal dead zone); function declarations are already usable."
   },
   {
     "id": "modules-013",

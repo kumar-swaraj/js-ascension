@@ -69,14 +69,14 @@
     "difficulty": 1,
     "question": "What does it mean that JavaScript is single threaded?",
     "options": [
-      "One call stack runs one piece of JavaScript at a time within an agent",
+      "One call stack runs one piece of JavaScript at a time on a given thread",
       "The browser or Node can only do one thing at a time, including network I/O",
       "Asynchronous callbacks run on a second JavaScript thread",
       "Promises move CPU heavy work to a background thread"
     ],
     "answer": 0,
     "why": [
-      "Correct: a realm's agent executes one job to completion before starting another.",
+      "Correct: a thread of JavaScript has one call stack and runs each job to completion before starting the next one.",
       "The host does networking, timers and file access outside the JavaScript stack, often in parallel.",
       "Callbacks return to the same stack later. No extra JavaScript thread is created for them.",
       "A promise only represents a future result. Heavy code inside it still blocks."
@@ -469,7 +469,7 @@
       "The second chain already has its first callback queued before the value 4 can be delivered.",
       "Correct: returning a promise from then costs two extra microtask ticks before the next handler runs."
     ],
-    "explanation": "Returning a promise makes the outer promise call its then in a separate job. A classic senior level puzzle."
+    "explanation": "When a then handler returns a promise, the outer promise cannot take its value directly. Tick one: a queued job calls then() on the returned promise. Tick two: because that promise is already fulfilled, the reaction registered by that call runs and resolves the outer promise. Only then is the next handler queued, so 4 is logged two places later than a plain value would be."
   },
   {
     "id": "eventloop-023",
@@ -491,7 +491,7 @@
       "Correct: returning a promise from an async function adds two ticks before its own promise resolves.",
       "The delay is fixed at two ticks and does not wait for unrelated chains to finish."
     ],
-    "explanation": "return await value and return value can differ in tick timing. Interviewers use this to test depth."
+    "explanation": "An async function that returns a promise resolves its own promise with that promise. That takes two extra microtasks: one job calls then() on the returned promise, and a second runs the reaction that finally fulfils the function's promise. return 1 would log f first; return await Promise.resolve(1) also avoids the two extra ticks in current engines, costing only the single await."
   },
   {
     "id": "eventloop-024",

@@ -499,7 +499,7 @@
       "Correct: TCP-level head-of-line blocking remains, which HTTP/3 over QUIC addresses.",
       "Wrong: Networks still lose packets whatever the protocol."
     ],
-    "explanation": "This makes HTTP/1 hacks like domain sharding and sprite sheets much less useful."
+    "explanation": "On an HTTP/1.1 connection one response must finish before the next can start (pipelining is effectively unused), so browsers open about six connections per host and further requests wait in line. HTTP/2 splits messages into frames tagged with a stream id, so many requests and responses interleave on one connection. A lost TCP packet still stalls every stream. This makes HTTP/1.1 hacks like domain sharding and sprite sheets much less useful."
   },
   {
     "id": "webapis-026",

@@ -511,7 +511,7 @@
       "Correct: a function resolves free variables where it was defined, not where it is called.",
       "Wrong: an outer x exists at the place show is written."
     ],
-    "explanation": "JavaScript uses lexical scope for variables; only this is decided by the call. Saying that contrast clearly is a strong interview answer."
+    "explanation": "JavaScript uses lexical scope: where a function is written decides which variables it can see, so show reads the outer x even though run has its own x. Contrast this with this: in a non-arrow function, this is decided by how the function is called (an arrow function takes this from where it is written)."
   },
   {
     "id": "functions-026",
@@ -659,7 +659,7 @@
       "Wrong: repeated function declarations are accepted there.",
       "Wrong: extra arguments are simply ignored unless read."
     ],
-    "explanation": "Handle variants with defaults, rest parameters, type checks or an options object. TypeScript overloads are only type-level signatures over one implementation."
+    "explanation": "A function name is just a binding holding one value, so the number of parameters is not part of its identity. In a script or inside a function body, a later same-name declaration silently replaces the earlier one (at the top level of an ES module the duplicate is a SyntaxError instead). Handle variants with defaults, rest parameters, type checks or an options object. TypeScript overloads are only type-level signatures over one implementation."
   },
   {
     "id": "functions-033",

@@ -362,16 +362,16 @@
       "false false",
       "true false",
       "true true",
-      "TypeError"
+      "false true"
     ],
     "answer": 1,
     "why": [
-      "Wrong: the constructor treats the string as a pattern, not as plain text.",
-      "Correct: unescaped, the dot is a wildcard; escaping makes it literal.",
-      "Wrong: the escaped pattern only matches a real dot.",
-      "Wrong: RegExp.escape is standard since ES2025 and present in current runtimes."
+      "Wrong: the constructor treats the string as a pattern, not as plain text, so the unescaped dot matches X.",
+      "Correct: unescaped, the dot is a wildcard; escaping makes it match only a real dot.",
+      "Wrong: the escaped pattern only matches a real dot, and the input has an X there.",
+      "Wrong: this swaps the two: it is the unescaped pattern that treats the dot as a wildcard."
     ],
-    "explanation": "Always escape user input before building a RegExp. `RegExp.escape` replaces the hand-written helper; polyfill it on older runtimes such as some React Native engines."
+    "explanation": "A string passed to RegExp is read as pattern syntax, so a dot in user input matches any character. RegExp.escape (ES2025) backslash-escapes such characters so they are taken literally. It is recent: it works in Node 24 and up-to-date browsers, but in Node 22, older browsers and some React Native engines it does not exist and calling it throws TypeError, so polyfill it there."
   },
   {
     "id": "regex-018",

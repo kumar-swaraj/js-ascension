@@ -261,7 +261,7 @@
       "Wrong: static methods are available on subclasses.",
       "Correct: inside a static method this is the class it was called on, and statics are inherited."
     ],
-    "explanation": "new this() in a static factory respects subclassing. Static members are inherited because the child class's prototype is the parent class."
+    "explanation": "new this() in a static factory respects subclassing, because this is the class the method was called on. Static methods are inherited because extends makes the parent the internal prototype of the child constructor itself: Object.getPrototypeOf(Q) === P (not Q.prototype)."
   },
   {
     "id": "classes-013",

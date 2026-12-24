@@ -210,7 +210,7 @@
       "The function promise adopts the returned one, so it does not fulfil empty.",
       "Check which arguments each of the two handlers actually logs."
     ],
-    "explanation": "Inside try, write return await so the catch and finally apply. Very common interview question."
+    "explanation": "return without await hands the promise out of the try block immediately, so its later rejection bypasses the local catch (a finally would still run, but before the promise settles). return await waits inside the try, so a rejection is thrown there and catch handles it, and finally runs after the work is done. Very common interview question."
   },
   {
     "id": "asyncawait-011",
@@ -385,7 +385,7 @@
       "Correct: each item then settles on its own and successful data survives.",
       "race returns just one outcome."
     ],
-    "explanation": "Choose per item handling when partial success is acceptable."
+    "explanation": "Promise.all rejects as soon as any input rejects and gives you only that reason, so the successful values are never delivered. Either catch inside each mapped function and return a fallback, so no input rejects, or use allSettled, which waits for all and reports each status with its value or reason."
   },
   {
     "id": "asyncawait-019",
@@ -451,7 +451,7 @@
       "After the first throw control leaves the try block.",
       "Sequential awaits never combine errors."
     ],
-    "explanation": "Without the extra catch calls, b would be briefly unhandled. Promise.all is the safer way to await both."
+    "explanation": "await a throws when a rejects, so control jumps to catch and await b never runs. b rejected earlier, but await only throws for the promise it is waiting on. That is why the extra catch matters: without b.catch, b would never get a handler, and its rejection would be reported as unhandled (by default Node ends the process). To await both safely, use await Promise.all([a, b]), which attaches handlers to both at once and rejects with whichever fails first."
   },
   {
     "id": "asyncawait-022",
@@ -473,7 +473,7 @@
       "The continuation of b was queued before the then callback.",
       "Correct: b resumes first, and a can only resume one tick after b finishes."
     ],
-    "explanation": "Each await level adds its own microtask hop."
+    "explanation": "a() runs synchronously into b() up to await null, logging 1 and 3; a then waits on the promise returned by b. The then callback for 5 is queued next, and 6 logs. Microtasks now run in order: b resumes, logs 4 and resolves its promise; only at that point is the continuation of a queued, behind the callback for 5. So the order ends 4, 5, 2."
   },
   {
     "id": "asyncawait-023",

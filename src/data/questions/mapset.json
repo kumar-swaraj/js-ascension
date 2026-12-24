@@ -173,7 +173,7 @@
       "Wrong: the original set is not modified.",
       "Wrong: shared values are exactly what difference removes."
     ],
-    "explanation": "A.difference(B) is A minus B."
+    "explanation": "A.difference(B) walks \"A minus B\": it returns a new Set of the values in A that are not in B. The receiver decides which side you get, so swapping the two gives a different result, and neither input is modified."
   },
   {
     "id": "mapset-009",
@@ -217,7 +217,7 @@
       "Wrong: disjoint means they have nothing in common.",
       "Wrong: a set with fewer elements can still be a subset."
     ],
-    "explanation": "These three predicates arrived with the ES2025 set methods."
+    "explanation": "a.isSubsetOf(b) asks whether every value of a is in b; b.isSupersetOf(a) is the same relation seen from the other side; a.isDisjointFrom(b) is true only when they share no value. All three return booleans and change neither set (ES2025)."
   },
   {
     "id": "mapset-011",

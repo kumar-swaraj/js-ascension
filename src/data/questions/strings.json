@@ -3,7 +3,7 @@
     "id": "strings-001",
     "topic": "strings",
     "difficulty": 1,
-    "question": "What does this log?",
+    "question": "What does this log? (The file runs as a non-strict script.)",
     "code": "const s = 'abc';\ns[0] = 'z';\nconsole.log(s, s.toUpperCase(), s);",
     "check": "output",
     "options": [
@@ -19,7 +19,7 @@
       "Wrong: in sloppy mode the failed write is silently ignored; it would throw only in strict mode.",
       "Correct: strings are immutable: the index write is ignored and methods return new strings."
     ],
-    "explanation": "Strings are primitives and immutable. Every string method returns a new value, so you must reassign to keep the result."
+    "explanation": "Strings are primitives and immutable: an index cannot be overwritten. In non-strict code the write is silently ignored; in strict mode (including ES modules and class bodies) it throws a TypeError. Every string method returns a new value, so you must reassign to keep the result."
   },
   {
     "id": "strings-002",

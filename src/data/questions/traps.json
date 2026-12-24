@@ -224,7 +224,7 @@
     "topic": "traps",
     "difficulty": 3,
     "question": "What does this log?",
-    "code": "var x = 'global';\nconst o = {\n  x: 'obj',\n  outer() {\n    const arrow = () => this.x;\n    function plain() { return this.x; }\n    console.log(arrow(), plain());\n  },\n};\no.outer();",
+    "code": "// classic script, non-strict mode\nvar x = 'global';\nconst o = {\n  x: 'obj',\n  outer() {\n    const arrow = () => this.x;\n    function plain() { return this.x; }\n    console.log(arrow(), plain());\n  },\n};\no.outer();",
     "check": "output",
     "options": [
       "obj global",
@@ -239,14 +239,14 @@
       "Wrong: the arrow takes this from the enclosing method, which was called on o.",
       "Wrong: a top level var in a script does become a property of the global object."
     ],
-    "explanation": "Arrow functions have lexical this; regular functions get this from the call. That is why arrows are used for callbacks inside methods."
+    "explanation": "Arrow functions take this from the surrounding code, here outer, which was called on o. A plain function gets this from how it is called, and plain() has nothing before the dot, so in a non-strict classic script this is the global object, where a top-level var x lives as a property. Elsewhere it differs: a Node file (CommonJS) keeps var x local, so it logs obj undefined, and in strict code or ES modules this is undefined inside plain, so it throws TypeError."
   },
   {
     "id": "traps-014",
     "topic": "traps",
     "difficulty": 2,
     "question": "What does this log?",
-    "code": "const shape = {\n  r: 10,\n  diameter() { return this.r * 2; },\n  perimeter: () => 2 * Math.PI * this.r,\n};\nconsole.log(shape.diameter(), shape.perimeter());",
+    "code": "// classic script, non-strict mode\nconst shape = {\n  r: 10,\n  diameter() { return this.r * 2; },\n  perimeter: () => 2 * Math.PI * this.r,\n};\nconsole.log(shape.diameter(), shape.perimeter());",
     "check": "output",
     "options": [
       "20 62.83185307179586",
@@ -258,10 +258,10 @@
     "why": [
       "Wrong: an object literal does not create a this scope for arrow functions.",
       "Wrong: arithmetic with undefined still yields a number type value.",
-      "Wrong: the outer this here is the global object, so reading a missing property does not throw.",
-      "Correct: the arrow does not bind this to shape, so this.r is undefined."
+      "Wrong: the outer this in this script is the global object, so reading a missing property does not throw.",
+      "Correct: the arrow does not bind this to shape, so this.r is undefined and the product is NaN."
     ],
-    "explanation": "Do not use arrows as object methods that need this."
+    "explanation": "An arrow function has no this of its own; it uses the this of the code around it. An object literal is not a scope, so perimeter sees the top-level this, which has no r, and 2 * Math.PI * undefined is NaN. In an ES module the top-level this is undefined, so the same call would throw TypeError. Do not use arrows as object methods that need this."
   },
   {
     "id": "traps-016",
@@ -327,7 +327,7 @@
       "Correct: the default sort compares string forms.",
       "Wrong: the default order is ascending."
     ],
-    "explanation": "Pass (a, b) => a - b for numbers."
+    "explanation": "With no comparator, sort converts every element to a string and compares those strings character by character, so \"10\" comes before \"2\" because \"1\" is smaller than \"2\". sort also reorders the original array. Pass (a, b) => a - b to sort numbers by value."
   },
   {
     "id": "traps-021",
@@ -349,7 +349,7 @@
       "Correct: map passes the index as radix: 0 means decimal, 1 is invalid, 2 is binary.",
       "Wrong: radix 1 is not a usable base, so it does not yield a digit."
     ],
-    "explanation": "Use map(Number) or map((s) => parseInt(s, 10))."
+    "explanation": "map calls its callback with (element, index, array), and parseInt reads its second argument as the radix (number base). So the calls are parseInt(\"10\", 0), which means decimal by default, parseInt(\"10\", 1), an invalid base giving NaN, and parseInt(\"10\", 2), which is binary 2. Use map(Number) or map((s) => parseInt(s, 10))."
   },
   {
     "id": "traps-022",
@@ -371,7 +371,7 @@
       "Wrong: both always return a number.",
       "Wrong: zero is not the starting value for either."
     ],
-    "explanation": "Spread an empty array into Math.max and you get -Infinity, so guard empty input."
+    "explanation": "Math.max keeps the largest value seen so far, so it has to start from something every number beats: -Infinity. Math.min starts from Infinity for the same reason. With no arguments the starting value is returned. This means Math.max(...[]) is -Infinity, so guard against empty input."
   },
   {
     "id": "traps-023",
@@ -393,7 +393,7 @@
       "Wrong: the two writes target one key.",
       "Wrong: the read converts its key the same way the writes did."
     ],
-    "explanation": "Use a Map when you need object keys."
+    "explanation": "A plain object property key can only be a string or a symbol, so an object used as a key is converted to the string \"[object Object]\". b and c therefore name the same single property, and the second write replaces the first. Use a Map when you need object keys."
   },
   {
     "id": "traps-024",
@@ -708,7 +708,7 @@
     "topic": "traps",
     "difficulty": 2,
     "question": "What does this log?",
-    "code": "var x = 1;\nconst o = { y: 2 };\nconsole.log(delete x, delete o.y, x);",
+    "code": "// classic script, non-strict mode\nvar x = 1;\nconst o = { y: 2 };\nconsole.log(delete x, delete o.y, x);",
     "check": "output",
     "options": [
       "true false 1",
@@ -723,6 +723,6 @@
       "Wrong: The failed delete leaves the variable with its value.",
       "Correct: delete cannot remove a declared variable but does remove an object property."
     ],
-    "explanation": "delete works on properties. Variables declared with var are non-configurable bindings."
+    "explanation": "delete removes configurable properties of objects. A top-level var creates a non-configurable binding (a non-configurable global property in a browser script), so delete x returns false and leaves it alone, while o.y is an ordinary configurable property, so it returns true. In strict mode and ES modules, delete x on a plain variable name is a SyntaxError."
   }
 ]

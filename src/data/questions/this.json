@@ -46,7 +46,7 @@
     "topic": "this",
     "difficulty": 2,
     "question": "What does this log?",
-    "code": "var name = 'global';\nconst user = { name: 'Ann', hello() { return this.name; } };\nconst fn = user.hello;\nconsole.log(fn(), user.hello());",
+    "code": "// classic script, non-strict mode\nvar name = 'global';\nconst user = { name: 'Ann', hello() { return this.name; } };\nconst fn = user.hello;\nconsole.log(fn(), user.hello());",
     "check": "output",
     "options": [
       "Ann Ann",
@@ -90,7 +90,7 @@
     "topic": "this",
     "difficulty": 1,
     "question": "What does this log?",
-    "code": "const user = {\n  label: 'Ann',\n  hello: () => typeof this.label,\n};\nconsole.log(user.hello());",
+    "code": "// classic script, non-strict mode\nconst user = {\n  label: 'Ann',\n  hello: () => typeof this.label,\n};\nconsole.log(user.hello());",
     "check": "output",
     "options": [
       "string",
@@ -102,10 +102,10 @@
     "why": [
       "Wrong: an object literal does not create a this scope for arrows.",
       "Correct: an arrow ignores the object and uses the this of the surrounding script, which has no label here.",
-      "Wrong: the outer this is the global object, so reading a property is safe.",
+      "Wrong: in a classic script the outer this is the global object, so reading a property is safe.",
       "Wrong: typeof is applied to the property, not to this."
     ],
-    "explanation": "Do not use arrows for object methods that need this. Use method shorthand."
+    "explanation": "An arrow has no this of its own, and an object literal is not a scope, so this.label reads the this of the surrounding script: the global object here, which has no label. In an ES module that outer this is undefined and the call would throw TypeError. Use method shorthand for object methods that need this."
   },
   {
     "id": "this-006",
@@ -394,7 +394,7 @@
     "topic": "this",
     "difficulty": 2,
     "question": "What does this log?",
-    "code": "var x = 'g';\nconst o = {\n  x: 'o',\n  f() {\n    return (function () { return this.x; })();\n  },\n};\nconsole.log(o.f());",
+    "code": "// classic script, non-strict mode\nvar x = 'g';\nconst o = {\n  x: 'o',\n  f() {\n    return (function () { return this.x; })();\n  },\n};\nconsole.log(o.f());",
     "check": "output",
     "options": [
       "o",
@@ -416,7 +416,7 @@
     "topic": "this",
     "difficulty": 3,
     "question": "What does this log?",
-    "code": "var v = 'g';\nconst o = { v: 'o', f() { return this.v; } };\nconsole.log((o.f)(), (0, o.f)(), (o.f || null)());",
+    "code": "// classic script, non-strict mode\nvar v = 'g';\nconst o = { v: 'o', f() { return this.v; } };\nconsole.log((o.f)(), (0, o.f)(), (o.f || null)());",
     "check": "output",
     "options": [
       "o o o",
@@ -482,7 +482,7 @@
     "topic": "this",
     "difficulty": 1,
     "question": "What does this log?",
-    "code": "function f() { return this; }\nfunction g() { 'use strict'; return this; }\nconsole.log(f() === window, g());",
+    "code": "// classic browser script, non-strict mode\nfunction f() { return this; }\nfunction g() { 'use strict'; return this; }\nconsole.log(f() === window, g());",
     "check": "output",
     "options": [
       "true true",
@@ -504,7 +504,7 @@
     "topic": "this",
     "difficulty": 3,
     "question": "What does this log?",
-    "code": "function f() { return typeof this; }\nfunction g() { 'use strict'; return typeof this; }\nconsole.log(f.call(5), g.call(5), g.call(null));",
+    "code": "// classic script, non-strict mode\nfunction f() { return typeof this; }\nfunction g() { 'use strict'; return typeof this; }\nconsole.log(f.call(5), g.call(5), g.call(null));",
     "check": "output",
     "options": [
       "number number object",
@@ -632,7 +632,7 @@
     "topic": "this",
     "difficulty": 3,
     "question": "What does this log?",
-    "code": "var length = 10;\nfunction fn() { console.log(this.length); }\nconst obj = {\n  run(cb) {\n    cb();\n    arguments[0]();\n  },\n};\nobj.run(fn, 1);",
+    "code": "// classic script, non-strict mode\nvar length = 10;\nfunction fn() { console.log(this.length); }\nconst obj = {\n  run(cb) {\n    cb();\n    arguments[0]();\n  },\n};\nobj.run(fn, 1);",
     "check": "output",
     "options": [
       "10, 10",

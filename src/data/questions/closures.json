@@ -299,7 +299,7 @@
       "Correct: each render has its own constants; this callback still refers to the initial ones.",
       "Wrong: the callback fires repeatedly long after the first render."
     ],
-    "explanation": "This is a stale closure. Fix by adding the dependency, using a functional updater, or reading from a ref. Very common for React and React Native roles."
+    "explanation": "This is a stale closure. With [] the effect runs once, so the interval keeps the callback created in the first render, and that callback sees the first render's count constant. To log the current value, add count to the dependencies (and clear the interval in cleanup) or keep the latest value in a ref and read the ref. A functional updater, setCount(c => c + 1), fixes the related bug where the interval updates state from a stale value. Very common for React and React Native roles."
   },
   {
     "id": "closures-015",
@@ -557,7 +557,7 @@
       "Wrong: unused locals are commonly optimised away, and nothing is retained forever without a reference.",
       "Wrong: captured data cannot live only on a finished stack frame."
     ],
-    "explanation": "This is a senior-level detail about V8 context sharing. Recommend measuring, and nulling large references when done."
+    "explanation": "In engines such as V8, variables captured by any inner function are moved into one context object shared by the closures created in that scope. Because one sibling uses the array, the array is put in that context, and the sibling you keep still points to the context even though it only reads the flag. This is engine behaviour, not a language rule, so confirm with a heap snapshot and set large references to null when done."
   },
   {
     "id": "closures-027",
@@ -585,7 +585,7 @@
     "id": "closures-028",
     "topic": "closures",
     "difficulty": 3,
-    "question": "What does this log?",
+    "question": "What does this log when run as a classic (non-module) browser script?",
     "code": "var x = 10;\nconst f = new Function('return x');\nfunction g() {\n  var x = 20;\n  const h = new Function('return typeof x');\n  return h();\n}\nconsole.log(f(), g());",
     "check": "output",
     "options": [
@@ -601,7 +601,7 @@
       "Wrong: the first function has no connection to the locals of g.",
       "Correct: functions built with the Function constructor see only the global scope and their own locals."
     ],
-    "explanation": "new Function does not close over the local scope. It is also an eval-like security risk."
+    "explanation": "A function built with new Function does not close over the scope where it is created; its outer scope is the global scope. In f that finds the global var x (10). In g the local x = 20 is invisible to h, so typeof x sees the global number too. In a module or a Node file, top-level var is not global, so f() would throw ReferenceError. new Function is also an eval-like security risk."
   },
   {
     "id": "closures-029",

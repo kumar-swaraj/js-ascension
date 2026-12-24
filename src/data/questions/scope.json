@@ -266,7 +266,7 @@
     "topic": "scope",
     "difficulty": 2,
     "question": "What does this log?",
-    "code": "function f() { return typeof g; }\nconsole.log(f());\nvar g = 1;\nfunction g() {}\nconsole.log(f());",
+    "code": "// classic script, non-strict mode\nfunction f() { return typeof g; }\nconsole.log(f());\nvar g = 1;\nfunction g() {}\nconsole.log(f());",
     "check": "output",
     "options": [
       "undefined, number",

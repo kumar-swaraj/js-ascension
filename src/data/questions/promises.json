@@ -425,7 +425,7 @@
     "answer": 0,
     "why": [
       "Correct: all of nothing succeeds, while any has nothing that could succeed.",
-      "all with an empty list is already fulfilled, so its reaction is queued first.",
+      "Both promises are already settled when their handlers are attached, so the reaction jobs are queued in the order of attachment, and the handler on all is attached first.",
       "The fulfilment value is always an array.",
       "any with an empty list does settle, and it settles as a rejection."
     ],
@@ -476,7 +476,7 @@
     "id": "promises-023",
     "topic": "promises",
     "difficulty": 2,
-    "question": "A helper wraps fetchUser() (which already returns a promise) in new Promise and calls resolve and reject manually. What is the problem?",
+    "question": "A helper wraps fetchUser() (which already returns a promise) in new Promise and calls resolve manually. What is the problem?",
     "code": "function getUser(id) {\n  return new Promise((resolve) => {\n    fetchUser(id).then(resolve);\n  });\n}",
     "options": [
       "resolve cannot be passed to then() as a bare function reference",
@@ -535,7 +535,7 @@
       "Catching on one branch does not change p, so the other branch still receives the error.",
       "The first branch recovers into q, which also has a subscriber that logs."
     ],
-    "explanation": "Handlers create new promises; they never mutate the original one."
+    "explanation": "p is already rejected, so each p.catch queues its job as soon as it is called, in the order written: first the one returning 'saved', then the one logging x. q.then cannot queue anything yet because q is still pending. The first job fulfils q, which only now queues the 'saved' log, behind the 'x' log. Handlers create new promises; they never change the original one."
   },
   {
     "id": "promises-026",
