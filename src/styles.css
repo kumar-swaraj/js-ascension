@@ -257,6 +257,44 @@ details ul { margin-top: 8px; display: grid; gap: 6px; font-size: .92rem; }
 .trophy.earned { border-style: solid; border-color: var(--gold); background: var(--panel); }
 .trophy.earned > strong { color: var(--text); }
 
+/* ---------- sign in ---------- */
+.roster { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: min(560px, 100%); }
+.roster-card { align-content: start; line-height: 1.25; transition: transform .15s ease, border-color .15s ease; display: grid; justify-items: center; gap: 4px; padding: 12px 6px; background: var(--raise); border: 2px solid var(--line); border-radius: 18px; cursor: pointer; }
+.roster-card:hover { transform: translateY(-3px); }
+.roster-card[aria-pressed='true'] { border-color: var(--pastel-1); transform: translateY(-3px); }
+[data-theme='candy'] .roster-card[aria-pressed='true'] { border-color: #b8447a; box-shadow: 0 0 0 1px #b8447a; }
+@media (max-height: 800px) {
+  .title-screen { gap: 8px; padding: 10px; }
+  .title-screen .wordmark { font-size: 2.4rem; margin: 0; }
+  .title-screen h2 { margin: 0; font-size: 1.05rem; }
+  .roster .crest { width: 40px; height: 40px; font-size: 24px; }
+  .roster-card { padding: 6px; }
+  .login { gap: 6px; }
+}
+.roster-card small { color: var(--muted); }
+.crest { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 50%; background: radial-gradient(circle at 30% 25%, #fff, var(--crest, var(--pastel-1)) 62%); color: #2a2140; font-size: 32px; box-shadow: 0 0 0 3px var(--card-ring, rgb(255 255 255 / .18)), 0 6px 18px rgb(0 0 0 / .22); }
+.crest.sm { width: 36px; height: 36px; font-size: 22px; box-shadow: none; }
+.crest.lg { width: 76px; height: 76px; font-size: 46px; }
+.crest-kratos { --crest: #ffb0a8; }
+.crest-lara { --crest: #ffd59a; }
+.crest-geralt { --crest: #d9dcef; }
+.crest-aloy { --crest: #ffc2a1; }
+.crest-chief { --crest: #b9e8b0; }
+.crest-ellie { --crest: #a9dcf2; }
+.persona dl { display: grid; gap: 6px; margin: 12px 0; }
+.persona dl div { display: grid; grid-template-columns: 7.5em 1fr; gap: 8px; }
+.persona dt { color: var(--muted); }
+.persona dd { margin: 0; }
+.armory { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.armory li { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--raise); }
+.armory svg { font-size: 26px; flex: none; }
+.login { display: grid; gap: 10px; width: min(360px, 100%); text-align: left; }
+.login label { display: grid; gap: 6px; font-weight: 700; }
+.login input { width: 100%; min-width: 0; background: var(--raise); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; }
+.login .password { display: flex; gap: 8px; }
+.login .nudge { text-align: center; margin: 0; min-height: 1.4em; }
+.sync-note { text-align: center; padding: 6px 12px; background: var(--bad-bg); color: var(--bad); font-weight: 700; }
+
 /* ---------- heroes ---------- */
 .avatar { display: grid; place-items: center; width: 42px; height: 42px; flex: none; border-radius: 50%; font-size: 1.3rem; color: #2a1c40; background: var(--pastel-5); }
 .avatar.mage { background: var(--pastel-2); }
@@ -271,6 +309,7 @@ details ul { margin-top: 8px; display: grid; gap: 6px; font-size: .92rem; }
 /* ---------- overlays ---------- */
 .title-screen { min-height: 100vh; grid-template-columns: minmax(0, 1fr); display: grid; gap: 16px; align-content: center; justify-items: center; text-align: center; padding: 24px; animation: rise .5s ease-out; }
 .title-screen .btn { justify-self: center; }
+.title-screen .roster-card { justify-self: stretch; }
 .wordmark { font-size: clamp(2.6rem, 9vw, 5rem); animation: hover 3s ease-in-out infinite alternate; }
 .levelup { position: fixed; left: 50%; top: 22%; translate: -50% 0; z-index: 40; pointer-events: none; display: grid; justify-items: center; gap: 4px; padding: 20px 34px; border-radius: 24px; background: var(--panel); border: 2px solid var(--gold); text-align: center; width: min(360px, 90vw); animation: zoom .45s cubic-bezier(.2, 1.4, .4, 1); }
 .levelup strong { font: 600 2.4rem var(--display); color: var(--gold); }

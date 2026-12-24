@@ -5,22 +5,12 @@ import { Avatar, HeroPicker } from '../components/Overlays.jsx';
 import { Lock, Trophy } from 'lucide-react';
 import { TROPHIES, useGame } from '../game/store.js';
 import { parseSave } from '../game/save.js';
+import { Confirm } from '../components/Confirm.jsx';
+import { Crest, PersonaCard } from '../components/Armory.jsx';
+import { personaFor } from '../game/personas.js';
 
-// A destructive button: the first click arms it, the second one acts.
-function Confirm({ children, armed, onConfirm, className = 'btn small ghost', disabled }) {
-  const [ready, setReady] = useState(false);
-  return (
-    <button className={className} disabled={disabled} onBlur={() => setReady(false)} onClick={(e) => {
-      if (e.detail > 1) return; // a double-click must not arm and confirm in one go
-      if (ready) onConfirm();
-      setReady(!ready);
-    }}>
-      {ready ? armed : children}
-    </button>
-  );
-}
-
-export function Hero() {
+export function Hero({ username, onSignOut }) {
+  const persona = personaFor(username);
   const { state, update } = useGame();
   const [message, setMessage] = useState('');
   const level = levelOf(state.xp);
@@ -55,7 +45,7 @@ export function Hero() {
       <p className="toast-line" role="status">{message}</p>
       <div className="card">
         <div className="row">
-          <Avatar cls={state.avatar.cls} />
+          {persona ? <Crest persona={persona} /> : <Avatar cls={state.avatar.cls} />}
           <div className="grow">
             <h1>{state.avatar.name || HEROES[state.avatar.cls].name}</h1>
             <p className="muted">{HEROES[state.avatar.cls].name} · Life {state.rebirths + 1}{state.rebirths > 0 && ` · +${Math.round(xpBonus(state.rebirths) * 100)}% XP`}</p>
@@ -66,6 +56,7 @@ export function Hero() {
         <p className="muted">Move into another body. All progress comes with you.</p>
         <HeroPicker value={state.avatar.cls} onPick={(cls) => update((s) => ({ ...s, avatar: { ...s.avatar, cls, chosen: true } }))} />
       </div>
+      {persona && <PersonaCard persona={persona} />}
       <div className="card">
         <h3>Respawn</h3>
         <p className="muted">Forget a region or a topic and play it fresh. XP and trophies stay.</p>
@@ -100,7 +91,9 @@ export function Hero() {
       </div>
       <div className="card">
         <h3>Your save</h3>
-        <p className="muted">Saved in this browser under this address (key js-ascension-v1). Export it to back it up or move it.</p>
+        <p className="muted">Signed in as {username}.</p>
+        <button className="btn" onClick={async () => { if (!(await onSignOut())) setMessage('Could not sign out: the server is not reachable.'); }}>Sign out</button>
+        <p className="muted">Saved on this computer in data/game.db, with a copy in this browser. Export it to back it up or move it.</p>
         <div className="row">
           <button className="btn" onClick={exportSave}>Export</button>
           <label className="btn">Import<input type="file" accept="application/json" className="sr-only" onChange={importSave} /></label>

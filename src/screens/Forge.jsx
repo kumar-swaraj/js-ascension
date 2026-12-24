@@ -6,11 +6,11 @@ import { forgeProgram, runCode } from '../game/runner.js';
 import { Code, Rich } from '../components/Code.jsx';
 import { ArrowLeft, Check, Hammer, Lightbulb } from 'lucide-react';
 
-const draftKey = (id) => `js-ascension-draft-${id}`;
+const draftKey = (user, id) => `js-ascension-draft-${user}-${id}`;
 
 function Challenge({ c, onBack }) {
-  const { state, update, sfx } = useGame();
-  const [code, setCode] = useState(() => localStorage.getItem(draftKey(c.id)) ?? c.starter);
+  const { state, update, sfx, userId } = useGame();
+  const [code, setCode] = useState(() => localStorage.getItem(draftKey(userId, c.id)) ?? c.starter);
   const [result, setResult] = useState(null);
   const [hints, setHints] = useState(0);
   const [reveal, setReveal] = useState(false);
@@ -20,7 +20,7 @@ function Challenge({ c, onBack }) {
     run.current = null; // the awaiting test() then ignores this run
   };
   useEffect(() => stopRun, []);
-  useEffect(() => { localStorage.setItem(draftKey(c.id), code); }, [c.id, code]);
+  useEffect(() => { localStorage.setItem(draftKey(userId, c.id), code); }, [userId, c.id, code]);
 
   const test = async () => {
     run.current?.stop();

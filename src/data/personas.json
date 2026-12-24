@@ -1,0 +1,44 @@
+[
+  {
+    "username": "kratos", "name": "Kratos", "game": "God of War", "gender": "Male", "home": "Sparta, Greece", "hero": "knight",
+    "excels": "Close combat and sheer endurance",
+    "character": "Grim, disciplined, learning restraint",
+    "story": "A Spartan captain who served Ares, then turned on the gods, and later began again in the Norse wilds as a father.",
+    "armory": [{ "icon": "axe", "name": "Leviathan Axe" }, { "icon": "swords", "name": "Blades of Chaos" }, { "icon": "shield", "name": "Guardian Shield" }]
+  },
+  {
+    "username": "lara", "name": "Lara Croft", "game": "Tomb Raider", "gender": "Female", "home": "Wimbledon, England", "hero": "mage",
+    "excels": "Archaeology, climbing and survival",
+    "character": "Curious, fearless, stubborn",
+    "story": "An archaeologist who goes where the maps stop and reads ruins the way others read books.",
+    "armory": [{ "icon": "pistol", "name": "Twin pistols" }, { "icon": "bow", "name": "Recurve bow" }, { "icon": "pick", "name": "Climbing axe" }]
+  },
+  {
+    "username": "geralt", "name": "Geralt of Rivia", "game": "The Witcher", "gender": "Male", "home": "Unknown; trained at Kaer Morhen", "hero": "paladin",
+    "excels": "Monster lore, swordplay and signs",
+    "character": "Dry, patient, more caring than he admits",
+    "story": "A witcher of the School of the Wolf. He is not actually from Rivia; the name was one he chose.",
+    "armory": [{ "icon": "broadsword", "name": "Steel sword" }, { "icon": "pointed", "name": "Silver sword" }, { "icon": "signs", "name": "Signs" }]
+  },
+  {
+    "username": "aloy", "name": "Aloy", "game": "Horizon", "gender": "Female", "home": "The Nora Sacred Land", "hero": "mage",
+    "excels": "Tracking, archery and reading old technology",
+    "character": "Inquisitive, direct, self-reliant",
+    "story": "Cast out at birth and raised by the outcast Rost, she found a Focus and started asking what the old world was.",
+    "armory": [{ "icon": "bow", "name": "Hunter bow" }, { "icon": "spear", "name": "Spear" }, { "icon": "eye", "name": "Focus" }]
+  },
+  {
+    "username": "chief", "name": "Master Chief", "game": "Halo", "gender": "Male", "home": "Eridanus II", "hero": "knight",
+    "excels": "Tactics and composure under fire",
+    "character": "Calm, loyal, says little",
+    "story": "Spartan John-117, trained from childhood and sent wherever the odds are worst.",
+    "armory": [{ "icon": "rifle", "name": "MA5 assault rifle" }, { "icon": "blade", "name": "Energy sword" }, { "icon": "armor", "name": "Mjolnir armor" }]
+  },
+  {
+    "username": "ellie", "name": "Ellie", "game": "The Last of Us", "gender": "Female", "home": "Boston quarantine zone", "hero": "rogue",
+    "excels": "Stealth and improvising",
+    "character": "Sharp-tongued, loyal, resilient",
+    "story": "Grew up inside the quarantine walls, then crossed a ruined country with a joke book and a switchblade.",
+    "armory": [{ "icon": "knife", "name": "Switchblade" }, { "icon": "bow", "name": "Bow" }, { "icon": "longrifle", "name": "Hunting rifle" }]
+  }
+]

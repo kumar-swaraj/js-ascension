@@ -34,7 +34,26 @@ when UI files change): `scripts/review-stamp.sh garrus PASS`. The hook also scan
 | Forge | Coding-round challenges (polyfills, debounce, promises, ...) tested in your browser. |
 | Hero | Four heroes with perks (transmigrate between them any time), respawn a topic or region, reincarnate from level 5, trophies, save export / import / reset. |
 
-Progress lives in your browser's `localStorage` (key `js-ascension-v1`), not in this folder. It is stored per address, so the dev server always uses port 5180 and fails if it is busy.
+## Accounts and the database
+
+```bash
+npm run accounts   # writes .env.local with one easy account per character (once)
+npm run dev        # starts the game and its database, then sign in
+```
+
+There is no sign-up. Accounts are lines in `.env.local` (git ignores it): `JSA_ACCOUNT_<n>=username,password`.
+Sign in with the username. Six accounts are themed on game characters, with a profile and armory each (`src/data/personas.json`). Add, change or remove a line and restart the server; removing one blocks
+that sign-in but keeps its progress. Passwords are stored hashed (scrypt), and the session lasts 30 days.
+
+Saves are written to `data/game.db` (SQLite through Node's built-in `node:sqlite`, ignored by git), and the browser
+keeps a copy in `localStorage` in case a write fails. The API only answers this computer. The game needs
+`npm run dev` or `npm run preview`; a static copy of `dist/` cannot sign anyone in.
+
+```bash
+sqlite3 data/game.db "select username, json_extract(data, '$.xp') as xp from users join saves on user_id = id"
+```
+
+The browser copy is stored per address, so the dev server always uses port 5180 and fails if it is busy.
 
 The soundtrack is synthesised in the browser (`src/game/music.js`): a theme for the map, quests, boss fights and interviews,
 with layers that join as your combo grows. No audio files. Music, volume, sound effects and theme are at the top of the screen.
@@ -58,3 +77,8 @@ questions marked `"check": "output"` are executed in Node and fail if the marked
 - Output questions, codex examples and Forge solutions are executed by the verifier.
 - Concept questions and explanations were written and then reviewed by AI, not by a human expert. If one looks wrong, check MDN and fix the JSON.
 - No bank contains every question an interviewer can ask. Use the Forge and explain answers out loud as well.
+
+## Credits
+
+Weapon icons come from [game-icons.net](https://game-icons.net) (CC BY 3.0) through `react-icons`. Character names belong
+to their owners; this is a fan tribute for personal study, and no game artwork is included.

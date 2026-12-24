@@ -28,6 +28,7 @@ export const initialState = () => ({
   theme: 'dusk', // 'dusk' | 'candy'
   avatar: { cls: 'knight', name: '', chosen: false },
   rebirths: 0,
+  savedAt: 0, // when the player last changed something
 });
 
 export const dayKey = (d = new Date()) =>

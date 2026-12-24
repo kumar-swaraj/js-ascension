@@ -11,6 +11,8 @@ import { Interview } from './screens/Interview.jsx';
 import { Codex } from './screens/Codex.jsx';
 import { Forge } from './screens/Forge.jsx';
 import { Hero } from './screens/Hero.jsx';
+import { Crest } from './components/Armory.jsx';
+import { personaFor } from './game/personas.js';
 
 const NAV = [['home', 'World', MapIcon], ['interview', 'Interview', Mic], ['codex', 'Codex', BookOpen], ['forge', 'Forge', Hammer], ['hero', 'Hero', Trophy]];
 
@@ -34,9 +36,9 @@ class Boundary extends Component {
   }
 }
 
-export default function App() {
-  const store = useGameStore();
-  const { state, update, toasts } = store;
+export default function App({ user, initial, onSignOut }) {
+  const store = useGameStore(user.id, initial);
+  const { state, update, toasts, unsynced } = store;
   const [started, setStarted] = useState(false);
   const [view, setView] = useState({ screen: 'home', n: 0 });
   const [focus, setFocus] = useState(false);
@@ -61,6 +63,7 @@ export default function App() {
     navigate(screen, params);
   };
 
+  const persona = personaFor(user.username);
   const level = levelOf(state.xp);
   const into = state.xp - xpForLevel(level);
   const need = xpForLevel(level + 1) - xpForLevel(level);
@@ -80,7 +83,10 @@ export default function App() {
     return () => clearTimeout(t);
   }, [level]);
 
-  useEffect(() => { document.documentElement.dataset.theme = state.theme; }, [state.theme]);
+  useEffect(() => {
+    document.documentElement.dataset.theme = state.theme;
+    localStorage.setItem('js-ascension-theme', state.theme);
+  }, [state.theme]);
   useEffect(() => { music.setEnabled(state.music); }, [state.music]);
   useEffect(() => { music.setVolume(state.volume); }, [state.volume]);
 
@@ -123,7 +129,7 @@ export default function App() {
             ))}
           </nav>
           <div className="player">
-            <Avatar cls={state.avatar.cls} />
+            {persona ? <Crest persona={persona} size="sm" /> : <Avatar cls={state.avatar.cls} />}
             <div>
               <strong>Lv {level} · {state.avatar.name || titleOf(level)}</strong>
               <div className="bar xp"><i style={{ width: `${(into / need) * 100}%` }} /></div>
@@ -142,6 +148,8 @@ export default function App() {
         </div>
       )}
 
+      {unsynced && <p className="sync-note" role="status">{unsynced === 401 ? 'Your session ended. Your progress is kept in this browser; reload to sign in again.' : 'Could not save to the database. Your progress is kept in this browser and is sent again with your next change.'}</p>}
+
       <main key={view.n}>
         <Boundary>
           {view.screen === 'home' && <Home go={go} />}
@@ -149,7 +157,7 @@ export default function App() {
           {view.screen === 'interview' && <Interview onExit={() => go('home')} onActive={onActive} />}
           {view.screen === 'codex' && <Codex go={go} />}
           {view.screen === 'forge' && <Forge />}
-          {view.screen === 'hero' && <Hero />}
+          {view.screen === 'hero' && <Hero username={user.username} onSignOut={() => store.flush().then(onSignOut)} />}
         </Boundary>
       </main>
 
