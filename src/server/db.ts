@@ -151,7 +151,7 @@ function lock(dir: string): () => void {
   };
   if (existsSync(/* turbopackIgnore: true */ file)) {
     const pid = holder();
-    if (pid && pid !== process.pid && alive(pid)) throw new Error(`The local database is in use (process ${pid}). Stop the game first.`);
+    if (pid && pid !== process.pid && alive(pid)) throw new Error(`The local database is in use (process ${pid}). Stop the game first; if it is not running, delete ${file}.`);
     rmSync(/* turbopackIgnore: true */ file);
   }
   writeFileSync(/* turbopackIgnore: true */ file, String(process.pid), { flag: 'wx' });
@@ -175,12 +175,18 @@ export async function openLocal(dir?: string): Promise<Store> {
   if (dir) mkdirSync(dirname(/* turbopackIgnore: true */ dir), { recursive: true });
   const release = dir ? lock(dir) : () => {};
   const client = await PGlite.create(dir);
-  const db = drizzle(client);
-  await migrate(db, { migrationsFolder: migrationsFolder() });
-  return createStore(db, async () => {
+  const close = async () => {
     await client.close();
     release();
-  });
+  };
+  const db = drizzle(client);
+  try {
+    await migrate(db, { migrationsFolder: migrationsFolder() });
+  } catch (e) {
+    await close();
+    throw e;
+  }
+  return createStore(db, close);
 }
 
 export async function migrateRemote(url: string) {

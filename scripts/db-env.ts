@@ -19,6 +19,8 @@ export function announce(): boolean {
     console.log('Target: the local database.');
     return true;
   }
+  // The error from a bad URL quotes all of it, password included, so it is replaced.
+  if (!URL.canParse(remoteUrl)) throw new Error('DATABASE_URL is not a valid URL');
   const { host, pathname } = new URL(remoteUrl);
   console.log(`Target: hosted database ${pathname.slice(1)} on ${host}`);
   if (!confirmed) console.log('Nothing was written. Run again with `-- --hosted` to write to it.');

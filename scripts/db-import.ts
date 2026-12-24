@@ -28,7 +28,7 @@ try {
     console.log(`${row.username}: ${stored ? 'progress copied' : 'kept the newer progress already there'}`);
   }
   console.log(`Done: ${rows.length} accounts read.`);
-  if (remoteUrl) console.log('Now run `npm run accounts:sync` to set the passwords.');
+  if (remoteUrl) console.log('Now run `npm run accounts:sync -- --hosted` to set the passwords.');
 } finally {
   await store.close();
 }
