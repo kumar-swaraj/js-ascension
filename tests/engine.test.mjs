@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as E from '../src/game/engine.js';
-import { parseSave } from '../src/game/save.js';
+import * as E from '../src/game/engine.ts';
+import { parseSave } from '../src/game/save.ts';
 
 const bank = Array.from({ length: 40 }, (_, i) => ({ id: `q${i}`, topic: i < 20 ? 'a' : 'b', difficulty: 1 + (i % 3) }));
 

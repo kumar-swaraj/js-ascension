@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SONGS, STINGERS, eventsAt, pitch } from '../src/game/music.js';
+import { SONGS, STINGERS, eventsAt, pitch } from '../src/game/music.ts';
 
 test('every theme yields playable notes at every intensity', () => {
   for (const [name, song] of Object.entries(SONGS)) {
