@@ -1,7 +1,8 @@
 # JS Ascension
 
 A JavaScript interview game: Next.js (App Router) and strict TypeScript, Postgres through Drizzle (Neon when
-`DATABASE_URL` is set, otherwise PGlite in `data/pglite`), our own login with no sign-up.
+`DATABASE_URL` is set, otherwise PGlite in `data/pglite`), our own login with no open sign-up: accounts come from
+`.env.local` or from an invite link the owner (`kratos`) makes.
 
 @AGENTS.md
 
@@ -9,7 +10,11 @@ A JavaScript interview game: Next.js (App Router) and strict TypeScript, Postgre
 `npm run db:migrate`. Accounts: `npm run accounts:sync`. A hosted database also needs `-- --hosted`. Never run either against production without being asked.
 
 ## Branches and releases
-Work on `develop`. `main` changes only through a pull request with CI green, and only `main` deploys to Vercel.
+Work on `develop`. `main` changes only through a pull request with CI green. Vercel deploys two branches: `main` is
+production (https://js-ascension.vercel.app) and `develop` is a preview (https://js-summit.vercel.app) with its own copy
+of the database. A preview build migrates that copy by itself (`vercel-build`); production is never migrated by a
+build, so run `npm run db:migrate -- --hosted` before merging a schema change to `main` (the production build fails
+if the database is behind).
 Enable the hooks once per computer: `git config core.hooksPath .githooks`.
 
 ## Every screen size (required for any screen or component)

@@ -79,17 +79,19 @@ export const HeroPicker = ({ value, onPick }: { value: HeroClass; onPick: (cls: 
   </div>
 );
 
-type TitleProps = { onStart: (cls: HeroClass) => void; mastered: number; total: number; avatar: Save['avatar'] };
+type TitleProps = { onStart: (cls: HeroClass) => void; mastered: number; total: number; avatar: Save['avatar']; realm: string | undefined };
 
-export function TitleScreen({ onStart, mastered, total, avatar }: TitleProps) {
+export function TitleScreen({ onStart, mastered, total, avatar, realm }: TitleProps) {
   const button = useRef<HTMLButtonElement>(null);
   const [cls, setCls] = useState(avatar.cls);
   useEffect(() => button.current?.focus(), []);
   return (
     <div className="title-screen">
       <h1 className="wordmark"><span>JS</span> Ascension</h1>
+      {/* Holds its line before the name arrives, so nothing below moves. */}
+      <div className="realm-name"><span key={realm} className="swap">{realm}</span></div>
       <p>Eight regions, eight bosses, and every trick JavaScript can play on you.</p>
-      <p className="muted">{mastered ? `${mastered} of ${total} questions mastered. The climb continues.` : `${total} questions stand between you and the summit.`}</p>
+      <p className="muted progress">{mastered ? `${mastered} of ${total} questions mastered. The climb continues.` : `${total} questions stand between you and the summit.`}</p>
       {!avatar.chosen && <HeroPicker value={cls} onPick={setCls} />}
       <button ref={button} className="btn primary big" onClick={() => onStart(cls)}>Press start</button>
       <p className="muted">Headphones recommended. Music and sound can be changed at the top.</p>

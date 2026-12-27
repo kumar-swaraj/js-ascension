@@ -11,7 +11,7 @@ const store = remoteUrl ? openRemote(remoteUrl) : await openLocal(localDir);
 try {
   const write = announce();
   const wanted = new Set(accounts.map((a) => a.username.toLowerCase()));
-  const dropped = (await store.activeUsernames()).filter((name) => !wanted.has(name.toLowerCase()));
+  const dropped = (await store.listedUsernames()).filter((name) => !wanted.has(name.toLowerCase()));
   if (dropped.length) console.log(`Not in .env.local, so sign-in is turned off for: ${dropped.join(', ')}`);
   if (write) {
     await store.syncAccounts(accounts);

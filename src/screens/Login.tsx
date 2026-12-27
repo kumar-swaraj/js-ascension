@@ -1,10 +1,10 @@
 import type { Persona } from '../game/types.ts';
 import { useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { Eye, EyeOff } from 'lucide-react';
 import { PERSONAS, personaFor } from '../game/personas.ts';
 import { Crest, ICONS } from '../components/Armory.tsx';
 import { Backdrop } from '../components/Overlays.tsx';
+import { PasswordField } from '../components/PasswordField.tsx';
 import { EASE, SPRING } from '../game/motion.ts';
 
 // On touch, focusing the password would throw the keyboard up over the character select.
@@ -44,7 +44,6 @@ type Props = { error: string; busy: boolean; lastUser: string | null; onSubmit: 
 export function Login({ error, busy, lastUser, onSubmit }: Props) {
   const [name, setName] = useState(lastUser ?? PERSONAS[0]!.username);
   const [password, setPassword] = useState('');
-  const [shown, setShown] = useState(false);
   const persona = personaFor(name.trim());
   // Typing another name keeps the last character on the table.
   const [featured, setFeatured] = useState(persona ?? PERSONAS[0]!);
@@ -55,7 +54,7 @@ export function Login({ error, busy, lastUser, onSubmit }: Props) {
       <Backdrop world={featured.username} />
       <header>
         <h1 className="wordmark"><span>JS</span> Ascension</h1>
-        <p>Pick your character. Enter the password. Climb.</p>
+        <p>Type your username or pick a character. Enter the password. Climb.</p>
       </header>
       <div className="table">
         <div className="stage" aria-live="polite">
@@ -89,15 +88,7 @@ export function Login({ error, busy, lastUser, onSubmit }: Props) {
               <label htmlFor="username">Username</label>
               <input id="username" type="text" name="username" autoComplete="username" autoCapitalize="none" spellCheck="false" required value={name} onChange={(e) => setName(e.target.value)} />
             </div>
-            <div className="field">
-              <label htmlFor="password">Password</label>
-              <span className="password">
-                <input id="password" type={shown ? 'text' : 'password'} name="password" autoComplete="current-password" autoFocus={hasMouse()} required value={password} onChange={(e) => setPassword(e.target.value)} />
-                <button type="button" className="reveal" aria-pressed={shown} aria-label="Show password" onClick={() => setShown(!shown)}>
-                  {shown ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
-                </button>
-              </span>
-            </div>
+            <PasswordField label="Password" id="password" name="password" autoComplete="current-password" autoFocus={hasMouse()} required value={password} onChange={(e) => setPassword(e.target.value)} />
             <p className="nudge" role="alert">{error}</p>
             <button className="btn primary" disabled={busy}>{busy ? 'Signing in…' : 'Enter the game'}</button>
           </form>

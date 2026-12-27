@@ -8,7 +8,7 @@ js-ascension-save*.json
 /data/*
 *.db
 *.db-*
-# The one database that travels with this private repo (accounts and progress).
+# The one database in the repo: the old SQLite file, kept as the source for `npm run db:import`.
 !/data/game.db
 
 # Next.js

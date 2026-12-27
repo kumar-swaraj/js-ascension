@@ -73,7 +73,8 @@ nav button.on { color: var(--text); }
 .center > .btn, .row.center > .btn { justify-self: center; }
 .btn:hover:not(:disabled) { border-color: var(--edge); }
 .btn:active:not(:disabled) { transform: translateY(2px); border-bottom-width: 2px; }
-.btn:disabled { opacity: .45; }
+.btn:disabled, .btn[aria-disabled='true'] { opacity: .45; }
+.btn[aria-disabled='true'] { cursor: default; }
 .btn.primary { background: var(--accent); border-color: var(--lip); color: var(--on-accent); font-weight: 700; }
 .btn.primary:hover:not(:disabled) { border-color: var(--lip); box-shadow: 0 8px 18px var(--shadow); translate: 0 -2px; }
 .btn.ghost { background: transparent; }
@@ -240,6 +241,12 @@ details ul { margin-top: 8px; display: grid; gap: 6px; font-size: .92rem; }
 .roster-card .crest { width: 48px; height: 48px; font-size: 30px; }
 .roster-card strong { font: 700 .92rem var(--display); }
 .roster-card:hover { border-color: var(--edge); }
+.persona-pick .roster-card[aria-pressed='true'] { border-color: var(--gold); }
+@media (min-width: 700px) { .persona-pick { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+/* A persona change fades with its world instead of swapping in one frame. */
+.crest { transition: background-color 500ms ease; }
+.swap, .crest > svg { animation: swap 500ms ease; }
+@keyframes swap { from { opacity: 0; } }
 .roster-card[aria-pressed='true'] { background: var(--raise); box-shadow: 0 10px 18px var(--shadow); }
 /* The accent frame glides from card to card. */
 .pick { position: absolute; inset: -2px; border: 2px solid var(--accent); border-radius: 12px; pointer-events: none; }
@@ -283,7 +290,8 @@ details ul { margin-top: 8px; display: grid; gap: 6px; font-size: .92rem; }
 .avatar.mage { background: var(--cream); }
 .avatar.rogue { background: var(--sage); }
 .avatar.paladin { background: #ff9a86; }
-.heroes { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); width: 100%; max-width: 780px; }
+.heroes { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); width: 100%; }
+.title-screen .heroes { max-width: 780px; }
 .heroes .zone { justify-items: center; text-align: center; }
 .zone.picked { border-color: var(--gold); background: var(--raise); }
 .respawn { padding: 10px 0; }
@@ -354,6 +362,37 @@ details[open] > :not(summary), .method.open > :not(.method-head), .why, .explain
   h1 { font-size: 1.55rem; }
 }
 
+/* ---------- invites and passwords ---------- */
+.join .hero-card .ticket { font-size: 88px; width: 88px; height: 88px; align-self: center; }
+.join .hand { grid-template-columns: minmax(0, 1fr); align-content: center; }
+.join .hero-card { grid-template-rows: none; align-content: center; }
+.join .link { justify-self: center; }
+.join .reload { display: none; text-align: center; }
+/* A spent link has no invite to show: one centred column. */
+.join .spent { width: min(420px, 100%); text-align: center; }
+.invite-note { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; padding: 10px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left)); background: var(--raise); border-bottom: 1px solid var(--edge); text-align: center; }
+.change-password .login { max-width: 420px; margin-top: 10px; }
+/* With the width for it, the three boxes share a row instead of running down one side of the card. */
+@media (min-width: 700px) {
+  .change-password .login { max-width: none; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+  .change-password .login > :not(.field) { grid-column: 1 / -1; }
+  .change-password .login .btn { justify-self: start; }
+}
+.login .nudge.ok { color: var(--good); }
+.login input[aria-invalid='true'] { border-color: var(--bad); }
+.login .field .muted { line-height: 1.3; }
+.invites .fresh { display: grid; gap: 6px; }
+.invites label { font-weight: 700; }
+.invites input { flex: 1 1 240px; min-width: 0; height: 44px; background: var(--code-bg); border: 1px solid var(--edge); border-radius: 10px; padding: 0 14px; font-family: var(--mono); font-size: .85rem; text-overflow: ellipsis; }
+.invites ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); column-gap: 10px; }
+/* The space between rows is inside each one, so a closing row takes it along. */
+.invites .invite { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--raise); }
+.invites ul:has(li) { margin-bottom: -10px; }
+.invite > span { display: grid; }
+/* Wide enough for both labels, so arming it does not move it from under the finger. */
+.invite .btn { min-width: 7em; }
+.invites .said { color: var(--good); font-weight: 700; animation: rise var(--smooth) var(--ease); }
+
 /* ---------- every screen size (rules in CLAUDE.md) ---------- */
 a { color: var(--ring); }
 
@@ -382,13 +421,30 @@ a { color: var(--ring); }
   .login .field { gap: 2px; }
 }
 
+@media (max-width: 640px) {
+  .join .stage { display: none; }
+  .join .reload { display: block; }
+  .invites .fresh .row .btn { flex: 1 1 100%; }
+}
+/* The account form in two columns where height is short. */
+@media (max-height: 500px) and (min-width: 560px) {
+  .join .login { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; align-items: start; }
+  .join .login:not(.spent) > :is(.note, .link, .reload) { grid-column: 1 / -1; }
+  .join .login > .note { order: 1; }
+  .join .login > .link { order: 2; }
+  .join .login > .reload { display: block; order: 3; }
+  /* The button sits level with the box beside it. */
+  .join .login:not(.spent) > .btn { align-self: end; min-height: 48px; height: 48px; }
+  .join .login.spent { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* Fingers: 44px targets, no keyboard hints, and no zoom when a field takes focus on iOS. */
 @media (pointer: coarse) {
   .logo, .btn, .link, nav button, .method-head, summary, input[type='text'], input[type='password'], input[type='search'], select { min-height: 44px; }
   summary { align-content: center; }
   .icon-btn { width: 44px; height: 44px; }
   .settings input { height: 44px; }
-  input, select, textarea, textarea.editor { font-size: 16px; }
+  input, select, textarea, textarea.editor, .invites input { font-size: 16px; }
   .key-hint { display: none; }
 }
 
@@ -438,5 +494,158 @@ html { scroll-padding-top: 145px; }
 /* First run on a phone held sideways: the class picker keeps its perks, the flavour lines give way to Press start. */
 @media (max-height: 440px) and (min-width: 560px) {
   .title-screen:has(.heroes) { gap: 6px; }
-  .title-screen:has(.heroes) > p:not(:nth-of-type(2)) { display: none; }
+  .title-screen:has(.heroes) > p:not(.progress) { display: none; }
+}
+
+/* ---------- ascension ---------- */
+.realm-name { font: 700 1.25rem/1.3 var(--display); color: var(--gold); min-height: 1.3em; }
+h1.realm-name { font-size: 1.25rem; }
+.tally { font: 700 1.9rem/1.2 var(--display); font-variant-numeric: tabular-nums; text-wrap: balance; }
+.tally small { font-size: 1rem; color: var(--muted); font-weight: 500; }
+.ascension { display: grid; gap: 22px; }
+.ascension > * { min-width: 0; }
+.hero > .ascension { flex: 1 0 100%; min-width: 0; }
+
+.rank-card { grid-template-columns: auto minmax(0, 1fr); align-items: center; align-content: start; gap: 14px 22px; }
+.rank-card > :is(.rank-head, .rank-trial, .rank-next, .ladder) { grid-column: 2; }
+/* The seal runs beside as many rows as there are, and no more: an empty one would pad the bottom. */
+.rank-card { --rows: 3; }
+.rank-card:has(.rank-trial) { --rows: 4; }
+.rank-card:not(:has(.rank-next)) { --rows: 2; }
+.seal-block { grid-column: 1; grid-row: 1 / span var(--rows); align-self: start; display: grid; justify-items: center; gap: 6px; }
+.seal-block figcaption { font-size: .85rem; color: var(--muted); }
+/* The letter grade is the game's signature, so the rank is stamped as one. */
+.rank-seal { display: grid; place-items: center; width: 108px; height: 108px; border: 2px solid var(--gold); border-radius: 14px; box-shadow: inset 0 0 0 5px var(--panel), inset 0 0 0 6px var(--line); }
+.rank-seal strong { display: flex; align-items: center; gap: 2px; font: 700 3.4rem/1 var(--display); color: var(--gold); }
+/* Beside the letter and level with its middle: a step within the rank, not a power or a minus off a score. */
+.rank-seal small { font-size: .46em; font-weight: 600; color: var(--muted); }
+.rank-seal.long strong { font-size: 2.3rem; }
+@keyframes stamp { from { opacity: 0; transform: scale(2.1) rotate(-14deg); } 55% { opacity: 1; transform: scale(.9) rotate(2deg); } }
+.rank-head { display: grid; gap: 4px; }
+.rank-trial { justify-self: start; }
+.ladder { list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; max-width: 420px; padding-bottom: 10px; }
+.ladder li { position: relative; display: grid; place-items: center; min-height: 30px; border: 1px solid var(--line); border-radius: 6px; font: 700 .85rem var(--display); color: var(--muted); }
+.ladder li.past { border-color: var(--gold); color: var(--gold); }
+.ladder li.now { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+/* A rank that opens a realm carries a keystone under it. */
+.ladder li.gate::after { content: ''; position: absolute; left: 50%; bottom: -10px; width: 6px; height: 6px; margin-left: -3px; background: var(--gold); rotate: 45deg; }
+.rank-next { display: grid; gap: 8px; }
+.needs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 10px 24px; }
+.need { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; font-size: .92rem; }
+.need b { font-variant-numeric: tabular-nums; }
+.need .bar { grid-column: 1 / -1; }
+.need .bar i { background: var(--gold); }
+
+/* The realms as one road: down the page on a phone, across it from a tablet up. */
+.path { list-style: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.stop { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; align-content: start; padding-left: 30px; min-width: 0; animation: rise var(--smooth) var(--ease) backwards; }
+/* The road, from this stop's marker to the next one's. */
+.stop:not(:last-child)::before { content: ''; position: absolute; left: 7px; top: 24px; bottom: -28px; width: 2px; background: var(--line); }
+.stop.open:has(+ .open)::before { background: var(--gold); }
+.stop::after { content: ''; position: absolute; left: 2px; top: 10px; width: 12px; height: 12px; border: 2px solid var(--edge); border-radius: 3px; background: var(--bg); rotate: 45deg; }
+.stop.open::after { border-color: var(--gold); background: var(--gold); }
+.stop.beyond::after { width: 8px; height: 8px; left: 4px; border-color: var(--line); }
+.stop h3 { font-size: 1.15rem; min-height: 1.6em; overflow-wrap: anywhere; }
+.stop p { min-height: 3.2em; }
+.stop.next h3 { letter-spacing: .12em; }
+.horizon { position: relative; height: auto; aspect-ratio: 5 / 2; border-radius: 10px; overflow: hidden; }
+.horizon-art { display: block; width: 100%; height: 100%; }
+.open .horizon { background: color-mix(in oklab, var(--glow) 55%, var(--panel)); border: 1px solid var(--edge); }
+.open .horizon .sun { fill: var(--gold); }
+.open .horizon .far { fill: color-mix(in oklab, var(--glow) 45%, var(--near)); }
+.open .horizon .near { fill: var(--near); }
+/* Sealed: only the shape against the dark, behind a shut gate. */
+.next .horizon { background: var(--panel); border: 1px solid var(--line); }
+.next .horizon .sun { display: none; }
+.next .horizon .far { fill: var(--raise); }
+.next .horizon .near { fill: var(--track); }
+.gate-stamp { position: absolute; left: 50%; bottom: 0; translate: -50% 0; display: grid; place-items: center; height: 76%; aspect-ratio: 6 / 7; padding-top: 8px; border: 3px solid var(--edge); border-bottom: 0; border-radius: 999px 999px 0 0; background: var(--bg); font: 700 1.6rem var(--display); color: var(--muted); }
+.next:is(.ready, .running) .horizon, .next:is(.ready, .running) .gate-stamp { border-color: var(--gold); }
+.next:is(.ready, .running) .gate-stamp { color: var(--gold); }
+.faint path { fill: var(--line); opacity: .7; }
+/* The height of the others, so the words under all three line up. */
+.beyond .horizon { border: 1px solid transparent; border-radius: 0; }
+.waiting .horizon { background: var(--panel); border: 1px solid var(--line); }
+
+.trial-card { max-width: 560px; width: 100%; margin: 0 auto; justify-items: center; }
+.trial-card[tabindex]:focus-visible, .trial-question:focus-visible, .report:focus-visible { outline-color: transparent; }
+.trial-head { display: grid; gap: 4px; }
+.trial-card .rules { list-style: none; padding: 0; display: grid; gap: 4px; }
+.trial-card .nudge { overflow-wrap: anywhere; }
+.trial-question { border-radius: 14px; }
+.score-stamp { padding: 6px 22px; border: 3px solid var(--bad); border-radius: 12px; rotate: -4deg; animation: stamp 600ms cubic-bezier(.2, .9, .25, 1) backwards; }
+.score-stamp.passed { border-color: var(--gold); }
+.score-stamp.passed .grade { color: var(--gold); }
+.score-stamp .grade { animation: none; font-size: 4rem; }
+.score-stamp small { font-size: 1.5rem; color: var(--muted); }
+/* A flex column, so the clock can stick to the top of the whole run. */
+.trial-run { display: flex; flex-direction: column; }
+.trial-run > .btn { align-self: flex-start; }
+.trial-run .hud { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 4; padding: 8px 0; background: var(--bg); }
+html:has(.trial-run) { scroll-padding-top: 76px; }
+
+.said { color: var(--good); font-weight: 700; }
+.players ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 10px; align-items: start; }
+.member { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--raise); }
+.member > strong { overflow-wrap: anywhere; }
+.access { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.access > span { display: grid; min-width: 0; }
+/* Wide enough for every label, so arming it does not move it from under the finger. */
+.access .btn { min-width: 7em; }
+/* An armed button is about to act, and looks it. */
+.btn[data-armed], .btn.ghost[data-armed] { background: var(--bad-bg); border-color: var(--bad); color: var(--text); font-weight: 700; }
+.btn[data-armed='gold'], .btn.ghost[data-armed='gold'] { background: color-mix(in oklab, var(--gold) 24%, var(--panel)); border-color: var(--gold); }
+.kept { display: grid; gap: 8px; }
+.kept ul { list-style: none; padding: 0; display: grid; gap: 8px; }
+.kept li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--raise); }
+.kept li > span:first-child { display: grid; min-width: 0; }
+.kept .btn { min-width: 7em; }
+.toast.plain { border-color: var(--edge); max-width: 320px; }
+
+@media (min-width: 560px) {
+  .path { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  .stop { padding: 26px 0 0; }
+  .stop:not(:last-child)::before { left: 18px; top: 7px; bottom: auto; right: -18px; width: auto; height: 2px; }
+  .stop::after { left: 2px; top: 2px; }
+  .stop.beyond::after { left: 4px; top: 4px; }
+}
+/* Tablets: the realm takes the first row, so the two cards after it share the next without a gap. */
+@media (min-width: 641px) and (max-width: 900px) {
+  .hero > .card:first-of-type { flex-basis: 100%; }
+}
+/* With the trial under it the realm has a row to itself, so its button sits beside the words, not under them. */
+@media (min-width: 641px) {
+  .hero.waiting-trial > .card:first-of-type { grid-template-columns: minmax(0, 1fr) auto; column-gap: 32px; }
+  .hero.waiting-trial > .card:first-of-type > * { grid-column: 1; }
+  .hero.waiting-trial > .card:first-of-type > .btn { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
+}
+
+@media (max-width: 640px) {
+  .trial-card .trial-actions { flex-direction: column; align-self: stretch; width: 100%; }
+  .trial-card .trial-actions > .btn { justify-self: stretch; align-self: stretch; }
+}
+@media (max-width: 480px) {
+  .rank-card { gap: 12px 14px; padding: 18px 16px; }
+  .rank-card > :is(.rank-trial, .rank-next, .ladder) { grid-column: 1 / -1; }
+  .seal-block { grid-row: 1; }
+  .rank-seal { width: 76px; height: 76px; }
+  .rank-seal strong { font-size: 2.4rem; }
+  .rank-seal.long strong { font-size: 1.6rem; }
+  .rank-trial { justify-self: stretch; }
+}
+@media (max-height: 500px) {
+  .trial-card { padding: 14px 22px; gap: 6px; }
+  .score-stamp .grade { font-size: 2.6rem; }
+  /* The sound controls would take a row of their own above the clock. */
+  body:has(.trial-run) .focus-bar { display: none; }
+}
+/* A phone on its side: the words on the left, the buttons beside them, so Begin is on screen. */
+@media (max-height: 500px) and (min-width: 560px) {
+  .trial-card.intro { max-width: 700px; grid-template-columns: minmax(0, 1fr) auto; column-gap: 22px; justify-items: start; text-align: left; }
+  .trial-card.intro > * { grid-column: 1; }
+  .trial-card.intro > .trial-actions { grid-column: 2; grid-row: 1 / span 3; flex-direction: column; align-self: center; }
+  .trial-card.intro > .trial-actions > .btn { align-self: stretch; }
+  .trial-card.intro > .note { grid-column: 1 / -1; }
+  .trial-run { max-width: 900px; }
+  .trial-run .options { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 }

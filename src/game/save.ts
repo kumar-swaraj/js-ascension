@@ -14,6 +14,8 @@ export const parseSave = (text: string): Save => {
   const save = { ...base, ...data };
   save.avatar = { ...base.avatar, ...save.avatar };
   if (!Object.hasOwn(HEROES, save.avatar.cls)) save.avatar.cls = base.avatar.cls;
+  if (typeof save.avatar.name !== 'string') save.avatar.name = base.avatar.name;
+  if (typeof save.avatar.persona !== 'string') delete save.avatar.persona;
   save.volume = Math.min(1, Math.max(0, save.volume));
   return save;
 };

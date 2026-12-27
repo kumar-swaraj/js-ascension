@@ -1,6 +1,5 @@
 #!/bin/sh
-# main changes only through a pull request. GitHub cannot enforce that for a private repository on the
-# free plan, so this stops a direct push from a computer that has the hooks enabled.
+# main changes only through a pull request. GitHub enforces that too; this stops the mistake before the push.
 while read -r _local _sha remote _old; do
   if [ "$remote" = "refs/heads/main" ]; then
     echo "pre-push: main takes changes through a pull request from develop (gh pr create --base main)" >&2

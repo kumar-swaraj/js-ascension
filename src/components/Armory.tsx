@@ -15,13 +15,13 @@ export const ICONS: Record<string, IconType> = {
 // A character's avatar: a crest of the weapon they are known for.
 export function Crest({ persona, size = 'md' }: { persona: Persona; size?: 'sm' | 'md' | 'lg' }) {
   const Icon = ICONS[persona.armory[0]!.icon]!;
-  return <span className={`crest ${size} crest-${persona.username}`} aria-hidden><Icon /></span>;
+  return <span className={`crest ${size} crest-${persona.username}`} aria-hidden><Icon key={persona.username} /></span>;
 }
 
 export function PersonaCard({ persona }: { persona: Persona }) {
   const facts = [['Game', persona.game], ['Gender', persona.gender], ['Home', persona.home], ['Excels at', persona.excels], ['Character', persona.character]];
   return (
-    <section className="card persona">
+    <section key={persona.username} className="card persona swap">
       <div className="row">
         <Crest persona={persona} size="lg" />
         <h3>{persona.name}</h3>
