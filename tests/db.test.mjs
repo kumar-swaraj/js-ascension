@@ -7,46 +7,14 @@ import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { INVITE_MS, missingMigrations, openLocal } from '../src/server/db.ts';
-import { createApi } from '../src/server/api.ts';
 import { hashPassword, parseAccounts } from '../src/server/accounts.ts';
 import { addressGroup, takeAttempt } from '../src/server/limit.ts';
 import { endpointId, pickTarget, previewRefusal } from '../src/server/target.ts';
-import { HEROES, initialState } from '../src/game/engine.ts';
-import { newest, readSave } from '../src/game/cache.ts';
+import { HEROES } from '../src/game/engine.ts';
+import { readSave } from '../src/game/cache.ts';
+import { openReplica } from '../src/game/sync.ts';
+import { ADA, BOB, KRATOS, NEW_PASSWORD, join, save, signedIn, start, withOwner, write } from './helpers.mjs';
 import PERSONAS from '../src/data/personas.json' with { type: 'json' };
-
-const save = (xp, savedAt) => ({ ...initialState(), xp, savedAt });
-const ADA = { username: 'ada', password: 'test-only-ada' };
-const BOB = { username: 'bob', password: 'test-only-bob' };
-const KRATOS = { username: 'kratos', password: 'test-only-kratos' };
-const NEW_PASSWORD = 'test-only-newcomer';
-const ROUTES = {
-  'GET /me': 'me', 'POST /login': 'login', 'POST /logout': 'logout', 'PUT /save': 'putSave', 'POST /password': 'changePassword',
-  'GET /invites': 'listInvites', 'POST /invites': 'createInvite', 'DELETE /invites': 'revokeInvite',
-  'POST /invites/check': 'checkInvite', 'POST /invites/accept': 'acceptInvite',
-};
-
-async function start(t, accounts = [ADA, BOB], options) {
-  const db = await openLocal();
-  await db.syncAccounts(accounts);
-  const api = createApi(async () => db, options);
-  t.after(() => db.close());
-  // A client keeps its own cookie, like a browser.
-  const client = () => {
-    let jar = '';
-    return async (method, path, data, headers = {}) => {
-      const res = await api[ROUTES[`${method} ${path}`]](new Request(`http://localhost:5180/api${path}`, {
-        method,
-        headers: { host: 'localhost:5180', ...(method === 'GET' ? {} : { 'Content-Type': 'application/json' }), Cookie: jar, ...headers },
-        body: data === undefined ? undefined : typeof data === 'string' ? data : JSON.stringify(data),
-      }));
-      const set = res.headers.get('set-cookie');
-      if (set) jar = set.split(';')[0];
-      return { status: res.status, body: await res.json(), cookie: set };
-    };
-  };
-  return { db, client };
-}
 
 test('sign in by username, save, read back and sign out', async (t) => {
   const api = await start(t);
@@ -57,7 +25,7 @@ test('sign in by username, save, read back and sign out', async (t) => {
   assert.equal(signed.body.save, null);
   assert.match(signed.cookie, /HttpOnly; SameSite=Strict/);
   const userId = signed.body.user.id;
-  assert.equal((await call('PUT', '/save', { userId, save: save(70, 5) })).body.stored, true);
+  assert.equal((await call('PUT', '/save', write(userId, save(70, 5)))).body.stored, true);
   assert.equal((await call('GET', '/me')).body.save.xp, 70);
   assert.equal((await api.client()('POST', '/login', { username: 'ada', password: ADA.password })).body.save.xp, 70);
   await call('POST', '/logout', { userId: 'someone-else' });
@@ -66,18 +34,23 @@ test('sign in by username, save, read back and sign out', async (t) => {
   assert.equal((await call('GET', '/me')).status, 401);
 });
 
-test('accounts cannot write each other, and an older save never wins', async (t) => {
+test('accounts cannot write each other, and a write built on an older revision never wins', async (t) => {
   const api = await start(t);
   const ada = api.client();
   const bob = api.client();
   const adaId = (await ada('POST', '/login', { username: 'ada', password: ADA.password })).body.user.id;
   await bob('POST', '/login', { username: 'bob', password: BOB.password });
-  await ada('PUT', '/save', { userId: adaId, save: save(50, 9) });
-  assert.equal((await bob('PUT', '/save', { userId: adaId, save: save(1, 99) })).status, 409);
+  assert.deepEqual((await ada('PUT', '/save', write(adaId, save(50, 9)))).body, { stored: true, revision: 1 });
+  assert.equal((await bob('PUT', '/save', write(adaId, save(1, 99), 1))).status, 409);
   assert.equal((await bob('GET', '/me')).body.save, null);
-  assert.equal((await ada('PUT', '/save', { userId: adaId, save: save(1, 3) })).body.stored, false);
-  assert.equal((await ada('PUT', '/save', { userId: adaId, save: { v: 2 } })).status, 400);
+  // Built on nothing, though newer by the clock: refused, and told what is there.
+  const stale = (await ada('PUT', '/save', write(adaId, save(1, 99), 0, 'other-device'))).body;
+  assert.equal(stale.stored, false);
+  assert.equal(stale.revision, 1);
+  assert.equal(stale.save.xp, 50);
+  assert.equal((await ada('PUT', '/save', write(adaId, { v: 2 }, 1))).status, 400);
   assert.equal((await ada('GET', '/me')).body.save.xp, 50);
+  assert.equal((await ada('GET', '/me')).body.revision, 1);
 });
 
 test('wrong passwords, unknown names and foreign pages are refused; there is no sign-up', async (t) => {
@@ -105,7 +78,7 @@ test('changing or removing an account ends its sessions and keeps its progress',
   const api = await start(t);
   const call = api.client();
   const userId = (await call('POST', '/login', { username: 'ada', password: ADA.password })).body.user.id;
-  await call('PUT', '/save', { userId, save: save(40, 2) });
+  await call('PUT', '/save', write(userId, save(40, 2)));
   await api.db.syncAccounts([BOB]);
   assert.equal((await call('GET', '/me')).status, 401);
   assert.equal(await api.db.verifyLogin('ada', ADA.password), null);
@@ -120,10 +93,13 @@ test('account lines are validated', () => {
   assert.throws(() => parseAccounts({ JSA_ACCOUNT_1: 'ada,short' }));
 });
 
-test('the newest copy of a save wins, and a broken cache is set aside', () => {
-  assert.equal(newest(save(1, 5), save(2, 9)).xp, 2);
-  assert.equal(newest(save(1, 9), save(2, 5)).xp, 1);
-  assert.equal(newest(null, null, { name: 'Ada', cls: 'rogue' }).avatar.cls, 'rogue');
+test('a copy with nothing to send gives way to the server, and a broken cache is set aside', () => {
+  const cached = (value, synced) => ({ save: value, sync: { base: 1, from: 1, id: 'a', synced }, own: true });
+  const open = (server, local) => openReplica({ save: server, revision: 2 }, local, {}, 'b').save.xp;
+  assert.equal(open(save(1, 5), cached(save(2, 9), 9)), 1);
+  assert.equal(open(save(1, 5), cached(save(2, 9), 7)), 2);
+  assert.equal(open(null, cached(save(2, 9), 9)), 2);
+  assert.equal(openReplica({ save: null, revision: 0 }, null, { name: 'Ada', cls: 'rogue' }, 'a').save.avatar.cls, 'rogue');
   const store = new Map([['k', '{broken']]);
   const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) };
   assert.equal(readSave(storage, 'k'), null);
@@ -196,8 +172,12 @@ test('a save comes back exactly as written, and import never replaces an account
   assert.ok(await db.verifyLogin('ada', ADA.password));
   assert.equal(await db.importUser({ id: 'old-cy', username: 'cy', passwordHash: null }), 'old-cy');
   const written = { z: 1, a: '\u0000', savedAt: 1700000000000 };
-  await db.putSave(id, written, written.savedAt);
+  await db.putSave(id, written, written.savedAt, 0, 'device');
   assert.equal(JSON.stringify(await db.getSave(id)), JSON.stringify(written));
+  // The import from the old database never replaces newer progress.
+  assert.equal(await db.importSave(id, { ...written, savedAt: 1 }, 1), false);
+  assert.equal(await db.importSave(id, written, written.savedAt), true);
+  assert.equal((await db.readSave(id)).revision, 2);
 });
 
 test('sessions expire and end when the password changes; names cannot repeat', async (t) => {
@@ -237,23 +217,6 @@ test('hosted limits follow x-real-ip and ignore x-forwarded-for', async (t) => {
   assert.equal((await from('203.0.113.1', '198.51.100.99')).status, 429);
   assert.equal((await from('203.0.113.2', '198.51.100.99')).status, 401);
 });
-
-// A signed-in client, and its user.
-async function signedIn(api, account) {
-  const call = api.client();
-  const res = await call('POST', '/login', { username: account.username, password: account.password });
-  assert.equal(res.status, 200);
-  return { call, user: res.body.user, token: res.cookie.split(';')[0].split('=')[1] };
-}
-
-const join = (api, token, username, password = NEW_PASSWORD) => api.client()('POST', '/invites/accept', { token, username, password });
-
-async function withOwner(t) {
-  const api = await start(t, [KRATOS, ADA]);
-  const owner = await signedIn(api, KRATOS);
-  const invite = async () => (await owner.call('POST', '/invites', {})).body;
-  return { api, owner, invite };
-}
 
 test('only an owner can create, list or revoke invites, whatever the browser says', async (t) => {
   const { api, owner, invite } = await withOwner(t);
@@ -542,9 +505,9 @@ test('the production check names the migrations a database has not run', async (
   const client = await PGlite.create();
   t.after(() => client.close());
   const read = (query) => client.query(query);
-  assert.deepEqual(await missingMigrations(read), ['0000_flawless_korg', '0001_invites']);
+  assert.deepEqual(await missingMigrations(read), ['0000_flawless_korg', '0001_invites', '0002_realms']);
   await migrate(drizzle(client), { migrationsFolder: fileURLToPath(new URL('../drizzle', import.meta.url)) });
   assert.deepEqual(await missingMigrations(read), []);
   await client.exec('delete from drizzle.__drizzle_migrations where created_at = (select max(created_at) from drizzle.__drizzle_migrations)');
-  assert.deepEqual(await missingMigrations(read), ['0001_invites']);
+  assert.deepEqual(await missingMigrations(read), ['0002_realms']);
 });

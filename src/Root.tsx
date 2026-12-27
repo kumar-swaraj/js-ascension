@@ -2,16 +2,21 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import * as api from './game/api.ts';
 import { FADE, useCollapse } from './game/motion.ts';
-import { cacheKey, newest, readSave } from './game/cache.ts';
+import { cacheKey, keepCopy, readSave } from './game/cache.ts';
+import { openReplica } from './game/sync.ts';
 import { personaFor } from './game/personas.ts';
 import { Login } from './screens/Login.tsx';
 import { Join } from './screens/Join.tsx';
 import App from './App.tsx';
 
-const sessionFor = ({ user, save }: api.Session) => {
+const sessionFor = ({ user, save, revision }: api.Session) => {
   const persona = personaFor(user.username);
   const hero = persona ? { name: persona.name, cls: persona.hero } : { name: user.username };
-  return { user, initial: newest(save, readSave(localStorage, cacheKey(user.id)), hero) };
+  const key = cacheKey(user.id);
+  const { aside, ...initial } = openReplica({ save, revision }, readSave(localStorage, key), hero, crypto.randomUUID());
+  // Before the game writes over the browser's copy. Only a copy that was really stored is spoken of.
+  const arrived = aside ? keepCopy(localStorage, key, aside) : false;
+  return { user, initial, arrived };
 };
 
 // An invite token rides in the fragment, which a browser never sends to any server.
@@ -96,7 +101,7 @@ export default function Root() {
                 </motion.div>
               )}
             </AnimatePresence>
-            <App user={session.user} initial={session.initial} onSignOut={signOut} />
+            <App user={session.user} initial={session.initial} arrived={session.arrived} onSignOut={signOut} />
           </motion.div>
         ) : (
           <motion.div key={invite === null ? 'signed-out' : `invite-${invite}`} {...FADE}>

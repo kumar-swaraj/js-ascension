@@ -24,7 +24,7 @@ try {
     if (id !== row.id) console.warn(`${row.username}: already exists with another id, so progress kept only in a browser will not be found.`);
     if (!row.data) continue;
     const save = parseSave(row.data);
-    const stored = await store.putSave(id, save, save.savedAt);
+    const stored = await store.importSave(id, save, save.savedAt);
     console.log(`${row.username}: ${stored ? 'progress copied' : 'kept the newer progress already there'}`);
   }
   console.log(`Done: ${rows.length} accounts read.`);

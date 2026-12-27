@@ -1,6 +1,6 @@
 // The Postgres tables. After a change: `npm run db:generate`, then `npm run db:migrate`.
 import { sql } from 'drizzle-orm';
-import { bigint, integer, json, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { bigint, boolean, integer, json, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 
 export const users = pgTable(
   'users',
@@ -32,7 +32,41 @@ export const saves = pgTable('saves', {
   // `json`, not `jsonb`: a save comes back exactly as it was written, key order included.
   data: json('data').$type<Record<string, unknown>>().notNull(),
   savedAt: bigint('saved_at', { mode: 'number' }).notNull(),
+  // Goes up with every write. A write must name the one it was built on, so a device that is behind cannot
+  // overwrite a newer one.
+  revision: integer('revision').notNull().default(0),
+  // Picked by the browser that wrote last, so it can tell its own write when the answer never reached it.
+  writeId: text('write_id'),
 });
+
+// Realms opened for a player, or closed to one by the owner ('removed'). The first realm is everyone's and the
+// owner has all of them: neither needs a row.
+export const realmAccess = pgTable(
+  'realm_access',
+  {
+    userId: userId(),
+    realmId: text('realm_id').notNull(),
+    how: text('how').$type<'trial' | 'granted' | 'removed'>().notNull(),
+    grantedAt: bigint('granted_at', { mode: 'number' }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.realmId] })],
+);
+
+export const trialAttempts = pgTable(
+  'trial_attempts',
+  {
+    id: text('id').primaryKey(),
+    userId: userId(),
+    realmId: text('realm_id').notNull(),
+    questionIds: json('question_ids').$type<string[]>().notNull(),
+    expiresAt: bigint('expires_at', { mode: 'number' }).notNull(),
+    // Null while it is running. Set once, so there is one submission per attempt.
+    finishedAt: bigint('finished_at', { mode: 'number' }),
+    passed: boolean('passed'),
+  },
+  // One running attempt per player and realm.
+  (t) => [uniqueIndex('trial_attempts_running').on(t.userId, t.realmId).where(sql`${t.finishedAt} is null`)],
+);
 
 export const loginAttempts = pgTable('login_attempts', {
   key: text('key').primaryKey(),

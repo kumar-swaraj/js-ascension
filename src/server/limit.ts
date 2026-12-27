@@ -7,6 +7,7 @@ const PAIR = 5; // one account from one address, per minute
 const ADDRESS = 20; // every account from one address, per minute
 const ACCOUNT = 30; // one account from everywhere, per 15 minutes
 const INVITE = 10; // invite links opened or used from one address, per minute
+const TRIALS = 6; // trials started, and as many submitted, by one account, per minute
 
 // An IPv6 user holds a whole /64, so that is what gets counted.
 export function addressGroup(ip: string): string {
@@ -45,4 +46,11 @@ export async function takeAttempt(store: Store, username: string, ip: string, no
 export async function takeInviteAttempt(store: Store, ip: string, now = Date.now()): Promise<boolean> {
   await store.pruneAttempts(now);
   return (await store.countAttempt(keyOf('invite', addressGroup(ip)), MINUTE, now)) <= INVITE;
+}
+
+// One start or submission of a trial, counted apart so that reloading a trial cannot block handing it in.
+// False when it must be refused. Nothing is given back.
+export async function takeTrialAttempt(store: Store, userId: string, what: 'start' | 'submit', now = Date.now()): Promise<boolean> {
+  await store.pruneAttempts(now);
+  return (await store.countAttempt(keyOf('trial', what, userId), MINUTE, now)) <= TRIALS;
 }

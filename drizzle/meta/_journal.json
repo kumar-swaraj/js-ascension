@@ -15,6 +15,13 @@
       "when": 1798125323931,
       "tag": "0001_invites",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798390448340,
+      "tag": "0002_realms",
+      "breakpoints": true
     }
   ]
 }

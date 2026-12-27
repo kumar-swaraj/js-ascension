@@ -11,3 +11,5 @@ export const FORGE = load(import.meta.glob<{ default: Challenge[] }>('../data/fo
 
 export const TOPIC_NAMES = Object.fromEntries(REGIONS.flatMap((r) => r.topics.map((t) => [t.id, t.name])));
 export const BY_TOPIC = Object.fromEntries(Object.keys(TOPIC_NAMES).map((id) => [id, QUESTIONS.filter((q) => q.topic === id)]));
+// What a rank is counted over.
+export const COUNTED = { questions: QUESTIONS.map((q) => q.id), regions: REGIONS.map((r) => r.id) };

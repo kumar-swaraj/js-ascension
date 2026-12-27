@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react';
-import type { HeroClass, QuestParams, Save, Screen, User } from './game/types.ts';
+import type { HeroClass, QuestParams, RealmCard, Save, Screen, User } from './game/types.ts';
+import type { Replica } from './game/cache.ts';
 import { Component, useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { BookOpen, Flame, Hammer, Map as MapIcon, Mic, Music, Music2, Trophy, Volume2, VolumeX } from 'lucide-react';
+import { BookOpen, Flame, Hammer, Map as MapIcon, Mic, Music, Music2, RefreshCw, Trophy, Volume2, VolumeX } from 'lucide-react';
 import { activeStreak, bossRun, levelOf, nemesisRun, titleOf, topicMastery, topicRun, xpForLevel } from './game/engine.ts';
-import { QUESTIONS, REGIONS, TOPIC_NAMES } from './game/data.ts';
+import { COUNTED, QUESTIONS, REGIONS, TOPIC_NAMES } from './game/data.ts';
+import { meets, standing, type Rank } from './game/rank.ts';
+import { realms as readRealms } from './game/api.ts';
 import { Game, useGameStore } from './game/store.ts';
 import { music } from './game/music.ts';
 import { FADE, RISE, SPRING } from './game/motion.ts';
@@ -15,6 +18,7 @@ import { Interview } from './screens/Interview.tsx';
 import { Codex } from './screens/Codex.tsx';
 import { Forge } from './screens/Forge.tsx';
 import { Hero } from './screens/Hero.tsx';
+import { Trial } from './screens/Trial.tsx';
 import { Crest } from './components/Armory.tsx';
 import { personaOf } from './game/personas.ts';
 
@@ -41,9 +45,21 @@ class Boundary extends Component<{ children: ReactNode }, { error: Error | null 
   }
 }
 
-export default function App({ user, initial, onSignOut }: { user: User; initial: Save; onSignOut: () => Promise<boolean> }) {
-  const store = useGameStore(user.id, initial);
-  const { state, update, toasts, unsynced } = store;
+export default function App({ user, initial, arrived, onSignOut }: { user: User; initial: Replica; arrived: boolean; onSignOut: () => Promise<boolean> }) {
+  const store = useGameStore(user.id, initial, arrived);
+  const { state, update, toasts, unsynced, replaced, notice, dismiss, news, flush } = store;
+  const rank = standing(state, COUNTED, user.owner);
+  // What the server lets this player know about the realms. Kept here, so the map shows it at once on return.
+  const [realms, setRealms] = useState<RealmCard[]>();
+  const [realmsError, setRealmsError] = useState('');
+  const [gates, setGates] = useState<Rank[]>([]);
+  const loadRealms = useCallback(() => {
+    // Progress first: the server decides from what it has saved.
+    flush().then(readRealms).then(
+      (data) => { setRealms(data.realms); setGates(data.gates); setRealmsError(''); },
+      (e: Error) => setRealmsError(e.message),
+    );
+  }, [flush]);
   const [started, setStarted] = useState(false);
   const [view, setView] = useState<View>({ screen: 'home', n: 0 });
   const [focus, setFocus] = useState(false);
@@ -68,31 +84,63 @@ export default function App({ user, initial, onSignOut }: { user: User; initial:
     navigate(screen, params);
   };
 
+  // The notice's time starts when it can be seen, which at sign-in is after the title screen. It stays longer
+  // when it says where to find what was here.
+  useEffect(() => {
+    if (!started || !notice) return undefined;
+    const t = setTimeout(() => dismiss(replaced), news.kept || news.oldTab ? 10_000 : 6000);
+    return () => clearTimeout(t);
+  }, [started, notice, replaced, news, dismiss]);
+
+  // Asked again on each visit to the map, and when the rank moves.
+  useEffect(() => {
+    if (view.screen === 'home') loadRealms();
+  }, [view.screen, view.n, rank.rank, loadRealms]);
+
+  // The first realm: its name lives on the server with the others.
+  const home = realms?.find((r) => r.state === 'open' && r.order === 1);
+  const realmName = home?.state === 'open' ? home.name : undefined;
+  const trial = realms?.find((r) => r.state === 'next');
+
   const persona = personaOf(state.avatar, user.username);
   const level = levelOf(state.xp);
   const into = state.xp - xpForLevel(level);
   const need = xpForLevel(level + 1) - xpForLevel(level);
 
   const [levelUp, setLevelUp] = useState<number | null>(null);
-  const previous = useRef(level);
+  const previous = useRef({ level, replaced });
   useEffect(() => {
     const before = previous.current;
-    previous.current = level;
-    if (level <= before) {
-      if (level < before) setLevelUp(null);
+    previous.current = { level, replaced };
+    // A level that arrived with a save from another device was not earned here.
+    if (level <= before.level || replaced !== before.replaced) {
+      // Its timer has just been cleared, so it is taken down here rather than left up.
+      setLevelUp(null);
       return undefined;
     }
     setLevelUp(level);
     music.stinger('levelup');
     const t = setTimeout(() => setLevelUp(null), 3000);
     return () => clearTimeout(t);
-  }, [level]);
+  }, [level, replaced]);
+
+  // A rank earned here waits to be stamped on the seal. One that arrived from another device does not.
+  const [stamp, setStamp] = useState(false);
+  const onStamped = useCallback(() => setStamp(false), []);
+  const ranked = useRef({ rank: rank.rank, replaced });
+  useEffect(() => {
+    const before = ranked.current;
+    ranked.current = { rank: rank.rank, replaced };
+    if (rank.rank === before.rank) return;
+    setStamp(replaced === before.replaced && meets(rank.rank, before.rank));
+  }, [rank.rank, replaced]);
 
   useEffect(() => { music.setEnabled(state.music); }, [state.music]);
   useEffect(() => { music.setVolume(state.volume); }, [state.volume]);
 
   const start = (cls: HeroClass) => {
-    update((s) => ({ ...s, avatar: { ...s.avatar, cls, chosen: true } }));
+    // Nothing to write when nothing changes, so opening the game does not count as playing on this device.
+    if (!state.avatar.chosen || state.avatar.cls !== cls) update((s) => ({ ...s, avatar: { ...s.avatar, cls, chosen: true } }));
     music.unlock();
     music.play('world');
     setStarted(true);
@@ -103,7 +151,7 @@ export default function App({ user, initial, onSignOut }: { user: User; initial:
       <>
       <Backdrop world={persona?.username} />
       <motion.div {...FADE}>
-        <TitleScreen onStart={start} mastered={topicMastery(QUESTIONS, state.qstats).mastered} total={QUESTIONS.length} avatar={state.avatar} />
+        <TitleScreen onStart={start} mastered={topicMastery(QUESTIONS, state.qstats).mastered} total={QUESTIONS.length} avatar={state.avatar} realm={realmName} />
       </motion.div>
       </>
     );
@@ -149,7 +197,7 @@ export default function App({ user, initial, onSignOut }: { user: User; initial:
       <AnimatePresence>
         {leaving && (
           <motion.div className="leave" role="alertdialog" aria-label="Leave this run?" {...RISE}>
-          <span>Leave this run? Answers so far are kept, but the run ends here.</span>
+          <span>{view.screen === 'trial' ? 'Leave the trial? Your answers are dropped and the clock keeps running.' : 'Leave this run? Answers so far are kept, but the run ends here.'}</span>
           <button className="btn small" autoFocus onClick={() => setLeaving(null)}>Stay</button>
           <button className="btn small ghost" onClick={() => { active.current = false; navigate(leaving.screen, leaving.params); }}>Leave</button>
           </motion.div>
@@ -161,12 +209,13 @@ export default function App({ user, initial, onSignOut }: { user: User; initial:
       <AnimatePresence mode="wait" initial={false}>
       <motion.main key={view.n} {...RISE}>
         <Boundary>
-          {view.screen === 'home' && <Home go={go} />}
+          {view.screen === 'home' && <Home go={go} standing={rank} realms={realms} gates={gates} realmName={realmName} realmsError={realmsError} onRetry={loadRealms} stamp={stamp} onStamped={onStamped} />}
+          {view.screen === 'trial' && <Trial card={trial?.state === 'next' ? trial : undefined} onExit={() => go('home')} onActive={onActive} />}
           {view.screen === 'quest' && <Quest {...view.quest!} onExit={() => go('home')} onActive={onActive} onAgain={() => go('quest', view.params)} />}
           {view.screen === 'interview' && <Interview onExit={() => go('home')} onActive={onActive} />}
           {view.screen === 'codex' && <Codex go={go} />}
           {view.screen === 'forge' && <Forge />}
-          {view.screen === 'hero' && <Hero user={user} onSignOut={() => store.flush().then(onSignOut)} />}
+          {view.screen === 'hero' && <Hero user={user} standing={rank} onSignOut={() => store.flush().then(onSignOut)} />}
         </Boundary>
       </motion.main>
       </AnimatePresence>
@@ -176,6 +225,15 @@ export default function App({ user, initial, onSignOut }: { user: User; initial:
       </AnimatePresence>
       <div className="toasts" aria-live="polite">
         <AnimatePresence>
+          {notice && (
+            <motion.div key="replaced" layout className="toast plain" {...RISE}><strong><RefreshCw aria-hidden /> {news.oldTab ? 'Old tab' : 'Updated'}</strong>
+              <span>
+                {news.oldTab ? `A tab running an older version was set aside. Reload it.${news.kept ? ' Its progress is kept under Hero.' : ''}`
+                  : news.arrival ? 'Your account’s progress was loaded. Yours is kept under Hero.'
+                  : news.kept ? 'Newer progress loaded. Yours is kept under Hero.'
+                  : 'Newer progress from another device or tab was loaded.'}
+              </span></motion.div>
+          )}
           {toasts.map((t) => (
             <motion.div key={t.id} layout className={`toast ${t.tier}`} {...RISE}><strong><Trophy aria-hidden /> Trophy unlocked</strong><span>{t.name}</span></motion.div>
           ))}
